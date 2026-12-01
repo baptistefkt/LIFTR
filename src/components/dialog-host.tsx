@@ -12,6 +12,8 @@ import {
 } from "@/lib/dialog";
 import { colors, radius, spacing } from "@/theme";
 
+const MODAL_CLOSE_MS = 350;
+
 const DEFAULT_ACTIONS: DialogAction[] = [{ label: "Got it", variant: "primary" }];
 
 /** Renders the dialog requested through `showDialog`. Mount once at the root. */
@@ -25,7 +27,7 @@ export function DialogHost() {
   const dismiss = () => {
     const current = getCurrentDialog();
     closeDialog();
-    current?.onDismiss?.();
+    if (current?.onDismiss) setTimeout(current.onDismiss, MODAL_CLOSE_MS);
   };
 
   const actions = dialog?.actions ?? DEFAULT_ACTIONS;
@@ -81,7 +83,11 @@ export function DialogHost() {
                   }
                   onPress={() => {
                     closeDialog();
-                    action.onPress?.();
+                    // Let the modal finish dismissing before the action runs;
+                    // navigating mid-dismiss can leave it stuck on screen.
+                    if (action.onPress) {
+                      setTimeout(action.onPress, MODAL_CLOSE_MS);
+                    }
                   }}
                 />
               ))}
