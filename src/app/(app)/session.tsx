@@ -424,6 +424,19 @@ export default function SessionScreen() {
               </View>
             )}
 
+            {!isDuration ? (
+              <View style={styles.stepperWrap}>
+                <Stepper
+                  variant="inline"
+                  label="Reps"
+                  value={reps}
+                  min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
+                  max={plannedReps + MAX_REPS_DELTA}
+                  format={(value) => `${value} reps`}
+                  onChange={(value) => setRepsDelta(value - plannedReps)}
+                />
+              </View>
+            ) : null}
             {current.load_kg ? (
               <Pill label={`${current.load_kg} kg`} />
             ) : null}
@@ -432,7 +445,7 @@ export default function SessionScreen() {
           </View>
         )}
 
-        <Stack gap="sm">
+        <Stack gap="md">
           {isRest ? (
             <>
               <Button
@@ -452,19 +465,6 @@ export default function SessionScreen() {
             </>
           ) : (
             <>
-              {!isDuration ? (
-                <View style={styles.stepperWrap}>
-                  <Stepper
-                    variant="inline"
-                    label="Reps"
-                    value={reps}
-                    min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
-                    max={plannedReps + MAX_REPS_DELTA}
-                    format={(value) => `${value} reps`}
-                    onChange={(value) => setRepsDelta(value - plannedReps)}
-                  />
-                </View>
-              ) : null}
               <Button
                 size="lg"
                 label="Done"
@@ -488,6 +488,7 @@ export default function SessionScreen() {
                 label="Skip…"
                 variant="tertiary"
                 size="sm"
+                style={styles.skip}
                 haptic={false}
                 onPress={() => {
                   showDialog({
@@ -579,7 +580,11 @@ export default function SessionScreen() {
                       {formatPrescription(exercise)}
                     </Text>
                   </View>
-                  {now_ ? <Pill label="Now" tone="accent" /> : null}
+                  {now_ ? (
+                    <View style={{ alignSelf: "center" }}>
+                      <Pill label="Now" tone="accent" />
+                    </View>
+                  ) : null}
                   {!done && !now_ ? (
                     <Icon name={icons.skip} size={14} tone="muted" />
                   ) : null}
@@ -665,6 +670,7 @@ const styles = StyleSheet.create({
   },
   stepperWrap: {
     alignSelf: "center",
+    marginTop: spacing.md,
     padding: 4,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
@@ -672,6 +678,9 @@ const styles = StyleSheet.create({
   },
   done: {
     minHeight: 64,
+  },
+  skip: {
+    marginBottom: spacing.xs,
   },
   dots: {
     flexDirection: "row",

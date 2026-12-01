@@ -131,7 +131,7 @@ export default function HomeScreen() {
                         : ""}
                     </Text>
                   </Stack>
-                  <Stack gap="xxs">
+                  <Stack gap="md">
                     <Button
                       size="lg"
                       label="Start session"

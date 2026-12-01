@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import type { ReactNode } from "react";
 import { BottomSheet, Host } from "@expo/ui";
 import { colors, spacing } from "@/theme";
@@ -21,6 +21,7 @@ export function Sheet({
   children,
   size = "half",
 }: Props) {
+  const { width } = useWindowDimensions();
   if (!visible) return null;
 
   return (
@@ -40,7 +41,11 @@ export function Sheet({
           right: spacing.screen,
         }}
       >
-        <View style={styles.body}>{children}</View>
+        {/* Explicit width: the native host does not constrain RN content, so rows
+            with flex children would otherwise overflow on the right. */}
+        <View style={[styles.body, { width: width - spacing.screen * 2 }]}>
+          {children}
+        </View>
       </BottomSheet>
     </Host>
   );
