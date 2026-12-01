@@ -1,64 +1,168 @@
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import type { ReactNode } from "react";
-import { BottomSheet, Host } from "@expo/ui";
-import { colors, spacing } from "@/theme";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import {
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { colors, motion, radius, spacing } from "@/theme";
 
 type Props = {
   visible: boolean;
   onDismiss: () => void;
   children: ReactNode;
   /**
-   * `fit` sizes to content, `half` is draggable between half and full height,
-   * `full` always opens full height (use for sheets with a text field so the
+   * `fit` sizes to content, `half` caps at half the screen,
+   * `full` opens near full height (use for sheets with a text field so the
    * keyboard never covers the actions).
    */
   size?: "fit" | "half" | "full";
 };
 
+const OPEN_SPRING = { damping: 28, stiffness: 320, mass: 0.85 };
+const CLOSE_MS = motion.normal;
+
+/**
+ * App bottom sheet. Implemented with RN Modal so React Native controls keep
+ * working touches and we own the home-indicator padding — @expo/ui BottomSheet
+ * presents RN children in a separate window where both break down.
+ */
 export function Sheet({
   visible,
   onDismiss,
   children,
   size = "half",
 }: Props) {
-  const { width } = useWindowDimensions();
-  if (!visible) return null;
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+
+  const translateY = useSharedValue(height);
+  const backdrop = useSharedValue(0);
+
+  const bottomInset = Math.max(
+    insets.bottom,
+    initialWindowMetrics?.insets.bottom ?? 0,
+  );
+  const maxHeight =
+    size === "full" ? height * 0.92 : size === "half" ? height * 0.55 : undefined;
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      return;
+    }
+    if (!mounted) return;
+    backdrop.value = withTiming(0, { duration: CLOSE_MS });
+    translateY.value = withTiming(height, { duration: CLOSE_MS }, (finished) => {
+      if (finished) runOnJS(setMounted)(false);
+    });
+  }, [visible, mounted, height, backdrop, translateY]);
+
+  useEffect(() => {
+    if (!mounted || !visible) return;
+    // Start off-screen, then spring up — avoids the one-frame flash at rest
+    // that layout entering animations show inside a Modal.
+    translateY.value = height;
+    backdrop.value = 0;
+    translateY.value = withSpring(0, OPEN_SPRING);
+    backdrop.value = withTiming(1, { duration: motion.fast });
+  }, [mounted, visible, height, translateY, backdrop]);
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: backdrop.value,
+  }));
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  if (!mounted) return null;
 
   return (
-    <Host style={styles.host} colorScheme="dark" ignoreSafeArea="all">
-      <BottomSheet
-        isPresented
-        onDismiss={onDismiss}
-        containerColor={colors.surface}
-        snapPoints={
-          size === "fit" ? undefined : size === "full" ? ["full"] : ["half", "full"]
-        }
-        showDragIndicator
-        contentPadding={{
-          top: spacing.sm,
-          bottom: spacing.lg,
-          left: spacing.screen,
-          right: spacing.screen,
-        }}
-      >
-        {/* Explicit width: the native host does not constrain RN content, so rows
-            with flex children would otherwise overflow on the right. */}
-        <View style={[styles.body, { width: width - spacing.screen * 2 }]}>
-          {children}
-        </View>
-      </BottomSheet>
-    </Host>
+    <Modal
+      visible={mounted}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onDismiss}
+    >
+      <View style={styles.root}>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, backdropStyle]}
+          pointerEvents="box-none"
+        >
+          <Pressable
+            accessibilityLabel="Dismiss"
+            style={styles.backdrop}
+            onPress={onDismiss}
+          />
+        </Animated.View>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          pointerEvents="box-none"
+        >
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                maxHeight,
+                paddingBottom: spacing.lg + bottomInset,
+              },
+              size === "full" && { minHeight: height * 0.7 },
+              sheetStyle,
+            ]}
+          >
+            <View style={styles.handle} accessibilityElementsHidden />
+            <View style={styles.body}>{children}</View>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  host: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 10,
+  root: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
+  },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    borderCurve: "continuous",
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.screen,
+    gap: spacing.md,
+  },
+  handle: {
+    alignSelf: "center",
+    width: 36,
+    height: 5,
+    borderRadius: radius.full,
+    backgroundColor: colors.hairlineStrong,
+    marginBottom: spacing.xxs,
   },
   body: {
     gap: spacing.md,

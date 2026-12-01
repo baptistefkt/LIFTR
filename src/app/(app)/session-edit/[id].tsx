@@ -151,7 +151,11 @@ export default function SessionEditScreen() {
         )}
       </Screen>
 
-      <Sheet visible={editing != null} onDismiss={() => setEditingId(null)}>
+      <Sheet
+        visible={editing != null}
+        onDismiss={() => setEditingId(null)}
+        size="fit"
+      >
         {editing ? (
           <>
             <Stack gap="xxs">
