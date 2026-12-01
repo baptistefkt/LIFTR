@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   AppState,
   Pressable,
   ScrollView,
@@ -31,6 +30,7 @@ import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, spacing } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
+import { showDialog } from "@/lib/dialog";
 import { confirmDiscard } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import {
@@ -490,24 +490,29 @@ export default function SessionScreen() {
                 size="sm"
                 haptic={false}
                 onPress={() => {
-                  Alert.alert("Skip", undefined, [
-                    {
-                      text: "Skip this set",
-                      onPress: () => {
-                        void run(() =>
-                          completeCurrentSet(state, { skip: true }),
-                        );
+                  showDialog({
+                    title: "Skip",
+                    icon: icons.skip,
+                    actions: [
+                      {
+                        label: "Skip this set",
+                        variant: "secondary",
+                        onPress: () => {
+                          void run(() =>
+                            completeCurrentSet(state, { skip: true }),
+                          );
+                        },
                       },
-                    },
-                    {
-                      text: "Skip this exercise",
-                      style: "destructive",
-                      onPress: () => {
-                        void run(() => skipExercise(state));
+                      {
+                        label: "Skip this exercise",
+                        variant: "destructive",
+                        onPress: () => {
+                          void run(() => skipExercise(state));
+                        },
                       },
-                    },
-                    { text: "Cancel", style: "cancel" },
-                  ]);
+                      { label: "Cancel", variant: "tertiary" },
+                    ],
+                  });
                 }}
               />
             </>
@@ -537,21 +542,23 @@ export default function SessionScreen() {
                   accessibilityRole="button"
                   disabled={index <= state.exerciseIndex}
                   onPress={() => {
-                    Alert.alert(
-                      "Skip ahead?",
-                      `Remaining sets before ${exercise.exercise_name ?? "that exercise"} will be marked skipped.`,
-                      [
-                        { text: "Cancel", style: "cancel" },
+                    showDialog({
+                      title: "Skip ahead?",
+                      message: `Remaining sets before ${exercise.exercise_name ?? "that exercise"} will be marked skipped.`,
+                      icon: icons.skip,
+                      iconTone: "warning",
+                      actions: [
                         {
-                          text: "Skip ahead",
-                          style: "destructive",
+                          label: "Skip ahead",
+                          variant: "destructive",
                           onPress: () => {
                             setListOpen(false);
                             void run(() => jumpToExercise(state, index));
                           },
                         },
+                        { label: "Cancel", variant: "tertiary" },
                       ],
-                    );
+                    });
                   }}
                   style={[styles.listRow, now_ && styles.listRowActive]}
                 >

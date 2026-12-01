@@ -11,6 +11,7 @@ import {
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import { AppProviders } from "@/providers/app-providers";
+import { DialogHost } from "@/components/dialog-host";
 import { stackScreenOptions } from "@/theme/navigation";
 
 void SplashScreen.preventAutoHideAsync();
@@ -48,6 +49,7 @@ export default function RootLayout() {
           options={{ title: "Reset password" }}
         />
       </Stack>
+      <DialogHost />
     </AppProviders>
   );
 }

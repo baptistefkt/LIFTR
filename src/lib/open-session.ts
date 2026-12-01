@@ -1,4 +1,5 @@
-import { Alert } from "react-native";
+import { icons } from "@/components/icon";
+import { showDialog } from "@/lib/dialog";
 import { router } from "expo-router";
 import {
   listPendingRecommendations,
@@ -10,19 +11,24 @@ import type { ActiveSetState } from "@/domain/session/runtime";
 export async function openSession(sessionId: string, programId?: string | null) {
   const exercises = await listWorkoutExercises(sessionId);
   if (exercises.length === 0) {
-    Alert.alert(
-      "Add exercises first",
-      "This session has no exercises yet. Open it from Programs and add at least one.",
-    );
+    showDialog({
+      title: "Add exercises first",
+      message:
+        "This session has no exercises yet. Open it from Programs and add at least one.",
+      icon: icons.dumbbell,
+    });
     return;
   }
 
   const active = await loadActiveSession<ActiveSetState>();
   if (active && active.phase !== "done") {
-    Alert.alert(
-      "Session already in progress",
-      "Resume or discard the current session from Home before starting another.",
-    );
+    showDialog({
+      title: "Session already in progress",
+      message:
+        "Resume or discard the current session from Home before starting another.",
+      icon: icons.timer,
+      iconTone: "warning",
+    });
     return;
   }
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -13,6 +13,7 @@ import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { icons } from "@/components/icon";
+import { showDialog } from "@/lib/dialog";
 import { getSyncQueueCount } from "@/domain/sync/queue";
 import { colors, radius, sectionGap, spacing, typography } from "@/theme";
 
@@ -38,22 +39,24 @@ export default function ProfileScreen() {
   const synced = queueCount === 0;
 
   const confirmSignOut = () => {
-    Alert.alert(
-      "Sign out?",
-      queueCount > 0
-        ? "Some changes are still waiting to sync. They stay on this phone and sync after you sign back in."
-        : "You can sign back in any time.",
-      [
-        { text: "Cancel", style: "cancel" },
+    showDialog({
+      title: "Sign out?",
+      message:
+        queueCount > 0
+          ? "Some changes are still waiting to sync. They stay on this phone and sync after you sign back in."
+          : "You can sign back in any time.",
+      icon: icons.signOut,
+      actions: [
         {
-          text: "Sign out",
-          style: "destructive",
+          label: "Sign out",
+          variant: "destructive",
           onPress: () => {
             void signOut();
           },
         },
+        { label: "Cancel", variant: "tertiary" },
       ],
-    );
+    });
   };
 
   return (

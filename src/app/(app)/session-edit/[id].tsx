@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   Stack as RouterStack,
   router,
@@ -19,6 +19,7 @@ import { Stepper } from "@/components/stepper";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
+import { showDialog } from "@/lib/dialog";
 import { formatPrescription, formatRest } from "@/lib/format";
 import {
   deleteWorkoutExercise,
@@ -212,21 +213,24 @@ export default function SessionEditScreen() {
               variant="destructive"
               size="sm"
               onPress={() => {
-                Alert.alert(
-                  `Remove ${editing.exercise_name ?? "this exercise"}?`,
-                  "It leaves this session. Past logs stay in history.",
-                  [
-                    { text: "Cancel", style: "cancel" },
+                const target = editing;
+                setEditingId(null);
+                showDialog({
+                  title: `Remove ${target.exercise_name ?? "this exercise"}?`,
+                  message: "It leaves this session. Past logs stay in history.",
+                  icon: icons.trash,
+                  iconTone: "danger",
+                  actions: [
                     {
-                      text: "Remove",
-                      style: "destructive",
+                      label: "Remove",
+                      variant: "destructive",
                       onPress: () => {
-                        setEditingId(null);
-                        void deleteWorkoutExercise(editing.id).then(reload);
+                        void deleteWorkoutExercise(target.id).then(reload);
                       },
                     },
+                    { label: "Cancel", variant: "tertiary" },
                   ],
-                );
+                });
               }}
             />
           </>
