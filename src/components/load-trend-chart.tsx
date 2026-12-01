@@ -1,11 +1,12 @@
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import { Text } from "@/components/text";
+import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
-import { Stack } from "@/components/stack";
 import type { LoadTrendPoint } from "@/db/repositories";
-import { colors, radius, spacing, typography } from "@/theme";
+import { colors, spacing, typography } from "@/theme";
 
 type ExerciseOption = {
   exercise_id: string;
@@ -29,134 +30,102 @@ export function LoadTrendChart({
 
   if (exercises.length === 0) {
     return (
-      <EmptyState
-        icon={icons.dumbbell}
-        title="No load trends yet"
-        body="Log weighted sets and trends will show up here."
-      />
+      <Card>
+        <EmptyState
+          icon={icons.dumbbell}
+          title="No load trends yet"
+          body="Log weighted sets and trends will show up here."
+        />
+      </Card>
     );
   }
 
-  const chartWidth = Math.max(280, width - spacing.md * 4);
+  const chartWidth = Math.max(240, width - spacing.screen * 2 - spacing.md * 2);
   const values = points.map((point) => point.loadKg);
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 1;
   const pad = Math.max((max - min) * 0.15, 2.5);
 
   return (
-    <View style={styles.card}>
-      <Text variant="label" style={styles.heading}>
-        Load trend
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {exercises.map((exercise) => {
-          const selected = exercise.exercise_id === selectedId;
-          return (
-            <Pressable
+    <Card>
+      <View style={styles.wrap}>
+        <Text variant="caption">Heaviest set per session · kg</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+        >
+          {exercises.map((exercise) => (
+            <Chip
               key={exercise.exercise_id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
+              label={exercise.exercise_name}
+              selected={exercise.exercise_id === selectedId}
               onPress={() => onSelect(exercise.exercise_id)}
-              style={[styles.chip, selected && styles.chipSelected]}
-            >
-              <Text
-                variant="caption"
-                style={selected ? styles.chipTextSelected : undefined}
-                numberOfLines={1}
-              >
-                {exercise.exercise_name}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+              maxWidth={180}
+            />
+          ))}
+        </ScrollView>
 
-      {points.length < 2 ? (
-        <Stack gap="xs" style={styles.emptyTrend}>
-          <Text variant="bodySecondary">
+        {points.length < 2 ? (
+          <Text variant="bodySecondary" style={styles.emptyTrend}>
             Need at least two sessions of this lift to draw a trend.
           </Text>
-        </Stack>
-      ) : (
-        <LineChart
-          data={points.map((point) => ({
-            value: point.loadKg,
-            label: point.label,
-            dataPointText: String(point.loadKg),
-          }))}
-          width={chartWidth}
-          height={160}
-          spacing={Math.max(36, chartWidth / Math.max(points.length, 1))}
-          initialSpacing={12}
-          color={colors.primary}
-          thickness={3}
-          startFillColor={colors.primary}
-          endFillColor={colors.bgElevated}
-          startOpacity={0.25}
-          endOpacity={0.02}
-          areaChart
-          hideDataPoints={false}
-          dataPointsColor={colors.primary}
-          dataPointsRadius={4}
-          textColor={colors.textMuted}
-          textFontSize={typography.size.xs}
-          textShiftY={-8}
-          yAxisThickness={0}
-          xAxisThickness={StyleSheet.hairlineWidth}
-          xAxisColor={colors.border}
-          rulesColor={colors.border}
-          yAxisTextStyle={styles.axis}
-          xAxisLabelTextStyle={styles.axis}
-          noOfSections={4}
-          yAxisOffset={Math.max(0, min - pad)}
-          maxValue={max + pad}
-          isAnimated
-          animationDuration={500}
-          curved
-        />
-      )}
-    </View>
+        ) : (
+          <LineChart
+            data={points.map((point) => ({
+              value: point.loadKg,
+              label: point.label,
+              dataPointText: String(point.loadKg),
+            }))}
+            width={chartWidth}
+            height={150}
+            spacing={Math.max(36, chartWidth / Math.max(points.length, 1))}
+            initialSpacing={12}
+            color={colors.accent}
+            thickness={2.5}
+            startFillColor={colors.accent}
+            endFillColor={colors.surface}
+            startOpacity={0.2}
+            endOpacity={0}
+            areaChart
+            hideDataPoints={false}
+            dataPointsColor={colors.accent}
+            dataPointsRadius={4}
+            textColor={colors.textSecondary}
+            textFontSize={typography.size.eyebrow}
+            textShiftY={-8}
+            yAxisThickness={0}
+            xAxisThickness={0}
+            hideRules
+            yAxisTextStyle={styles.axis}
+            xAxisLabelTextStyle={styles.axis}
+            backgroundColor={colors.surface}
+            noOfSections={4}
+            yAxisOffset={Math.max(0, min - pad)}
+            maxValue={max + pad}
+            isAnimated
+            animationDuration={500}
+            curved
+          />
+        )}
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    padding: spacing.md,
-    overflow: "hidden",
-  },
-  heading: {
-    marginBottom: spacing.sm,
+  wrap: {
+    gap: spacing.sm,
   },
   chips: {
     gap: spacing.xs,
-    paddingBottom: spacing.sm,
-  },
-  chip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs + 2,
-    borderRadius: radius.full,
-    backgroundColor: colors.bgMuted,
-    maxWidth: 160,
-  },
-  chipSelected: {
-    backgroundColor: colors.primary,
-  },
-  chipTextSelected: {
-    color: colors.primaryText,
-    fontWeight: typography.weight.semibold,
   },
   emptyTrend: {
     paddingVertical: spacing.md,
   },
   axis: {
     color: colors.textMuted,
-    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.eyebrow,
   },
 });

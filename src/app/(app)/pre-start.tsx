@@ -20,6 +20,7 @@ export default function PreStartScreen() {
   }>();
   const [ready, setReady] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
+  const [accepting, setAccepting] = useState(false);
 
   const load = useCallback(async () => {
     if (!sessionId) return;
@@ -51,25 +52,47 @@ export default function PreStartScreen() {
   };
 
   return (
-    <Screen>
+    <Screen
+      footer={
+        ready ? (
+          <>
+            <Button
+              size="lg"
+              label="Accept all and start"
+              loading={accepting}
+              onPress={async () => {
+                setAccepting(true);
+                try {
+                  for (const rec of recs) {
+                    await updateRecommendationStatus(rec.id, "accepted");
+                  }
+                  start();
+                } finally {
+                  setAccepting(false);
+                }
+              }}
+            />
+            <Button
+              label="Start without changes"
+              variant="tertiary"
+              onPress={start}
+            />
+          </>
+        ) : undefined
+      }
+    >
       {!ready ? (
         <SkeletonRows count={3} />
       ) : (
         <Stack gap="md">
-          <Text variant="bodySecondary">
-            These suggestions are for this session. Later keeps the current targets.
-          </Text>
+          <Stack gap="xxs">
+            <Text variant="title">Before you start</Text>
+            <Text variant="bodySecondary">
+              Suggested changes for this session. Starting without them keeps
+              your current targets.
+            </Text>
+          </Stack>
           <RecommendationList items={recs} onChanged={load} />
-          <Button
-            label="Accept all and start"
-            onPress={async () => {
-              for (const rec of recs) {
-                await updateRecommendationStatus(rec.id, "accepted");
-              }
-              start();
-            }}
-          />
-          <Button label="Later — start anyway" variant="secondary" onPress={start} />
         </Stack>
       )}
     </Screen>

@@ -1,45 +1,106 @@
 import { Text as RNText, type TextProps as RNTextProps, StyleSheet } from "react-native";
 import { colors, typography } from "@/theme";
 
-type Variant = "body" | "bodySecondary" | "caption" | "title" | "hero" | "label";
+export type TextVariant =
+  | "display"
+  | "largeTitle"
+  | "headline"
+  | "title"
+  | "heading"
+  | "body"
+  | "bodySecondary"
+  | "label"
+  | "caption"
+  | "eyebrow";
 
 type Props = RNTextProps & {
-  variant?: Variant;
+  variant?: TextVariant;
+  /** Fixed-width digits so timers and counters do not jitter. */
+  tabular?: boolean;
 };
 
-export function Text({ variant = "body", style, ...props }: Props) {
-  return <RNText {...props} style={[styles.base, styles[variant], style]} />;
+export function Text({
+  variant = "body",
+  tabular = false,
+  style,
+  ...props
+}: Props) {
+  return (
+    <RNText
+      {...props}
+      style={[styles.base, styles[variant], tabular && styles.tabular, style]}
+    />
+  );
 }
+
+const { family, size, tracking } = typography;
 
 const styles = StyleSheet.create({
   base: {
     color: colors.text,
+    fontFamily: family.regular,
+  },
+  tabular: {
+    fontVariant: ["tabular-nums"],
+  },
+  display: {
+    fontFamily: family.extrabold,
+    fontSize: size.display,
+    lineHeight: size.display * 1.05,
+    letterSpacing: tracking.tight,
+  },
+  largeTitle: {
+    fontFamily: family.extrabold,
+    fontSize: size.largeTitle,
+    lineHeight: size.largeTitle * 1.15,
+    letterSpacing: tracking.tight,
+  },
+  headline: {
+    fontFamily: family.bold,
+    fontSize: size.headline,
+    lineHeight: size.headline * 1.15,
+    letterSpacing: tracking.snug,
+  },
+  title: {
+    fontFamily: family.bold,
+    fontSize: size.title,
+    lineHeight: size.title * 1.25,
+    letterSpacing: tracking.snug,
+  },
+  heading: {
+    fontFamily: family.semibold,
+    fontSize: size.heading,
+    lineHeight: size.heading * 1.3,
   },
   body: {
-    fontSize: typography.size.md,
-    fontWeight: typography.weight.regular,
+    fontFamily: family.medium,
+    fontSize: size.body,
+    lineHeight: size.body * 1.4,
   },
   bodySecondary: {
-    fontSize: typography.size.md,
-    fontWeight: typography.weight.regular,
+    fontFamily: family.regular,
+    fontSize: size.body,
+    lineHeight: size.body * 1.45,
+    color: colors.textSecondary,
+  },
+  label: {
+    fontFamily: family.semibold,
+    fontSize: size.label,
+    lineHeight: size.label * 1.3,
     color: colors.textSecondary,
   },
   caption: {
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.regular,
+    fontFamily: family.medium,
+    fontSize: size.caption,
+    lineHeight: size.caption * 1.35,
     color: colors.textMuted,
   },
-  label: {
-    fontSize: typography.size.sm,
-    fontWeight: typography.weight.semibold,
-    color: colors.textSecondary,
-  },
-  title: {
-    fontSize: typography.size.xl,
-    fontWeight: typography.weight.bold,
-  },
-  hero: {
-    fontSize: typography.size.hero,
-    fontWeight: typography.weight.bold,
+  eyebrow: {
+    fontFamily: family.bold,
+    fontSize: size.eyebrow,
+    lineHeight: size.eyebrow * 1.3,
+    letterSpacing: tracking.wide,
+    textTransform: "uppercase",
+    color: colors.textMuted,
   },
 });

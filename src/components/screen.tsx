@@ -10,6 +10,7 @@ import {
   initialWindowMetrics,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { BottomBar } from "@/components/bottom-bar";
 import { colors, spacing } from "@/theme";
 
 type Props = {
@@ -23,6 +24,8 @@ type Props = {
    * header). Native tabs already apply the bottom inset on Android.
    */
   safeTop?: boolean;
+  /** Sticky CTA area pinned in the thumb zone; owns the bottom inset. */
+  footer?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -32,6 +35,7 @@ export function Screen({
   padded = true,
   safe = false,
   safeTop = false,
+  footer,
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -39,32 +43,42 @@ export function Screen({
     insets.bottom,
     initialWindowMetrics?.insets.bottom ?? 0,
   );
+  const hasFooter = footer != null;
   const paddingStyle = {
     paddingTop:
       (safe || safeTop ? insets.top : 0) + (padded ? spacing.md : 0),
     // Full-screen/safe layouts own the home indicator. Native tab scenes already
     // get a bottom SafeAreaView on Android, so they only need content spacing.
-    paddingBottom: (safe ? bottomInset : 0) + (padded ? spacing.lg : 0),
-    paddingHorizontal: padded ? spacing.md : 0,
+    paddingBottom:
+      (safe && !hasFooter ? bottomInset : 0) + (padded ? spacing.lg : 0),
+    paddingHorizontal: padded ? spacing.screen : 0,
     gap: padded ? spacing.md : 0,
   };
 
-  if (scroll) {
-    return (
-      <ScrollView
-        contentInsetAdjustmentBehavior={safe ? "never" : "automatic"}
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        style={styles.root}
-        contentContainerStyle={[paddingStyle, style]}
-      >
-        {children}
-      </ScrollView>
-    );
+  const body = scroll ? (
+    <ScrollView
+      contentInsetAdjustmentBehavior={safe ? "never" : "automatic"}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={styles.flex}
+      contentContainerStyle={[paddingStyle, style]}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[styles.flex, paddingStyle, style]}>{children}</View>
+  );
+
+  if (!hasFooter) {
+    return <View style={styles.root}>{body}</View>;
   }
 
   return (
-    <View style={[styles.root, paddingStyle, style]}>{children}</View>
+    <View style={styles.root}>
+      {body}
+      <BottomBar>{footer}</BottomBar>
+    </View>
   );
 }
 
@@ -72,5 +86,8 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  flex: {
+    flex: 1,
   },
 });

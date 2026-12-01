@@ -7,28 +7,37 @@ type Props = {
   visible: boolean;
   onDismiss: () => void;
   children: ReactNode;
+  /**
+   * `fit` sizes to content, `half` is draggable between half and full height,
+   * `full` always opens full height (use for sheets with a text field so the
+   * keyboard never covers the actions).
+   */
+  size?: "fit" | "half" | "full";
 };
 
-export function Sheet({ visible, onDismiss, children }: Props) {
+export function Sheet({
+  visible,
+  onDismiss,
+  children,
+  size = "half",
+}: Props) {
   if (!visible) return null;
 
   return (
-    <Host
-      style={styles.host}
-      colorScheme="dark"
-      ignoreSafeArea="all"
-    >
+    <Host style={styles.host} colorScheme="dark" ignoreSafeArea="all">
       <BottomSheet
         isPresented
         onDismiss={onDismiss}
-        containerColor={colors.bgElevated}
-        snapPoints={["half", "full"]}
+        containerColor={colors.surface}
+        snapPoints={
+          size === "fit" ? undefined : size === "full" ? ["full"] : ["half", "full"]
+        }
         showDragIndicator
         contentPadding={{
-          top: spacing.xs,
+          top: spacing.sm,
           bottom: spacing.lg,
-          left: spacing.lg,
-          right: spacing.lg,
+          left: spacing.screen,
+          right: spacing.screen,
         }}
       >
         <View style={styles.body}>{children}</View>
@@ -47,6 +56,6 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   body: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
 });

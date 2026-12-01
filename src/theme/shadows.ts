@@ -1,25 +1,18 @@
-import { colors } from "./colors";
-
-export const shadows = {
+/**
+ * Dark UIs carry depth through surface tone and hairlines, not shadows.
+ * `elevation` is the only shadow-like token and is reserved for floating
+ * controls (e.g. the sticky bottom bar).
+ */
+export const elevation = {
   none: {
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0,
-    shadowRadius: 0,
     elevation: 0,
   },
-  sm: {
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  md: {
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.24,
-    shadowRadius: 12,
-    elevation: 6,
+  floating: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 24,
+    elevation: 12,
   },
 } as const;

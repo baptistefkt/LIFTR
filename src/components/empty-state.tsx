@@ -1,9 +1,9 @@
 import { StyleSheet, View } from "react-native";
-import { Icon, type IconName } from "@/components/icon";
+import type { IconName } from "@/components/icon";
+import { IconWell } from "@/components/icon-well";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
-import { Stack } from "@/components/stack";
-import { colors, spacing } from "@/theme";
+import { spacing } from "@/theme";
 
 type Props = {
   icon: IconName;
@@ -22,20 +22,18 @@ export function EmptyState({
 }: Props) {
   return (
     <View style={styles.wrap}>
-      <Stack gap="sm" style={styles.inner}>
-        <View style={styles.iconWell}>
-          <Icon name={icon} size={28} color={colors.primary} />
-        </View>
+      <IconWell icon={icon} size={56} round />
+      <View style={styles.copy}>
         <Text variant="title" style={styles.center}>
           {title}
         </Text>
         <Text variant="bodySecondary" style={styles.center}>
           {body}
         </Text>
-        {actionLabel && onAction ? (
-          <Button label={actionLabel} onPress={onAction} style={styles.cta} />
-        ) : null}
-      </Stack>
+      </View>
+      {actionLabel && onAction ? (
+        <Button label={actionLabel} onPress={onAction} style={styles.cta} />
+      ) : null}
     </View>
   );
 }
@@ -45,25 +43,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
     alignItems: "center",
+    gap: spacing.md,
   },
-  inner: {
-    alignItems: "center",
-    maxWidth: 320,
-  },
-  iconWell: {
-    width: spacing.xxxl + spacing.sm,
-    height: spacing.xxxl + spacing.sm,
-    borderRadius: spacing.xxxl,
-    backgroundColor: colors.bgMuted,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.xs,
+  copy: {
+    gap: spacing.xs,
+    maxWidth: 300,
   },
   center: {
     textAlign: "center",
   },
   cta: {
-    alignSelf: "stretch",
     marginTop: spacing.xs,
+    paddingHorizontal: spacing.xl,
   },
 });

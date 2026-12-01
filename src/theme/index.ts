@@ -1,17 +1,26 @@
 import { colors } from "./colors";
-import { spacing } from "./spacing";
+import { spacing, sectionGap, touchTarget } from "./spacing";
 import { typography } from "./typography";
 import { radius } from "./radius";
-import { shadows } from "./shadows";
+import { elevation } from "./shadows";
 import { motion } from "./motion";
 
-export { colors, spacing, typography, radius, shadows, motion };
+export {
+  colors,
+  spacing,
+  sectionGap,
+  touchTarget,
+  typography,
+  radius,
+  elevation,
+  motion,
+};
 
 export const theme = {
   colors,
   spacing,
   typography,
   radius,
-  shadows,
+  elevation,
   motion,
 } as const;

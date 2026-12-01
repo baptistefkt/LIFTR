@@ -793,3 +793,34 @@ export async function listWeekActivity(): Promise<WeekDayActivity[]> {
     };
   });
 }
+
+export type ProgramSummary = Program & { session_count: number };
+
+/** Read-only: active programs with their number of sessions (for list cards). */
+export async function listProgramSummaries() {
+  const db = await getDb();
+  return db.getAllAsync<ProgramSummary>(
+    `SELECT p.*, (
+       SELECT COUNT(*) FROM session_templates s WHERE s.program_id = p.id
+     ) AS session_count
+     FROM programs p
+     WHERE p.status = 'active'
+     ORDER BY p.sort_order ASC, p.name ASC`,
+  );
+}
+
+export type SessionSummary = SessionTemplate & { exercise_count: number };
+
+/** Read-only: sessions of a program with their number of exercises. */
+export async function listSessionSummaries(programId: string) {
+  const db = await getDb();
+  return db.getAllAsync<SessionSummary>(
+    `SELECT s.*, (
+       SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id
+     ) AS exercise_count
+     FROM session_templates s
+     WHERE s.program_id = ?
+     ORDER BY s.sort_order ASC`,
+    programId,
+  );
+}

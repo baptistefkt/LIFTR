@@ -1,123 +1,161 @@
+import { useState } from "react";
 import {
-  Pressable,
-  StyleSheet,
-  type PressableProps,
   ActivityIndicator,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
+import * as Haptics from "expo-haptics";
+import { PressableScale } from "@/components/pressable-scale";
+import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, spacing, typography } from "@/theme";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "tertiary" | "destructive";
+type Size = "lg" | "md" | "sm";
 
-type Props = PressableProps & {
+type Props = Omit<PressableProps, "style"> & {
   label: string;
   variant?: Variant;
+  size?: Size;
   loading?: boolean;
-  size?: "regular" | "compact";
+  icon?: IconName;
+  /** Light haptic on press. Defaults to on for primary buttons. */
+  haptic?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
+
+const HEIGHT: Record<Size, number> = { lg: 56, md: 48, sm: 36 };
 
 export function Button({
   label,
   variant = "primary",
+  size = "md",
   loading = false,
-  size = "regular",
+  icon,
+  haptic,
   disabled,
+  onPress,
   style,
   ...props
 }: Props) {
+  const [pressed, setPressed] = useState(false);
   const isDisabled = disabled || loading;
+  const withHaptic = haptic ?? variant === "primary";
+  const tone = labelColor(variant);
+
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!isDisabled, busy: loading }}
       disabled={isDisabled}
-      style={(state) => [
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      onPress={(event: GestureResponderEvent) => {
+        if (withHaptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress?.(event);
+      }}
+      style={[
         styles.base,
-        size === "compact" && styles.compact,
-        styles[variant],
-        state.pressed && styles[`${variant}Pressed` as const],
+        { minHeight: HEIGHT[size] },
+        size === "sm" && styles.small,
+        size === "lg" && styles.large,
+        containerStyle(variant, pressed),
         isDisabled && styles.disabled,
-        typeof style === "function" ? style(state) : style,
+        style,
       ]}
       {...props}
     >
       {loading ? (
-        <ActivityIndicator
-          color={variant === "primary" ? colors.primaryText : colors.text}
-        />
+        <ActivityIndicator color={tone} />
       ) : (
-        <Text
-          style={[
-            styles.label,
-            size === "compact" && styles.compactLabel,
-            styles[`${variant}Label` as const],
-          ]}
-        >
-          {label}
-        </Text>
+        <View style={styles.content}>
+          {icon ? <Icon name={icon} size={size === "sm" ? 14 : 18} color={tone} /> : null}
+          <Text
+            style={[
+              styles.label,
+              size === "sm" && styles.smallLabel,
+              size === "lg" && styles.largeLabel,
+              { color: tone },
+            ]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
+}
+
+function labelColor(variant: Variant) {
+  switch (variant) {
+    case "primary":
+      return colors.accentText;
+    case "secondary":
+      return colors.text;
+    case "tertiary":
+      return colors.textSecondary;
+    case "destructive":
+      return colors.danger;
+  }
+}
+
+function containerStyle(variant: Variant, pressed: boolean) {
+  switch (variant) {
+    case "primary":
+      return { backgroundColor: pressed ? colors.accentPressed : colors.accent };
+    case "secondary":
+      return {
+        backgroundColor: pressed ? colors.surfacePressed : colors.surfaceRaised,
+      };
+    case "tertiary":
+      return {
+        backgroundColor: pressed ? colors.surfaceRaised : "transparent",
+      };
+    case "destructive":
+      return {
+        backgroundColor: pressed ? colors.dangerSoft : "transparent",
+      };
+  }
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: spacing.xxxl,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
   },
-  compact: {
-    paddingHorizontal: spacing.sm,
+  small: {
+    paddingHorizontal: spacing.md,
   },
-  compactLabel: {
-    fontSize: typography.size.sm,
+  large: {
+    paddingHorizontal: spacing.xl,
   },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  primaryPressed: {
-    backgroundColor: colors.primaryPressed,
-  },
-  primaryLabel: {
-    color: colors.primaryText,
-  },
-  secondary: {
-    backgroundColor: colors.bgMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  secondaryPressed: {
-    backgroundColor: colors.bgElevated,
-  },
-  secondaryLabel: {
-    color: colors.text,
-  },
-  ghost: {
-    backgroundColor: "transparent",
-  },
-  ghostPressed: {
-    backgroundColor: colors.bgMuted,
-  },
-  ghostLabel: {
-    color: colors.textSecondary,
-  },
-  danger: {
-    backgroundColor: colors.danger,
-  },
-  dangerPressed: {
-    opacity: 0.85,
-  },
-  dangerLabel: {
-    color: colors.white,
-  },
-  disabled: {
-    opacity: 0.5,
+  content: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   label: {
-    fontSize: typography.size.md,
-    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.body,
+  },
+  smallLabel: {
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.label,
+  },
+  largeLabel: {
+    fontSize: typography.size.heading,
+    letterSpacing: typography.tracking.snug,
+  },
+  disabled: {
+    opacity: 0.4,
   },
 });

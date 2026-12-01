@@ -2,34 +2,42 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { Screen } from "@/components/screen";
+import { ScreenHeader } from "@/components/screen-header";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
-import { ListGroup, ListRow } from "@/components/list-row";
+import { Card } from "@/components/card";
+import { ListGroup } from "@/components/list-row";
 import { SectionHeader } from "@/components/section-header";
-import { Badge } from "@/components/badge";
+import { Pill } from "@/components/pill";
+import { IconWell } from "@/components/icon-well";
+import { Icon, icons } from "@/components/icon";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { WeekActivity } from "@/components/week-activity";
-import { Icon, icons } from "@/components/icon";
+import { WorkoutLogRow } from "@/components/workout-log-row";
 import { openSession } from "@/lib/open-session";
 import { confirmDiscard } from "@/lib/confirm-discard";
-import { formatWhen, formatWorkoutLength, workoutStatusLabel } from "@/lib/format";
+import { formatToday, greeting } from "@/lib/format";
 import {
   getNextSession,
   listPendingRecommendations,
   listRecentWorkoutLogs,
   listWeekActivity,
+  listWorkoutExercises,
   loadActiveSession,
   type WeekDayActivity,
 } from "@/db/repositories";
 import type { ActiveSetState } from "@/domain/session/runtime";
-import { colors, radius, shadows, spacing } from "@/theme";
+import { radius, sectionGap, spacing } from "@/theme";
+
+const RECENT_COUNT = 3;
 
 export default function HomeScreen() {
   const [ready, setReady] = useState(false);
   const [next, setNext] = useState<Awaited<ReturnType<typeof getNextSession>>>(null);
+  const [nextCount, setNextCount] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
   const [recent, setRecent] = useState<
     Awaited<ReturnType<typeof listRecentWorkoutLogs>>
@@ -41,11 +49,12 @@ export default function HomeScreen() {
     const [n, recs, logs, active, activity] = await Promise.all([
       getNextSession(),
       listPendingRecommendations(),
-      listRecentWorkoutLogs(5),
+      listRecentWorkoutLogs(RECENT_COUNT),
       loadActiveSession<ActiveSetState>(),
       listWeekActivity(),
     ]);
     setNext(n);
+    setNextCount(n ? (await listWorkoutExercises(n.id)).length : 0);
     setPendingCount(recs.length);
     setRecent(logs);
     setResumable(active && active.phase !== "done" ? active : null);
@@ -60,140 +69,142 @@ export default function HomeScreen() {
   );
 
   return (
-    <Screen safeTop>
+    <Screen safeTop style={styles.content}>
+      <ScreenHeader eyebrow={formatToday()} title={greeting()} />
       {!ready ? (
         <SkeletonRows count={4} />
       ) : (
         <FadeIn>
-          <Stack gap="lg">
+          <Stack style={styles.sections}>
+            {week.length > 0 ? (
+              <Card>
+                <WeekActivity days={week} />
+              </Card>
+            ) : null}
+
             {resumable ? (
-              <View style={[styles.hero, shadows.md]}>
-                <Stack gap="sm">
-                  <Stack horizontal gap="xs">
-                    <Icon name={icons.inProgress} size={16} color={colors.warning} />
-                    <Text variant="label">Session in progress</Text>
+              <Card tone="raised" style={styles.hero}>
+                <Stack gap="md">
+                  <View style={styles.heroTop}>
+                    <Pill label="In progress" tone="warning" icon={icons.timer} />
+                  </View>
+                  <Stack gap="xxs">
+                    <Text variant="headline" numberOfLines={2}>
+                      {resumable.exercises[resumable.exerciseIndex]
+                        ?.exercise_name ?? "Pick up where you left off"}
+                    </Text>
+                    <Text variant="bodySecondary" tabular>
+                      Set {resumable.setIndex + 1} · exercise{" "}
+                      {resumable.exerciseIndex + 1} of {resumable.exercises.length}
+                    </Text>
                   </Stack>
-                  <Text variant="title" numberOfLines={2}>
-                    {resumable.exercises[resumable.exerciseIndex]?.exercise_name ??
-                      "Pick up where you left off"}
-                  </Text>
-                  <Text variant="bodySecondary">
-                    Set {resumable.setIndex + 1} · exercise{" "}
-                    {resumable.exerciseIndex + 1}/
-                    {resumable.exercises.length}
-                  </Text>
-                  <Button
-                    label="Resume"
-                    onPress={() => router.push("/(app)/session")}
-                  />
-                  <Button
-                    label="Discard"
-                    variant="secondary"
-                    onPress={() => confirmDiscard(resumable, () => void reload())}
-                  />
+                  <Stack gap="xxs">
+                    <Button
+                      size="lg"
+                      label="Resume"
+                      icon={icons.play}
+                      onPress={() => router.push("/(app)/session")}
+                    />
+                    <Button
+                      label="Discard session"
+                      variant="tertiary"
+                      size="sm"
+                      onPress={() =>
+                        confirmDiscard(resumable, () => void reload())
+                      }
+                    />
+                  </Stack>
                 </Stack>
-              </View>
+              </Card>
             ) : next ? (
-              <View style={[styles.hero, shadows.md]}>
-                <Stack gap="sm">
-                  <Text variant="label">Next up</Text>
-                  <Text variant="title" numberOfLines={2}>
-                    {next.name}
-                  </Text>
-                  <Text variant="bodySecondary">{next.program_name}</Text>
-                  <Button
-                    label="Start session"
-                    onPress={() => {
-                      void openSession(next.id, next.program_id);
-                    }}
-                  />
+              <Card tone="raised" style={styles.hero}>
+                <Stack gap="md">
+                  <Stack gap="xxs">
+                    <Text variant="eyebrow">Next up</Text>
+                    <Text variant="headline" numberOfLines={2}>
+                      {next.name}
+                    </Text>
+                    <Text variant="bodySecondary" numberOfLines={1}>
+                      {next.program_name}
+                      {nextCount > 0
+                        ? ` · ${nextCount} exercise${nextCount === 1 ? "" : "s"}`
+                        : ""}
+                    </Text>
+                  </Stack>
+                  <Stack gap="xxs">
+                    <Button
+                      size="lg"
+                      label="Start session"
+                      icon={icons.play}
+                      onPress={() => {
+                        void openSession(next.id, next.program_id);
+                      }}
+                    />
+                    <Button
+                      label="Choose another session"
+                      variant="tertiary"
+                      size="sm"
+                      onPress={() => router.push("/(app)/calendar")}
+                    />
+                  </Stack>
                 </Stack>
-              </View>
+              </Card>
             ) : (
-              <EmptyState
-                icon={icons.program}
-                title="No session ready"
-                body="Create a program with at least one exercise to start training."
-                actionLabel="Go to Programs"
-                onAction={() => router.push("/(app)/(tabs)/programs")}
-              />
+              <Card>
+                <EmptyState
+                  icon={icons.program}
+                  title="Build your first program"
+                  body="Add a program with at least one exercise and it will be ready to start here."
+                  actionLabel="Create a program"
+                  onAction={() => router.push("/(app)/(tabs)/programs")}
+                />
+              </Card>
             )}
 
-            {week.length > 0 ? (
-              <Stack gap="sm">
-                <SectionHeader title="This week" />
-                <View style={styles.weekCard}>
-                  <WeekActivity days={week} />
-                </View>
-              </Stack>
-            ) : null}
-
             {pendingCount > 0 ? (
-              <ListGroup>
-                <ListRow
-                  title="Suggestions ready"
-                  subtitle="Review before you change a target"
-                  leading={
-                    <Icon name={icons.sparkles} size={18} color={colors.primary} />
-                  }
-                  right={<Badge label={pendingCount} />}
-                  onPress={() => router.push("/(app)/(tabs)/progress")}
-                  last
-                />
-              </ListGroup>
+              <Card
+                tone="accent"
+                onPress={() => router.push("/(app)/(tabs)/progress")}
+                accessibilityLabel={`${pendingCount} suggestions ready`}
+              >
+                <View style={styles.callout}>
+                  <IconWell icon={icons.sparkles} tone="accent" />
+                  <View style={styles.flex}>
+                    <Text>
+                      {pendingCount} suggestion{pendingCount === 1 ? "" : "s"} ready
+                    </Text>
+                    <Text variant="caption">
+                      Review before you change a target
+                    </Text>
+                  </View>
+                  <Icon name={icons.chevronRight} size={14} tone="muted" />
+                </View>
+              </Card>
             ) : null}
-
-            <ListGroup>
-              <ListRow
-                title="Start a session"
-                subtitle="Pick any session, not just the next one"
-                leading={
-                  <Icon name={icons.calendar} size={18} color={colors.primary} />
-                }
-                onPress={() => router.push("/(app)/calendar")}
-                last
-              />
-            </ListGroup>
 
             <Stack gap="sm">
-              <SectionHeader title="Recent" />
+              <SectionHeader
+                title="Recent"
+                actionLabel={recent.length > 0 ? "See all" : undefined}
+                onAction={() =>
+                  router.push({
+                    pathname: "/(app)/(tabs)/progress",
+                    params: { tab: "history" },
+                  })
+                }
+              />
               {recent.length === 0 ? (
-                <EmptyState
-                  icon={icons.clock}
-                  title="No workouts yet"
-                  body="Your recent sessions will show up here after you train."
-                />
+                <Card>
+                  <Text variant="bodySecondary">
+                    Your sessions will show up here after you train.
+                  </Text>
+                </Card>
               ) : (
                 <ListGroup>
                   {recent.map((log, index) => (
-                    <ListRow
+                    <WorkoutLogRow
                       key={log.id}
-                      title={log.session_name ?? "Workout"}
-                      subtitle={`${workoutStatusLabel(log.status)} · ${formatWhen(log.started_at)}`}
-                      leading={
-                        <Icon
-                          name={
-                            log.status === "completed"
-                              ? icons.completed
-                              : log.status === "interrupted"
-                                ? icons.interrupted
-                                : icons.inProgress
-                          }
-                          size={18}
-                          color={
-                            log.status === "completed"
-                              ? colors.primary
-                              : log.status === "interrupted"
-                                ? colors.warning
-                                : colors.textMuted
-                          }
-                        />
-                      }
-                      right={formatWorkoutLength(
-                        log.started_at,
-                        log.completed_at,
-                      )}
-                      showChevron={false}
+                      log={log}
                       last={index === recent.length - 1}
                     />
                   ))}
@@ -208,16 +219,26 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
-    padding: spacing.lg,
+  content: {
+    gap: spacing.lg,
   },
-  weekCard: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    padding: spacing.md,
+  flex: {
+    flex: 1,
+    gap: 2,
+  },
+  sections: {
+    gap: sectionGap,
+  },
+  hero: {
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+  },
+  heroTop: {
+    flexDirection: "row",
+  },
+  callout: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
 });

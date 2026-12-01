@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, Redirect } from "expo-router";
+import { StyleSheet, View } from "react-native";
+import { Redirect } from "expo-router";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useSignInWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../../convex/_generated/api";
@@ -8,7 +9,11 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/button";
-import { colors } from "@/theme";
+import { IconButton } from "@/components/icon-button";
+import { TextLink } from "@/components/text-link";
+import { Wordmark } from "@/components/wordmark";
+import { icons } from "@/components/icon";
+import { spacing } from "@/theme";
 
 export default function SignInScreen() {
   const { isAuthenticated } = useConvexAuth();
@@ -16,6 +21,7 @@ export default function SignInScreen() {
   const rememberEmail = useMutation(api.users.rememberEmail);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
@@ -35,15 +41,15 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
-      <Stack gap="lg">
-        <Stack gap="xs">
-          <Text variant="hero">LIFTR</Text>
-          <Text variant="bodySecondary">
-            Sign in to train offline and sync when you are back online.
-          </Text>
-        </Stack>
+    <Screen safe style={styles.content}>
+      <View style={styles.brand}>
+        <Wordmark />
+        <Text variant="bodySecondary">
+          Your quiet training companion. Train offline, sync when you are back.
+        </Text>
+      </View>
 
+      <Stack gap="md">
         <TextField
           label="Email"
           autoCapitalize="none"
@@ -51,12 +57,13 @@ export default function SignInScreen() {
           keyboardType="email-address"
           autoComplete="email"
           textContentType="emailAddress"
+          returnKeyType="next"
           value={email}
           onChangeText={setEmail}
         />
         <TextField
           label="Password"
-          secureTextEntry
+          secureTextEntry={!showPassword}
           autoComplete="current-password"
           textContentType="password"
           value={password}
@@ -65,23 +72,34 @@ export default function SignInScreen() {
           onSubmitEditing={() => {
             void submit();
           }}
+          error={error}
+          trailing={
+            <IconButton
+              icon={showPassword ? icons.eyeOff : icons.eye}
+              label={showPassword ? "Hide password" : "Show password"}
+              tone="default"
+              size={18}
+              onPress={() => setShowPassword((value) => !value)}
+            />
+          }
         />
-        {error ? (
-          <Text variant="caption" style={{ color: colors.danger }}>
-            {error}
-          </Text>
-        ) : null}
+      </Stack>
+
+      <Stack gap="xs">
         <Button
-          label={pending ? "Signing in…" : "Sign in"}
+          size="lg"
+          label="Sign in"
           loading={pending}
           disabled={!email.trim() || !password}
           onPress={() => {
             void submit();
           }}
         />
-        <Link href="/(auth)/sign-up">
-          <Text variant="bodySecondary">Need an account? Create one</Text>
-        </Link>
+        <TextLink
+          href="/(auth)/sign-up"
+          prefix="New to LIFTR?"
+          label="Create account"
+        />
       </Stack>
     </Screen>
   );
@@ -99,3 +117,13 @@ function mapSignInError(userError: { error: string; retryAfterMs?: number }) {
       return "Something went wrong. Please try again.";
   }
 }
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing.xl,
+    paddingTop: spacing.xxl,
+  },
+  brand: {
+    gap: spacing.sm,
+  },
+});

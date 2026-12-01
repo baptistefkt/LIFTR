@@ -1,22 +1,35 @@
 /**
  * Semantic color tokens. Screens and components must import from here —
  * never hardcode hex values in UI files.
+ *
+ * Rules:
+ * - `accent` (lime) means primary action, active state, progress or PR.
+ *   It is never decoration.
+ * - Icons are monochrome (`textSecondary`) unless they carry meaning.
  */
 export const colors = {
-  bg: "#0B1220",
-  bgElevated: "#121A2B",
-  bgMuted: "#1A2438",
-  border: "#2A3650",
-  text: "#F4F7FB",
-  textSecondary: "#A7B4CC",
-  textMuted: "#7B8AA5",
-  primary: "#3DDC97",
-  primaryPressed: "#2FB87E",
-  primaryText: "#04140E",
-  danger: "#FF6B6B",
-  warning: "#F4B860",
-  success: "#3DDC97",
-  overlay: "rgba(4, 10, 20, 0.72)",
+  bg: "#0A0A0B",
+  surface: "#141416",
+  surfaceRaised: "#1C1C1F",
+  surfacePressed: "#232327",
+  hairline: "rgba(255, 255, 255, 0.08)",
+  hairlineStrong: "rgba(255, 255, 255, 0.16)",
+
+  text: "#F5F5F4",
+  textSecondary: "#A1A1A6",
+  textMuted: "#85858D",
+
+  accent: "#C6F432",
+  accentPressed: "#B3DE28",
+  accentText: "#0A0A0B",
+  accentSoft: "rgba(198, 244, 50, 0.12)",
+
+  danger: "#FF5C5C",
+  dangerSoft: "rgba(255, 92, 92, 0.14)",
+  warning: "#FFB84D",
+  warningSoft: "rgba(255, 184, 77, 0.14)",
+
+  overlay: "rgba(0, 0, 0, 0.6)",
   white: "#FFFFFF",
   black: "#000000",
 } as const;

@@ -5,7 +5,9 @@ import { Stack } from "@/components/stack";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { Text } from "@/components/text";
+import { Card } from "@/components/card";
 import { Icon, icons } from "@/components/icon";
+import { IconWell } from "@/components/icon-well";
 import {
   updateRecommendationStatus,
   type Recommendation,
@@ -65,61 +67,55 @@ export function RecommendationList({ items, onChanged }: Props) {
   }
 
   return (
-    <Stack gap="md">
+    <Stack gap="sm">
       {items.map((rec) => {
         const suffix = unit(rec.field);
         return (
-          <View key={rec.id} style={styles.card}>
-            <Stack gap="sm">
-              <Stack horizontal gap="sm" style={styles.header}>
-                <View style={styles.iconWell}>
-                  <Icon name={icons.sparkles} size={16} color={colors.primary} />
-                </View>
+          <Card key={rec.id}>
+            <Stack gap="md">
+              <View style={styles.header}>
+                <IconWell icon={icons.sparkles} tone="accent" />
                 <View style={styles.headerCopy}>
                   <Text style={styles.exercise} numberOfLines={1}>
                     {rec.exercise_name ?? "Exercise"}
                   </Text>
-                  <Text variant="caption">
+                  <Text variant="caption" numberOfLines={2}>
                     {FIELD_LABEL[rec.field]} · {rec.reason}
                   </Text>
                 </View>
-              </Stack>
+              </View>
 
-              <Stack horizontal gap="md" style={styles.diff}>
+              <View style={styles.diff}>
                 <View style={styles.diffBlock}>
                   <Text variant="caption">Current</Text>
-                  <Text style={styles.diffValue}>
+                  <Text style={[styles.diffValue, styles.current]} tabular>
                     {formatNumber(rec.current_value)}
                     {suffix}
                   </Text>
                 </View>
-                <Icon
-                  name={icons.chevronRight}
-                  size={16}
-                  color={colors.textMuted}
-                />
+                <Icon name={icons.arrowRight} size={16} tone="muted" />
                 <View style={styles.diffBlock}>
                   <Text variant="caption">Suggested</Text>
-                  <Text style={[styles.diffValue, styles.proposed]}>
+                  <Text style={[styles.diffValue, styles.proposed]} tabular>
                     {formatNumber(rec.proposed_value)}
                     {suffix}
                   </Text>
                 </View>
-              </Stack>
+              </View>
 
               {editingId === rec.id ? (
-                <Stack gap="xs">
+                <Stack gap="sm">
                   <TextField
                     label="New value"
                     keyboardType="decimal-pad"
                     value={draft}
                     onChangeText={setDraft}
                     error={error}
+                    autoFocus
                   />
-                  <Stack horizontal gap="xs">
+                  <View style={styles.actions}>
                     <Button
-                      style={styles.flex}
-                      size="compact"
+                      style={styles.action}
                       label="Save"
                       loading={saving}
                       onPress={() => {
@@ -136,22 +132,20 @@ export function RecommendationList({ items, onChanged }: Props) {
                       }}
                     />
                     <Button
-                      style={styles.flex}
-                      size="compact"
-                      variant="ghost"
+                      style={styles.action}
+                      variant="tertiary"
                       label="Cancel"
                       onPress={() => {
                         setEditingId(null);
                         setError(null);
                       }}
                     />
-                  </Stack>
+                  </View>
                 </Stack>
               ) : (
-                <Stack horizontal gap="xs">
+                <View style={styles.actions}>
                   <Button
-                    style={styles.flex}
-                    size="compact"
+                    style={styles.action}
                     label="Accept"
                     disabled={saving}
                     onPress={() => {
@@ -159,8 +153,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                     }}
                   />
                   <Button
-                    style={styles.flex}
-                    size="compact"
+                    style={styles.action}
                     variant="secondary"
                     label="Edit"
                     disabled={saving}
@@ -171,19 +164,18 @@ export function RecommendationList({ items, onChanged }: Props) {
                     }}
                   />
                   <Button
-                    style={styles.flex}
-                    size="compact"
-                    variant="ghost"
+                    style={styles.action}
+                    variant="tertiary"
                     label="Reject"
                     disabled={saving}
                     onPress={() => {
                       void apply(rec.id, "rejected");
                     }}
                   />
-                </Stack>
+                </View>
               )}
             </Stack>
-          </View>
+          </Card>
         );
       })}
     </Stack>
@@ -191,50 +183,50 @@ export function RecommendationList({ items, onChanged }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    padding: spacing.md,
-  },
   header: {
-    alignItems: "flex-start",
-  },
-  iconWell: {
-    width: spacing.xl,
-    height: spacing.xl,
-    borderRadius: radius.md,
-    backgroundColor: colors.bgMuted,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    gap: spacing.sm,
   },
   headerCopy: {
     flex: 1,
-    gap: spacing.xxs,
+    gap: 2,
     minWidth: 0,
   },
   exercise: {
-    fontWeight: typography.weight.semibold,
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.body,
   },
   diff: {
-    backgroundColor: colors.bgMuted,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     borderCurve: "continuous",
-    padding: spacing.sm,
-    justifyContent: "space-between",
+    padding: spacing.md,
   },
   diffBlock: {
     flex: 1,
     gap: 2,
   },
   diffValue: {
-    fontSize: typography.size.lg,
-    fontWeight: typography.weight.bold,
+    fontFamily: typography.family.extrabold,
+    fontSize: typography.size.title,
+  },
+  current: {
+    color: colors.textMuted,
+    textDecorationLine: "line-through",
   },
   proposed: {
-    color: colors.primary,
+    color: colors.accent,
   },
-  flex: {
+  actions: {
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  action: {
     flex: 1,
+    paddingHorizontal: spacing.xs,
   },
 });

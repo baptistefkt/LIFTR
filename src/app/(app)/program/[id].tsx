@@ -6,27 +6,26 @@ import {
   useLocalSearchParams,
 } from "expo-router";
 import { Screen } from "@/components/screen";
-import { Stack } from "@/components/stack";
-import { Button } from "@/components/button";
 import { ListGroup, ListRow } from "@/components/list-row";
-import { NameForm } from "@/components/name-form";
-import { SectionHeader } from "@/components/section-header";
+import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
+import { IconButton } from "@/components/icon-button";
 import { SkeletonRows } from "@/components/skeleton";
-import { Badge } from "@/components/badge";
-import { Icon, icons } from "@/components/icon";
+import { Pill } from "@/components/pill";
+import { FadeIn } from "@/components/fade-in";
+import { ScreenHeader } from "@/components/screen-header";
+import { icons } from "@/components/icon";
 import {
   createSession,
   getProgram,
-  listSessions,
-  type SessionTemplate,
+  listSessionSummaries,
+  type SessionSummary,
 } from "@/db/repositories";
-import { colors } from "@/theme";
 
 export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [name, setName] = useState("Program");
-  const [sessions, setSessions] = useState<SessionTemplate[]>([]);
+  const [name, setName] = useState("");
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -34,7 +33,7 @@ export default function ProgramDetailScreen() {
     if (!id) return;
     const [program, rows] = await Promise.all([
       getProgram(id),
-      listSessions(id),
+      listSessionSummaries(id),
     ]);
     if (program) setName(program.name);
     setSessions(rows);
@@ -49,54 +48,46 @@ export default function ProgramDetailScreen() {
 
   return (
     <>
-      <RouterStack.Screen options={{ title: name }} />
+      <RouterStack.Screen options={{ title: "" }} />
       <Screen>
-        <Stack gap="md">
-          <SectionHeader title="Sessions" />
-          {creating ? (
-            <NameForm
-              label="Session name"
-              placeholder="Push"
-              submitLabel="Add session"
-              onCancel={() => setCreating(false)}
-              onSubmit={async (sessionName) => {
-                if (!id) return;
-                const sessionId = await createSession(id, sessionName);
-                setCreating(false);
-                await reload();
-                router.push(`/(app)/session-edit/${sessionId}`);
-              }}
+        <ScreenHeader
+          title={name || "Program"}
+          subtitle={
+            ready
+              ? `${sessions.length} session${sessions.length === 1 ? "" : "s"}`
+              : undefined
+          }
+          right={
+            <IconButton
+              icon={icons.plus}
+              label="Add session"
+              variant="accent"
+              onPress={() => setCreating(true)}
             />
-          ) : (
-            <Button label="Add session" onPress={() => setCreating(true)} />
-          )}
-          {!ready ? (
-            <SkeletonRows count={3} />
-          ) : sessions.length === 0 ? (
-            <EmptyState
-              icon={icons.list}
-              title="No sessions yet"
-              body="Add the days you want to repeat, like Push or Legs."
-              actionLabel={creating ? undefined : "Add session"}
-              onAction={creating ? undefined : () => setCreating(true)}
-            />
-          ) : (
+          }
+        />
+        {!ready ? (
+          <SkeletonRows count={3} />
+        ) : sessions.length === 0 ? (
+          <EmptyState
+            icon={icons.list}
+            title="No sessions yet"
+            body="Add the days you want to repeat, like Push or Legs."
+            actionLabel="Add session"
+            onAction={() => setCreating(true)}
+          />
+        ) : (
+          <FadeIn>
             <ListGroup>
               {sessions.map((session, index) => (
                 <ListRow
                   key={session.id}
                   title={session.name}
-                  subtitle={
-                    session.schedule_day != null
-                      ? `Day ${session.schedule_day}`
-                      : undefined
-                  }
-                  leading={
-                    <Icon name={icons.list} size={18} color={colors.primary} />
-                  }
+                  subtitle={exerciseCountLabel(session.exercise_count)}
+                  icon={icons.dumbbell}
                   right={
                     session.schedule_day != null ? (
-                      <Badge label={`D${session.schedule_day}`} tone="muted" />
+                      <Pill label={`Day ${session.schedule_day}`} />
                     ) : undefined
                   }
                   onPress={() =>
@@ -106,9 +97,30 @@ export default function ProgramDetailScreen() {
                 />
               ))}
             </ListGroup>
-          )}
-        </Stack>
+          </FadeIn>
+        )}
       </Screen>
+
+      <NameSheet
+        visible={creating}
+        title="New session"
+        label="Session name"
+        placeholder="Push"
+        submitLabel="Add session"
+        onCancel={() => setCreating(false)}
+        onSubmit={async (sessionName) => {
+          if (!id) return;
+          const sessionId = await createSession(id, sessionName);
+          setCreating(false);
+          await reload();
+          router.push(`/(app)/session-edit/${sessionId}`);
+        }}
+      />
     </>
   );
+}
+
+function exerciseCountLabel(count: number) {
+  if (count === 0) return "No exercises yet";
+  return `${count} exercise${count === 1 ? "" : "s"}`;
 }

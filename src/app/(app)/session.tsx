@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -14,13 +15,24 @@ import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
+import { IconWell } from "@/components/icon-well";
+import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
+import { Pill } from "@/components/pill";
+import { SegmentedControl } from "@/components/segmented-control";
+import { SegmentedProgress } from "@/components/segmented-progress";
+import { RestRing } from "@/components/rest-ring";
+import { StatSummary } from "@/components/stat-summary";
+import { Stepper } from "@/components/stepper";
 import { TextField } from "@/components/text-field";
 import { Sheet } from "@/components/sheet";
 import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { colors, radius, spacing, typography } from "@/theme";
+import { colors, radius, spacing } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
 import { confirmDiscard } from "@/lib/confirm-discard";
+import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import {
   completeCurrentSet,
   endRest,
@@ -32,7 +44,16 @@ import {
   type ActiveSetState,
 } from "@/domain/session/runtime";
 
-const FEELS = ["Easy", "Solid", "Hard"] as const;
+const FEELS = [
+  { value: "Easy", label: "Easy" },
+  { value: "Solid", label: "Solid" },
+  { value: "Hard", label: "Hard" },
+] as const;
+
+type Feel = (typeof FEELS)[number]["value"];
+
+/** How far the reps stepper may stray from the plan, in either direction. */
+const MAX_REPS_DELTA = 5;
 
 export default function SessionScreen() {
   const params = useLocalSearchParams<{
@@ -43,7 +64,7 @@ export default function SessionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [feel, setFeel] = useState("");
+  const [feel, setFeel] = useState<Feel | null>(null);
   const [comment, setComment] = useState("");
   const [skipReason, setSkipReason] = useState("");
   const [pain, setPain] = useState(false);
@@ -51,8 +72,10 @@ export default function SessionScreen() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [repsDelta, setRepsDelta] = useState(0);
+  const [restTotal, setRestTotal] = useState(1);
   const busy = useRef(false);
   const restEnding = useRef(false);
+  const lastRestEnd = useRef<number | null>(null);
 
   useEffect(() => {
     activateKeepAwakeAsync("liftr-session");
@@ -103,12 +126,29 @@ export default function SessionScreen() {
   useEffect(() => {
     if (!state || state.phase !== "rest" || state.restEndsAt == null) {
       restEnding.current = false;
+      lastRestEnd.current = null;
       return;
     }
     if (now < state.restEndsAt || restEnding.current) return;
     restEnding.current = true;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void endRest(state).then(setState);
   }, [now, state]);
+
+  // Track the full rest length (including +30s extensions) for the ring.
+  const phase = state?.phase;
+  const restEndsAt = state?.restEndsAt;
+  useEffect(() => {
+    if (phase !== "rest" || restEndsAt == null) return;
+    const previous = lastRestEnd.current;
+    if (previous == null) {
+      setRestTotal(Math.max(1, Math.round((restEndsAt - Date.now()) / 1000)));
+    } else if (restEndsAt > previous) {
+      const extra = Math.round((restEndsAt - previous) / 1000);
+      setRestTotal((total) => total + extra);
+    }
+    lastRestEnd.current = restEndsAt;
+  }, [phase, restEndsAt]);
 
   async function run(action: () => Promise<ActiveSetState>) {
     if (busy.current) return;
@@ -150,75 +190,131 @@ export default function SessionScreen() {
         <Stack gap="md" style={styles.loading}>
           <Skeleton height={12} width="40%" />
           <Skeleton height={36} width="70%" />
-          <Skeleton height={24} width="50%" />
+          <Skeleton height={64} width="50%" />
         </Stack>
       </Screen>
     );
   }
 
   if (state.phase === "review" || reviewOpen) {
+    const finish = async (withReview: boolean) => {
+      if (!withReview) {
+        await finishSession(state);
+        router.replace("/(app)/(tabs)/home");
+        return;
+      }
+      if (pain && !painExerciseId) {
+        setReviewError("Choose the exercise that hurt.");
+        return;
+      }
+      await finishSession(state, {
+        feel: feel || undefined,
+        comment: comment || undefined,
+        pain,
+        painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
+        skipReason: skipReason || undefined,
+      });
+      router.replace("/(app)/(tabs)/home");
+    };
+
     return (
-      <Screen safe>
-        <Stack gap="md">
-          <Text variant="title">Session review</Text>
-          <Text variant="bodySecondary">
-            Optional. You can finish without it.
-          </Text>
-          <Stack gap="xs">
-            <Text variant="label">How did it feel?</Text>
-            <Stack horizontal gap="xs">
-              {FEELS.map((option) => {
-                const selected = feel === option;
-                return (
-                  <Pressable
-                    key={option}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() =>
-                      setFeel((value) => (value === option ? "" : option))
-                    }
-                    style={[styles.chip, selected && styles.chipFilled]}
-                  >
-                    <Text style={selected ? styles.chipFilledText : undefined}>
-                      {option}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </Stack>
+      <Screen
+        safe
+        footer={
+          <>
+            <Button
+              size="lg"
+              label="Save & finish"
+              onPress={() => {
+                void finish(true);
+              }}
+            />
+            <Button
+              label="Skip review"
+              variant="tertiary"
+              onPress={() => {
+                void finish(false);
+              }}
+            />
+          </>
+        }
+      >
+        <Stack gap="lg">
+          <Stack gap="xs" style={styles.reviewHeader}>
+            <IconWell icon={icons.checkmark} tone="accent" size={56} round />
+            <Text variant="eyebrow">Session complete</Text>
+            <Text variant="largeTitle">Nice work</Text>
           </Stack>
+
+          <StatSummary
+            items={[
+              { label: "Time", value: formatDuration(now - state.startedAt) },
+              { label: "Exercises", value: state.exercises.length },
+              {
+                label: "Sets",
+                value: state.exercises.reduce((sum, e) => sum + e.sets, 0),
+              },
+            ]}
+          />
+          {state.hadSkip ? (
+            <Pill label="Some sets were skipped" tone="warning" icon={icons.skip} />
+          ) : null}
+
+          <Stack gap="xs">
+            <Text variant="heading">How did it feel?</Text>
+            <SegmentedControl
+              options={FEELS}
+              value={feel}
+              onChange={(value) => setFeel((cur) => (cur === value ? null : value))}
+            />
+          </Stack>
+
           <TextField
-            label="Comment"
+            label="Comment (optional)"
             value={comment}
             onChangeText={setComment}
+            placeholder="Anything worth remembering?"
+            multiline
           />
-          <Button
-            label={pain ? "Pain flagged" : "Flag pain"}
-            variant={pain ? "danger" : "secondary"}
-            onPress={() => {
-              setPain((value) => !value);
-              setReviewError(null);
-            }}
-          />
-          {pain ? (
-            <Stack gap="xs">
-              <Text variant="label">Which exercise?</Text>
-              {state.exercises.map((exercise) => {
-                const selected = painExerciseId === exercise.exercise_id;
-                return (
-                  <Pressable
-                    key={exercise.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => setPainExerciseId(exercise.exercise_id)}
-                    style={[styles.choice, selected && styles.choiceSelected]}
-                  >
-                    <Text>{exercise.exercise_name}</Text>
-                  </Pressable>
-                );
-              })}
-            </Stack>
-          ) : null}
+
+          <Card>
+            <View style={styles.painRow}>
+              <IconWell icon={icons.warning} tone="warning" />
+              <View style={styles.flex}>
+                <Text>Something hurt</Text>
+                <Text variant="caption">
+                  We will not push this exercise next time.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Flag pain"
+                value={pain}
+                onValueChange={(value) => {
+                  setPain(value);
+                  setReviewError(null);
+                }}
+                trackColor={{ false: colors.surfacePressed, true: colors.warning }}
+                thumbColor={colors.white}
+                ios_backgroundColor={colors.surfacePressed}
+              />
+            </View>
+            {pain ? (
+              <View style={styles.painChoices}>
+                <Text variant="label">Which exercise?</Text>
+                <View style={styles.chipWrap}>
+                  {state.exercises.map((exercise) => (
+                    <Chip
+                      key={exercise.id}
+                      label={exercise.exercise_name ?? "Exercise"}
+                      selected={painExerciseId === exercise.exercise_id}
+                      onPress={() => setPainExerciseId(exercise.exercise_id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </Card>
+
           {state.hadSkip ? (
             <TextField
               label="Why did you skip?"
@@ -226,37 +322,18 @@ export default function SessionScreen() {
               onChangeText={setSkipReason}
             />
           ) : null}
-          {reviewError ? <Text style={styles.danger}>{reviewError}</Text> : null}
-          <Button
-            label="Save & finish"
-            onPress={async () => {
-              if (pain && !painExerciseId) {
-                setReviewError("Choose the exercise that hurt.");
-                return;
-              }
-              await finishSession(state, {
-                feel: feel || undefined,
-                comment: comment || undefined,
-                pain,
-                painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
-                skipReason: skipReason || undefined,
-              });
-              router.replace("/(app)/(tabs)/home");
-            }}
-          />
-          <Button
-            label="Skip review"
-            variant="ghost"
-            onPress={async () => {
-              await finishSession(state);
-              router.replace("/(app)/(tabs)/home");
-            }}
-          />
+          {reviewError ? (
+            <Text variant="caption" style={styles.danger}>
+              {reviewError}
+            </Text>
+          ) : null}
         </Stack>
       </Screen>
     );
   }
 
+  const isRest = state.phase === "rest";
+  const isDuration = current.tracking_mode === "duration";
   const durationTarget = current.target_duration_sec ?? 0;
   const durationRemaining =
     elapsedSec == null
@@ -264,94 +341,109 @@ export default function SessionScreen() {
       : Math.max(0, durationTarget - elapsedSec);
   const durationOver =
     elapsedSec != null && durationTarget > 0 && elapsedSec > durationTarget;
-  const progress = sessionProgress(state);
-  const restTotal = current.rest_sec > 0 ? current.rest_sec : 1;
-  const restProgress =
-    state.phase === "rest"
-      ? Math.min(1, Math.max(0, 1 - restRemaining / restTotal))
-      : 0;
+  const restProgress = isRest
+    ? Math.min(1, Math.max(0, 1 - restRemaining / restTotal))
+    : 0;
+  const plannedReps = current.target_reps ?? 0;
+  const reps = Math.max(0, plannedReps + repsDelta);
 
   return (
     <>
       <Screen scroll={false} safe style={styles.root}>
         <Stack gap="sm">
-          <Stack horizontal gap="md" style={styles.topBar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Session list"
+          <View style={styles.topBar}>
+            <IconButton
+              icon={icons.list}
+              label="Session list"
+              variant="filled"
               onPress={() => setListOpen(true)}
-              style={styles.topHit}
-            >
-              <Icon name={icons.list} size={22} color={colors.text} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Discard session"
+            />
+            <Text variant="label" tabular>
+              Exercise {state.exerciseIndex + 1} of {state.exercises.length}
+            </Text>
+            <IconButton
+              icon={icons.close}
+              label="End session"
+              variant="filled"
+              tone="default"
               onPress={() =>
                 confirmDiscard(state, () =>
                   router.replace("/(app)/(tabs)/home"),
                 )
               }
-              style={styles.topHit}
-            >
-              <Icon name={icons.close} size={22} color={colors.danger} />
-            </Pressable>
-          </Stack>
-          <View style={styles.progressTrack}>
-            <View
-              style={[styles.progressFill, { width: `${progress * 100}%` }]}
             />
           </View>
+          <SegmentedProgress segments={exerciseSegments(state)} />
         </Stack>
 
-        <Stack gap="xs" style={styles.center}>
-          <Text variant="caption">
-            Set {state.setIndex + 1} / {current.sets}
-          </Text>
-          <Text variant="hero" numberOfLines={2}>
-            {current.exercise_name}
-          </Text>
-          {state.phase === "rest" ? (
-            <>
-              <Text variant="caption">Rest</Text>
-              <Text variant="hero">{restRemaining}s</Text>
-              <View style={styles.restTrack}>
-                <View
-                  style={[
-                    styles.restFill,
-                    { width: `${restProgress * 100}%` },
-                  ]}
-                />
+        {isRest ? (
+          <View style={styles.center}>
+            <RestRing progress={restProgress} remainingSec={restRemaining} />
+            <Card tone="raised" style={styles.upNext}>
+              <Stack gap="xxs">
+                <Text variant="eyebrow">Up next</Text>
+                <Text variant="heading" numberOfLines={1}>
+                  {current.exercise_name}
+                </Text>
+                <Text variant="bodySecondary" tabular>
+                  Set {state.setIndex + 1} of {current.sets} ·{" "}
+                  {formatTarget(current)}
+                </Text>
+              </Stack>
+            </Card>
+          </View>
+        ) : (
+          <View style={styles.center}>
+            <Text variant="eyebrow">
+              Set {state.setIndex + 1} of {current.sets}
+            </Text>
+            <Text variant="headline" style={styles.centerText} numberOfLines={2}>
+              {current.exercise_name}
+            </Text>
+
+            {isDuration ? (
+              <View style={styles.target}>
+                <Text variant="display" tabular>
+                  {durationOver
+                    ? `+${(elapsedSec ?? 0) - durationTarget}`
+                    : durationRemaining}
+                </Text>
+                <Text variant="bodySecondary">
+                  {durationOver ? "seconds over target" : "seconds left"}
+                </Text>
               </View>
-            </>
-          ) : current.tracking_mode === "duration" ? (
-            <>
-              <Text variant="hero">
-                {durationOver
-                  ? `+${(elapsedSec ?? 0) - durationTarget}s`
-                  : `${durationRemaining}s`}
-              </Text>
-              <Text variant="caption">
-                {durationOver ? "Over target" : "Remaining"}
-                {current.load_kg ? ` · ${current.load_kg} kg` : ""}
-              </Text>
-            </>
-          ) : (
-            <Text variant="title">{targetLine(current, repsDelta)}</Text>
-          )}
-        </Stack>
+            ) : (
+              <View style={styles.target}>
+                <Text variant="display" tabular>
+                  {reps}
+                </Text>
+                <Text variant="bodySecondary">
+                  {reps === 1 ? "rep" : "reps"}
+                  {repsDelta !== 0 ? ` · planned ${plannedReps}` : ""}
+                </Text>
+              </View>
+            )}
+
+            {current.load_kg ? (
+              <Pill label={`${current.load_kg} kg`} />
+            ) : null}
+
+            <SetDots total={current.sets} done={state.setIndex} />
+          </View>
+        )}
 
         <Stack gap="sm">
-          {state.phase === "rest" ? (
+          {isRest ? (
             <>
               <Button
+                size="lg"
                 label="Skip rest"
                 onPress={() => {
                   void run(() => endRest(state));
                 }}
               />
               <Button
-                label="+30s rest"
+                label="Add 30 seconds"
                 variant="secondary"
                 onPress={() => {
                   void run(() => extendRest(state, 30));
@@ -360,67 +452,24 @@ export default function SessionScreen() {
             </>
           ) : (
             <>
-              <Stack horizontal gap="xs">
-                <Button
-                  style={styles.flex}
-                  size="compact"
-                  label="Skip set"
-                  variant="ghost"
-                  onPress={() => {
-                    void run(() => completeCurrentSet(state, { skip: true }));
-                  }}
-                />
-                <Button
-                  style={styles.flex}
-                  size="compact"
-                  label="Skip exercise"
-                  variant="ghost"
-                  onPress={() => {
-                    Alert.alert(
-                      "Skip this exercise?",
-                      "Remaining sets are marked skipped.",
-                      [
-                        { text: "Cancel", style: "cancel" },
-                        {
-                          text: "Skip exercise",
-                          style: "destructive",
-                          onPress: () => {
-                            void run(() => skipExercise(state));
-                          },
-                        },
-                      ],
-                    );
-                  }}
-                />
-              </Stack>
-              {current.tracking_mode === "reps" ? (
-                <Stack horizontal gap="xs">
-                  {[-2, -1, 1, 2].map((delta) => {
-                    const selected = repsDelta === delta;
-                    return (
-                      <Pressable
-                        key={delta}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        onPress={() =>
-                          setRepsDelta((currentDelta) =>
-                            currentDelta === delta ? 0 : delta,
-                          )
-                        }
-                        style={[styles.chip, selected && styles.chipFilled]}
-                      >
-                        <Text
-                          style={selected ? styles.chipFilledText : undefined}
-                        >
-                          {delta > 0 ? `+${delta}` : delta}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </Stack>
+              {!isDuration ? (
+                <View style={styles.stepperWrap}>
+                  <Stepper
+                    variant="inline"
+                    label="Reps"
+                    value={reps}
+                    min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
+                    max={plannedReps + MAX_REPS_DELTA}
+                    format={(value) => `${value} reps`}
+                    onChange={(value) => setRepsDelta(value - plannedReps)}
+                  />
+                </View>
               ) : null}
               <Button
+                size="lg"
                 label="Done"
+                icon={icons.checkmark}
+                style={styles.done}
                 onPress={() => {
                   void run(async () => {
                     await Haptics.impactAsync(
@@ -428,34 +477,60 @@ export default function SessionScreen() {
                     );
                     return completeCurrentSet(state, {
                       repsDelta,
-                      actualDurationSec:
-                        current.tracking_mode === "duration"
-                          ? (elapsedSec ?? current.target_duration_sec ?? 0)
-                          : undefined,
+                      actualDurationSec: isDuration
+                        ? (elapsedSec ?? current.target_duration_sec ?? 0)
+                        : undefined,
                     });
                   });
                 }}
               />
+              <Button
+                label="Skip…"
+                variant="tertiary"
+                size="sm"
+                haptic={false}
+                onPress={() => {
+                  Alert.alert("Skip", undefined, [
+                    {
+                      text: "Skip this set",
+                      onPress: () => {
+                        void run(() =>
+                          completeCurrentSet(state, { skip: true }),
+                        );
+                      },
+                    },
+                    {
+                      text: "Skip this exercise",
+                      style: "destructive",
+                      onPress: () => {
+                        void run(() => skipExercise(state));
+                      },
+                    },
+                    { text: "Cancel", style: "cancel" },
+                  ]);
+                }}
+              />
             </>
           )}
-          <Text variant="caption">Up next: {upcomingLabel(state)}</Text>
+          {!isRest ? (
+            <Text variant="caption" style={styles.centerText}>
+              Next: {upcomingLabel(state)}
+            </Text>
+          ) : null}
         </Stack>
       </Screen>
 
       <Sheet visible={listOpen} onDismiss={() => setListOpen(false)}>
-        <Text variant="title">Session</Text>
+        <Text variant="title">This session</Text>
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
           style={styles.list}
         >
-          <Stack gap="xs">
+          <Stack gap="xxs">
             {state.exercises.map((exercise, index) => {
-              const status =
-                index < state.exerciseIndex
-                  ? "Done"
-                  : index === state.exerciseIndex
-                    ? "Now"
-                    : "Later";
+              const done = index < state.exerciseIndex;
+              const now_ = index === state.exerciseIndex;
               return (
                 <Pressable
                   key={exercise.id}
@@ -478,32 +553,29 @@ export default function SessionScreen() {
                       ],
                     );
                   }}
-                  style={styles.choice}
+                  style={[styles.listRow, now_ && styles.listRowActive]}
                 >
-                  <Stack horizontal gap="sm">
-                    <Icon
-                      name={
-                        index < state.exerciseIndex
-                          ? icons.completed
-                          : index === state.exerciseIndex
-                            ? icons.inProgress
-                            : icons.list
-                      }
-                      size={16}
-                      color={
-                        index === state.exerciseIndex
-                          ? colors.primary
-                          : colors.textMuted
-                      }
-                    />
+                  <IconWell
+                    icon={done ? icons.checkmark : now_ ? icons.play : icons.circle}
+                    tone={now_ ? "accent" : "neutral"}
+                    size={32}
+                    round
+                  />
+                  <View style={styles.flex}>
                     <Text
-                      variant={
-                        index === state.exerciseIndex ? "body" : "caption"
-                      }
+                      numberOfLines={1}
+                      style={done ? styles.doneText : undefined}
                     >
-                      {index + 1}. {exercise.exercise_name} · {status}
+                      {exercise.exercise_name}
                     </Text>
-                  </Stack>
+                    <Text variant="caption" numberOfLines={1}>
+                      {formatPrescription(exercise)}
+                    </Text>
+                  </View>
+                  {now_ ? <Pill label="Now" tone="accent" /> : null}
+                  {!done && !now_ ? (
+                    <Icon name={icons.skip} size={14} tone="muted" />
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -514,25 +586,30 @@ export default function SessionScreen() {
   );
 }
 
-function sessionProgress(state: ActiveSetState) {
-  const total = state.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
-  if (total <= 0) return 0;
-  let done = 0;
-  for (let i = 0; i < state.exerciseIndex; i++) {
-    done += state.exercises[i]?.sets ?? 0;
-  }
-  done += state.setIndex;
-  return Math.min(1, done / total);
+function SetDots({ total, done }: { total: number; done: number }) {
+  return (
+    <View style={styles.dots} accessibilityLabel={`Set ${done + 1} of ${total}`}>
+      {Array.from({ length: total }, (_, index) => (
+        <View
+          key={index}
+          style={[
+            styles.dot,
+            index < done && styles.dotDone,
+            index === done && styles.dotCurrent,
+          ]}
+        />
+      ))}
+    </View>
+  );
 }
 
-function targetLine(
-  current: ActiveSetState["exercises"][number],
-  repsDelta: number,
-) {
-  const reps = (current.target_reps ?? 0) + repsDelta;
-  return current.load_kg
-    ? `${reps} reps · ${current.load_kg} kg`
-    : `${reps} reps`;
+/** Per-exercise progress: finished exercises are full, the current one is partial. */
+function exerciseSegments(state: ActiveSetState) {
+  return state.exercises.map((exercise, index) => {
+    if (index < state.exerciseIndex) return 1;
+    if (index > state.exerciseIndex) return 0;
+    return exercise.sets > 0 ? state.setIndex / exercise.sets : 0;
+  });
 }
 
 function upcomingLabel(state: ActiveSetState) {
@@ -548,83 +625,100 @@ const styles = StyleSheet.create({
   root: {
     justifyContent: "space-between",
   },
-  loading: {
-    paddingTop: spacing.xl,
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  topBar: {
-    justifyContent: "space-between",
-  },
-  topHit: {
-    minWidth: spacing.xxxl,
-    minHeight: spacing.xxxl,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.bgMuted,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-  },
-  restTrack: {
-    alignSelf: "stretch",
-    height: 6,
-    marginTop: spacing.sm,
-    borderRadius: radius.full,
-    backgroundColor: colors.bgMuted,
-    overflow: "hidden",
-  },
-  restFill: {
-    height: "100%",
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-  },
   flex: {
     flex: 1,
+  },
+  loading: {
+    paddingTop: spacing.xl,
   },
   danger: {
     color: colors.danger,
   },
-  chip: {
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  center: {
     flex: 1,
-    minHeight: spacing.xxxl,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.bgElevated,
+    gap: spacing.sm,
   },
-  chipFilled: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+  centerText: {
+    textAlign: "center",
   },
-  chipFilledText: {
-    color: colors.primaryText,
-    fontWeight: typography.weight.semibold,
+  target: {
+    alignItems: "center",
+    marginVertical: spacing.xs,
+  },
+  upNext: {
+    alignSelf: "stretch",
+    marginTop: spacing.lg,
+  },
+  stepperWrap: {
+    alignSelf: "center",
+    padding: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    minWidth: 220,
+  },
+  done: {
+    minHeight: 64,
+  },
+  dots: {
+    flexDirection: "row",
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+  },
+  dotDone: {
+    backgroundColor: colors.accent,
+  },
+  dotCurrent: {
+    backgroundColor: "transparent",
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+  reviewHeader: {
+    alignItems: "center",
+    paddingTop: spacing.md,
+  },
+  painRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  painChoices: {
+    gap: spacing.xs,
+    marginTop: spacing.md,
+  },
+  chipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
   },
   list: {
-    maxHeight: 420,
+    maxHeight: 480,
   },
-  choice: {
-    minHeight: spacing.xxxl,
-    justifyContent: "center",
-    paddingVertical: spacing.xs,
-  },
-  choiceSelected: {
+  listRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    minHeight: 56,
+    paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderCurve: "continuous",
-    backgroundColor: colors.bgMuted,
-    paddingHorizontal: spacing.sm,
+  },
+  listRowActive: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  doneText: {
+    color: colors.textMuted,
   },
 });

@@ -1,10 +1,11 @@
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 import { Text } from "@/components/text";
+import { Card } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import type { WeeklyVolumePoint } from "@/db/repositories";
-import { colors, radius, spacing, typography } from "@/theme";
+import { colors, spacing, typography } from "@/theme";
 
 type Props = {
   data: WeeklyVolumePoint[];
@@ -16,56 +17,64 @@ export function VolumeChart({ data }: Props) {
 
   if (!hasData) {
     return (
-      <EmptyState
-        icon={icons.chart}
-        title="No volume yet"
-        body="Complete a few workouts to unlock weekly training volume."
-      />
+      <Card>
+        <EmptyState
+          icon={icons.chart}
+          title="No volume yet"
+          body="Complete a few workouts to unlock weekly training volume."
+        />
+      </Card>
     );
   }
 
-  const chartWidth = Math.max(280, width - spacing.md * 4);
-  const barData = data.map((point) => ({
+  const chartWidth = Math.max(240, width - spacing.screen * 2 - spacing.md * 2);
+  const barWidth = Math.min(28, Math.floor(chartWidth / (data.length * 2)));
+  const gap = Math.max(
+    8,
+    Math.floor((chartWidth - barWidth * data.length) / (data.length + 1)),
+  );
+  const lastIndex = data.length - 1;
+  const barData = data.map((point, index) => ({
     value: point.volume,
     label: point.label,
-    frontColor: colors.primary,
+    // Current week is the one that matters; past weeks recede.
+    frontColor: index === lastIndex ? colors.accent : colors.surfacePressed,
     topLabelComponent: () =>
-      point.volume > 0 ? (
-        <Text variant="caption" style={styles.topLabel}>
+      index === lastIndex && point.volume > 0 ? (
+        <Text variant="caption" tabular style={styles.topLabel}>
           {formatCompact(point.volume)}
         </Text>
       ) : null,
   }));
 
   return (
-    <View style={styles.card}>
-      <Text variant="label" style={styles.heading}>
-        Weekly volume (kg × reps)
-      </Text>
-      <BarChart
-        data={barData}
-        width={chartWidth}
-        height={160}
-        barWidth={22}
-        spacing={18}
-        initialSpacing={8}
-        endSpacing={8}
-        noOfSections={4}
-        maxValue={Math.max(...data.map((d) => d.volume), 1) * 1.15}
-        yAxisThickness={0}
-        xAxisThickness={StyleSheet.hairlineWidth}
-        xAxisColor={colors.border}
-        yAxisTextStyle={styles.axis}
-        xAxisLabelTextStyle={styles.axis}
-        rulesColor={colors.border}
-        rulesType="solid"
-        backgroundColor={colors.bgElevated}
-        isAnimated
-        animationDuration={500}
-        roundedTop
-        roundedBottom
-      />
-    </View>
+    <Card>
+      <View style={styles.wrap}>
+        <Text variant="caption" style={styles.heading}>
+          Weekly volume · kg × reps
+        </Text>
+        <BarChart
+          data={barData}
+          width={chartWidth}
+          height={150}
+          barWidth={barWidth}
+          spacing={gap}
+          initialSpacing={gap / 2}
+          endSpacing={gap / 2}
+          maxValue={Math.max(...data.map((d) => d.volume), 1) * 1.2}
+          hideRules
+          hideYAxisText
+          yAxisThickness={0}
+          xAxisThickness={0}
+          xAxisLabelTextStyle={styles.axis}
+          backgroundColor={colors.surface}
+          barBorderRadius={6}
+          isAnimated
+          animationDuration={500}
+          disableScroll
+        />
+      </View>
+    </Card>
   );
 }
 
@@ -75,22 +84,19 @@ function formatCompact(value: number) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    padding: spacing.md,
-    overflow: "hidden",
+  wrap: {
+    gap: spacing.sm,
   },
   heading: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   axis: {
     color: colors.textMuted,
-    fontSize: typography.size.xs,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.eyebrow,
   },
   topLabel: {
-    color: colors.textMuted,
+    color: colors.text,
     marginBottom: 2,
   },
 });

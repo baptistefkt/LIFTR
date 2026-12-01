@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { Stack } from "@/components/stack";
+import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/button";
+import { Sheet } from "@/components/sheet";
 
 type Props = {
+  visible: boolean;
+  title: string;
   label: string;
   placeholder?: string;
   submitLabel: string;
@@ -11,13 +15,38 @@ type Props = {
   onCancel: () => void;
 };
 
-export function NameForm({
+/** Bottom sheet that asks for a single name (program, session). */
+export function NameSheet({
+  visible,
+  title,
   label,
   placeholder,
   submitLabel,
   onSubmit,
   onCancel,
 }: Props) {
+  return (
+    <Sheet visible={visible} onDismiss={onCancel} size="full">
+      <NameFormBody
+        title={title}
+        label={label}
+        placeholder={placeholder}
+        submitLabel={submitLabel}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />
+    </Sheet>
+  );
+}
+
+function NameFormBody({
+  title,
+  label,
+  placeholder,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: Omit<Props, "visible">) {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -33,7 +62,8 @@ export function NameForm({
   }
 
   return (
-    <Stack gap="sm">
+    <Stack gap="md">
+      <Text variant="title">{title}</Text>
       <TextField
         label={label}
         placeholder={placeholder}
@@ -47,6 +77,7 @@ export function NameForm({
         }}
       />
       <Button
+        size="lg"
         label={submitLabel}
         loading={saving}
         disabled={!name.trim()}
@@ -54,7 +85,7 @@ export function NameForm({
           void submit();
         }}
       />
-      <Button label="Cancel" variant="ghost" onPress={onCancel} />
+      <Button label="Cancel" variant="tertiary" onPress={onCancel} />
     </Stack>
   );
 }

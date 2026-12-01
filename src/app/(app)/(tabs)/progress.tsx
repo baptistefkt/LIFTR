@@ -1,20 +1,25 @@
-import { useCallback, useState } from "react";
-import { StyleSheet } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
+import { ScreenHeader } from "@/components/screen-header";
 import { Text } from "@/components/text";
+import { Card } from "@/components/card";
+import { Pill } from "@/components/pill";
+import { SegmentedControl } from "@/components/segmented-control";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { RecommendationList } from "@/components/recommendation-list";
 import { SectionHeader } from "@/components/section-header";
-import { StatCard } from "@/components/stat-card";
+import { StatSummary } from "@/components/stat-summary";
+import { WorkoutLogRow } from "@/components/workout-log-row";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { EmptyState } from "@/components/empty-state";
 import { VolumeChart } from "@/components/volume-chart";
 import { LoadTrendChart } from "@/components/load-trend-chart";
-import { Icon, icons } from "@/components/icon";
-import { formatWhen, formatWorkoutLength, workoutStatusLabel } from "@/lib/format";
+import { icons } from "@/components/icon";
+import { formatWhen } from "@/lib/format";
 import {
   getProgressSnapshot,
   listExerciseLoadTrend,
@@ -29,9 +34,18 @@ import {
   type Recommendation,
   type WeeklyVolumePoint,
 } from "@/db/repositories";
-import { colors } from "@/theme";
+import { sectionGap } from "@/theme";
+
+type Tab = "overview" | "history";
+
+const TABS = [
+  { value: "overview", label: "Overview" },
+  { value: "history", label: "History" },
+] as const;
 
 export default function ProgressScreen() {
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(tabParam === "history" ? "history" : "overview");
   const [ready, setReady] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
   const [logs, setLogs] = useState<
@@ -86,6 +100,10 @@ export default function ProgressScreen() {
     }, [reload]),
   );
 
+  useEffect(() => {
+    if (tabParam === "history" || tabParam === "overview") setTab(tabParam);
+  }, [tabParam]);
+
   async function selectExercise(id: string) {
     setSelectedExerciseId(id);
     setTrend(await listExerciseLoadTrend(id));
@@ -93,125 +111,117 @@ export default function ProgressScreen() {
 
   return (
     <Screen safeTop>
+      <ScreenHeader title="Progress" />
       {!ready || !snapshot ? (
         <SkeletonRows count={4} />
       ) : (
         <FadeIn>
-          <Stack gap="lg">
-            <Stack horizontal gap="sm" style={styles.stats}>
-              <StatCard
-                label="This week"
-                value={snapshot.sessionsThisWeek}
-                icon={icons.workout}
-                compact
-              />
-              <StatCard
-                label="Streak"
-                value={`${snapshot.streakDays}d`}
-                icon={icons.flame}
-                compact
-              />
-              <StatCard
-                label="Suggestions"
-                value={snapshot.pendingSuggestions}
-                icon={icons.sparkles}
-                compact
-              />
-            </Stack>
+          <Stack style={styles.sections}>
+            <StatSummary
+              items={[
+                { label: "This week", value: snapshot.sessionsThisWeek },
+                { label: "Day streak", value: snapshot.streakDays },
+                { label: "Records", value: records.length },
+              ]}
+            />
 
-            <Stack gap="sm">
-              <SectionHeader title="Volume" />
-              <VolumeChart data={volume} />
-            </Stack>
-
-            <Stack gap="sm">
-              <SectionHeader title="Strength" />
-              <LoadTrendChart
-                exercises={exercises}
-                selectedId={selectedExerciseId}
-                onSelect={(id) => {
-                  void selectExercise(id);
-                }}
-                points={trend}
-              />
-            </Stack>
-
-            <Stack gap="sm">
-              <SectionHeader title="Records" />
-              {records.length === 0 ? (
-                <EmptyState
-                  icon={icons.trophy}
-                  title="No PRs yet"
-                  body="Hit a heavier set and it will land here."
-                />
-              ) : (
-                <ListGroup>
-                  {records.map((record, index) => (
-                    <ListRow
-                      key={record.exerciseId}
-                      title={record.exerciseName}
-                      subtitle={formatWhen(record.at)}
-                      leading={
-                        <Icon
-                          name={icons.trophy}
-                          size={18}
-                          color={colors.warning}
-                        />
-                      }
-                      right={`${record.loadKg} kg`}
-                      showChevron={false}
-                      last={index === records.length - 1}
-                    />
-                  ))}
-                </ListGroup>
-              )}
-            </Stack>
-
-            <Stack gap="sm">
-              <SectionHeader title="Suggestions" />
-              {recs.length === 0 ? (
-                <Text variant="bodySecondary">
-                  Nothing to review. Suggestions show up after a few consistent
-                  sessions.
-                </Text>
-              ) : (
+            {recs.length > 0 ? (
+              <Stack gap="sm">
+                <SectionHeader title="Suggestions" />
                 <RecommendationList items={recs} onChanged={reload} />
-              )}
-            </Stack>
+              </Stack>
+            ) : null}
 
-            <Stack gap="sm">
-              <SectionHeader title="History" />
-              {logs.length === 0 ? (
-                <EmptyState
-                  icon={icons.clock}
-                  title="No workouts yet"
-                  body="Finish a session and your history will appear here."
-                />
-              ) : (
-                <ListGroup>
-                  {logs.map((log, index) => (
-                    <ListRow
-                      key={log.id}
-                      title={log.session_name ?? "Workout"}
-                      subtitle={`${workoutStatusLabel(log.status)} · ${formatWhen(log.started_at)}`}
-                      leading={
-                        <Icon
-                          name={statusIcon(log.status)}
-                          size={18}
-                          color={statusColor(log.status)}
+            <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+
+            {tab === "overview" ? (
+              <>
+                <Stack gap="sm">
+                  <SectionHeader title="Volume" />
+                  <VolumeChart data={volume} />
+                </Stack>
+
+                <Stack gap="sm">
+                  <SectionHeader title="Strength" />
+                  <LoadTrendChart
+                    exercises={exercises}
+                    selectedId={selectedExerciseId}
+                    onSelect={(id) => {
+                      void selectExercise(id);
+                    }}
+                    points={trend}
+                  />
+                </Stack>
+
+                {recs.length === 0 ? (
+                  <Card>
+                    <Text variant="bodySecondary">
+                      No suggestions to review. They show up after a few
+                      consistent sessions.
+                    </Text>
+                  </Card>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Stack gap="sm">
+                  <SectionHeader title="Records" />
+                  {records.length === 0 ? (
+                    <Card>
+                      <EmptyState
+                        icon={icons.trophy}
+                        title="No records yet"
+                        body="Lift a heavier set and it will land here."
+                      />
+                    </Card>
+                  ) : (
+                    <ListGroup>
+                      {records.map((record, index) => (
+                        <ListRow
+                          key={record.exerciseId}
+                          title={record.exerciseName}
+                          subtitle={formatWhen(record.at)}
+                          icon={icons.trophy}
+                          right={
+                            <View style={styles.record}>
+                              <Pill label="PR" tone="accent" />
+                              <Text variant="label" tabular>
+                                {record.loadKg} kg
+                              </Text>
+                            </View>
+                          }
+                          showChevron={false}
+                          last={index === records.length - 1}
                         />
-                      }
-                      right={formatWorkoutLength(
-                        log.started_at,
-                        log.completed_at,
-                      )}
-                      showChevron={false}
-                      last={index === logs.length - 1}
-                    />
-                  ))}
-                </ListGroup>
-              )}
-            </Stack>
+                      ))}
+                    </ListGroup>
+                  )}
+                </Stack>
+
+                <Stack gap="sm">
+                  <SectionHeader title="Workouts" />
+                  {logs.length === 0 ? (
+                    <Card>
+                      <EmptyState
+                        icon={icons.clock}
+                        title="No workouts yet"
+                        body="Finish a session and your history will appear here."
+                      />
+                    </Card>
+                  ) : (
+                    <ListGroup>
+                      {logs.map((log, index) => (
+                        <WorkoutLogRow
+                          key={log.id}
+                          log={log}
+                          last={index === logs.length - 1}
+                        />
+                      ))}
+                    </ListGroup>
+                  )}
+                </Stack>
+              </>
+            )}
           </Stack>
         </FadeIn>
       )}
@@ -219,20 +229,13 @@ export default function ProgressScreen() {
   );
 }
 
-function statusIcon(status: string) {
-  if (status === "completed") return icons.completed;
-  if (status === "interrupted") return icons.interrupted;
-  return icons.inProgress;
-}
-
-function statusColor(status: string) {
-  if (status === "completed") return colors.primary;
-  if (status === "interrupted") return colors.warning;
-  return colors.textMuted;
-}
-
 const styles = StyleSheet.create({
-  stats: {
-    alignItems: "stretch",
+  sections: {
+    gap: sectionGap,
+  },
+  record: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
 });

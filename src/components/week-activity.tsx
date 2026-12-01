@@ -1,66 +1,76 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
-import { Stack } from "@/components/stack";
+import { Icon, icons } from "@/components/icon";
 import type { WeekDayActivity } from "@/db/repositories";
-import { colors, spacing } from "@/theme";
+import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
   days: WeekDayActivity[];
 };
 
+const DOT = 32;
+
 export function WeekActivity({ days }: Props) {
   return (
-    <Stack horizontal gap="xs" style={styles.row}>
+    <View style={styles.row} accessibilityRole="summary">
       {days.map((day) => (
         <View key={day.dayStart} style={styles.day}>
           <Text
-            variant="caption"
             style={[styles.label, day.isToday && styles.todayLabel]}
           >
-            {day.label}
+            {day.label.slice(0, 1)}
           </Text>
           <View
+            accessibilityLabel={`${day.label}${day.trained ? ", trained" : ""}${day.isToday ? ", today" : ""}`}
             style={[
               styles.dot,
               day.trained && styles.dotTrained,
               day.isToday && !day.trained && styles.dotToday,
             ]}
-          />
+          >
+            {day.trained ? (
+              <Icon name={icons.checkmark} size={14} tone="onAccent" />
+            ) : null}
+          </View>
         </View>
       ))}
-    </Stack>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
+    flexDirection: "row",
     justifyContent: "space-between",
+    gap: spacing.xs,
   },
   day: {
     flex: 1,
     alignItems: "center",
-    gap: spacing.xxs,
+    gap: spacing.xs,
   },
   label: {
-    textTransform: "uppercase",
+    fontFamily: typography.family.semibold,
+    fontSize: typography.size.caption,
+    color: colors.textMuted,
   },
   todayLabel: {
-    color: colors.primary,
+    color: colors.text,
   },
   dot: {
-    width: spacing.md,
-    height: spacing.md,
-    borderRadius: spacing.md,
-    backgroundColor: colors.bgMuted,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    width: DOT,
+    height: DOT,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dotTrained: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: colors.accent,
   },
   dotToday: {
-    borderColor: colors.primary,
-    borderWidth: 2,
+    backgroundColor: "transparent",
+    borderWidth: 1.5,
+    borderColor: colors.hairlineStrong,
   },
 });

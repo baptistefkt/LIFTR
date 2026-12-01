@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, Redirect, router } from "expo-router";
+import { StyleSheet, View } from "react-native";
+import { Redirect, router } from "expo-router";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { DEFAULT_MIN_PASSWORD_LENGTH } from "@convex-dev/auth/methods/username-password";
@@ -9,7 +10,11 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/button";
-import { colors } from "@/theme";
+import { IconButton } from "@/components/icon-button";
+import { TextLink } from "@/components/text-link";
+import { Wordmark } from "@/components/wordmark";
+import { icons } from "@/components/icon";
+import { spacing } from "@/theme";
 
 export default function SignUpScreen() {
   const { isAuthenticated } = useConvexAuth();
@@ -17,19 +22,24 @@ export default function SignUpScreen() {
   const rememberEmail = useMutation(api.users.rememberEmail);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   async function submit() {
     const address = email.trim().toLowerCase();
     if (!address || !password || pending) return;
-    setError(null);
+    setEmailError(null);
+    setPasswordError(null);
     if (!isEmail(address)) {
-      setError("Enter a valid email address.");
+      setEmailError("Enter a valid email address.");
       return;
     }
     const result = await signUp({ username: address, password });
     if (result.status !== "complete") {
-      setError(mapSignUpError(result.userError));
+      const mapped = mapSignUpError(result.userError);
+      if (mapped.field === "email") setEmailError(mapped.message);
+      else setPasswordError(mapped.message);
       return;
     }
     await rememberEmail({ email: address });
@@ -41,14 +51,16 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen>
-      <Stack gap="lg">
-        <Stack gap="xs">
-          <Text variant="title">Create your LIFTR account</Text>
-          <Text variant="bodySecondary">
-            Use your email and a password. You can sign in right away.
-          </Text>
-        </Stack>
+    <Screen safe style={styles.content}>
+      <View style={styles.brand}>
+        <Wordmark />
+        <Text variant="title">Create your account</Text>
+        <Text variant="bodySecondary">
+          Use your email and a password. You can sign in right away.
+        </Text>
+      </View>
+
+      <Stack gap="md">
         <TextField
           label="Email"
           autoCapitalize="none"
@@ -56,12 +68,14 @@ export default function SignUpScreen() {
           keyboardType="email-address"
           autoComplete="email"
           textContentType="emailAddress"
+          returnKeyType="next"
           value={email}
           onChangeText={setEmail}
+          error={emailError}
         />
         <TextField
           label="Password"
-          secureTextEntry
+          secureTextEntry={!showPassword}
           autoComplete="new-password"
           textContentType="newPassword"
           value={password}
@@ -70,26 +84,36 @@ export default function SignUpScreen() {
           onSubmitEditing={() => {
             void submit();
           }}
+          hint={`At least ${DEFAULT_MIN_PASSWORD_LENGTH} characters.`}
+          error={passwordError}
+          trailing={
+            <IconButton
+              icon={showPassword ? icons.eyeOff : icons.eye}
+              label={showPassword ? "Hide password" : "Show password"}
+              tone="default"
+              size={18}
+              onPress={() => setShowPassword((value) => !value)}
+            />
+          }
         />
-        {error ? (
-          <Text variant="caption" style={{ color: colors.danger }}>
-            {error}
-          </Text>
-        ) : null}
+      </Stack>
+
+      <Stack gap="xs">
         <Button
-          label={pending ? "Creating…" : "Create account"}
+          size="lg"
+          label="Create account"
           loading={pending}
           disabled={!email.trim() || !password}
           onPress={() => {
             void submit();
           }}
         />
-        <Link href="/(auth)/sign-in">
-          <Text variant="bodySecondary">Already have an account? Sign in</Text>
-        </Link>
-        <Text variant="caption">
-          Minimum password length: {DEFAULT_MIN_PASSWORD_LENGTH}
-        </Text>
+        <TextLink
+          href="/(auth)/sign-in"
+          prefix="Already have an account?"
+          label="Sign in"
+          replace
+        />
       </Stack>
     </Screen>
   );
@@ -102,20 +126,39 @@ function isEmail(value: string) {
 function mapSignUpError(userError: {
   error: string;
   minimumLength?: number;
-}) {
+}): { field: "email" | "password"; message: string } {
   switch (userError.error) {
     case "USERNAME_TAKEN":
-      return "That email is already registered.";
+      return { field: "email", message: "That email is already registered." };
     case "PASSWORD_TOO_SHORT":
-      return `Password must be at least ${userError.minimumLength} characters.`;
+      return {
+        field: "password",
+        message: `Password must be at least ${userError.minimumLength} characters.`,
+      };
     case "PASSWORD_TOO_COMMON":
-      return "This password is too common. Choose another.";
+      return {
+        field: "password",
+        message: "This password is too common. Choose another.",
+      };
     case "USERNAME_HAS_INVALID_CHARACTERS":
     case "USERNAME_HAS_SURROUNDING_WHITESPACE":
     case "USERNAME_TOO_LONG":
     case "USERNAME_TOO_SHORT":
-      return "Enter a valid email address.";
+      return { field: "email", message: "Enter a valid email address." };
     default:
-      return "Something went wrong. Please try again.";
+      return {
+        field: "password",
+        message: "Something went wrong. Please try again.",
+      };
   }
 }
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing.xl,
+    paddingTop: spacing.xxl,
+  },
+  brand: {
+    gap: spacing.sm,
+  },
+});

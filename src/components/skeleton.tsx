@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
   Easing,
 } from "react-native-reanimated";
-import { colors, motion, radius, spacing } from "@/theme";
+import { colors, radius, spacing } from "@/theme";
 
 type Props = {
   width?: number | `${number}%`;
@@ -21,7 +21,7 @@ export function Skeleton({ width = "100%", height = 16, style }: Props) {
   useEffect(() => {
     opacity.value = withRepeat(
       withTiming(1, {
-        duration: motion.slow,
+        duration: 900,
         easing: Easing.inOut(Easing.ease),
       }),
       -1,
@@ -35,23 +35,22 @@ export function Skeleton({ width = "100%", height = 16, style }: Props) {
 
   return (
     <Animated.View
-      style={[
-        styles.base,
-        { width, height },
-        animatedStyle,
-        style,
-      ]}
+      style={[styles.base, { width, height }, animatedStyle, style]}
     />
   );
 }
 
+/** Placeholder that matches the hero card + list rhythm of the real screens. */
 export function SkeletonRows({ count = 3 }: { count?: number }) {
   return (
     <View style={styles.rows}>
       {Array.from({ length: count }, (_, index) => (
         <View key={index} style={styles.row}>
-          <Skeleton height={18} width="55%" />
-          <Skeleton height={12} width="35%" style={styles.caption} />
+          <Skeleton height={36} width={36} style={styles.well} />
+          <View style={styles.copy}>
+            <Skeleton height={16} width="55%" />
+            <Skeleton height={12} width="35%" />
+          </View>
         </View>
       ))}
     </View>
@@ -60,7 +59,7 @@ export function SkeletonRows({ count = 3 }: { count?: number }) {
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: colors.bgMuted,
+    backgroundColor: colors.surfaceRaised,
     borderRadius: radius.sm,
     borderCurve: "continuous",
   },
@@ -68,13 +67,19 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   row: {
-    backgroundColor: colors.bgElevated,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderCurve: "continuous",
     padding: spacing.md,
-    gap: spacing.xs,
   },
-  caption: {
-    marginTop: spacing.xxs,
+  well: {
+    borderRadius: radius.sm,
+  },
+  copy: {
+    flex: 1,
+    gap: spacing.xs,
   },
 });

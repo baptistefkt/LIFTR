@@ -1,21 +1,35 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
-import { Icon, icons } from "@/components/icon";
-import { colors, radius, spacing } from "@/theme";
+import { Icon, icons, type IconName } from "@/components/icon";
+import { IconWell } from "@/components/icon-well";
+import { Card } from "@/components/card";
+import { colors, spacing } from "@/theme";
 
 type RowProps = {
   title: string;
   subtitle?: string;
   onPress?: () => void;
   right?: ReactNode;
+  /** Convenience: renders the icon in a neutral well. */
+  icon?: IconName;
+  iconTone?: "neutral" | "accent" | "warning" | "danger";
+  /** Custom leading element (overrides `icon`). */
   leading?: ReactNode;
   showChevron?: boolean;
   last?: boolean;
+  accessibilityLabel?: string;
 };
 
+const WELL = 36;
+
+/** A card that groups rows, separated by inset hairlines. */
 export function ListGroup({ children }: { children: ReactNode }) {
-  return <View style={styles.group}>{children}</View>;
+  return (
+    <Card padded={false}>
+      {children}
+    </Card>
+  );
 }
 
 export function ListRow({
@@ -23,72 +37,85 @@ export function ListRow({
   subtitle,
   onPress,
   right,
+  icon,
+  iconTone,
   leading,
   showChevron,
   last,
+  accessibilityLabel,
 }: RowProps) {
   const chevron = showChevron ?? !!onPress;
+  const lead = leading ?? (icon ? <IconWell icon={icon} tone={iconTone} size={WELL} /> : null);
+  const inset = lead ? spacing.md + WELL + spacing.sm : spacing.md;
+
   return (
-    <Pressable
-      accessibilityRole={onPress ? "button" : undefined}
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [
-        styles.row,
-        !last && styles.separator,
-        pressed && onPress ? styles.pressed : null,
-      ]}
-    >
-      {leading ? <View style={styles.leading}>{leading}</View> : null}
-      <View style={styles.copy}>
-        <Text>{title}</Text>
-        {subtitle ? <Text variant="caption">{subtitle}</Text> : null}
-      </View>
-      {right != null && right !== false ? (
-        typeof right === "string" || typeof right === "number" ? (
-          <Text variant="label">{right}</Text>
-        ) : (
-          right
-        )
-      ) : null}
-      {chevron ? (
-        <Icon name={icons.chevronRight} size={16} color={colors.textMuted} />
-      ) : null}
-    </Pressable>
+    <View>
+      <Pressable
+        accessibilityRole={onPress ? "button" : undefined}
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        disabled={!onPress}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && onPress ? styles.pressed : null,
+        ]}
+      >
+        {lead ? <View style={styles.leading}>{lead}</View> : null}
+        <View style={styles.copy}>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="caption" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {right != null && right !== false ? (
+          typeof right === "string" || typeof right === "number" ? (
+            <Text variant="label" tabular>
+              {right}
+            </Text>
+          ) : (
+            right
+          )
+        ) : null}
+        {chevron ? (
+          <Icon name={icons.chevronRight} size={14} tone="muted" />
+        ) : null}
+      </Pressable>
+      {!last ? <View style={[styles.separator, { marginLeft: inset }]} /> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: {
-    backgroundColor: colors.bgElevated,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    overflow: "hidden",
-  },
   row: {
-    minHeight: spacing.xxxl,
+    minHeight: 60,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: spacing.sm,
   },
+  title: {
+    fontSize: 16,
+  },
   separator: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
   },
   pressed: {
-    backgroundColor: colors.bgMuted,
+    backgroundColor: colors.surfaceRaised,
   },
   leading: {
-    width: spacing.xl,
+    width: WELL,
     alignItems: "center",
     justifyContent: "center",
   },
   copy: {
     flex: 1,
-    gap: spacing.xxs,
+    gap: 2,
     minWidth: 0,
   },
 });

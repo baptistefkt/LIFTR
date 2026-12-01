@@ -6,48 +6,79 @@ export type IconName = {
   android: AndroidSymbol;
 };
 
+export type IconTone =
+  | "default"
+  | "strong"
+  | "muted"
+  | "accent"
+  | "onAccent"
+  | "danger"
+  | "warning";
+
+const toneColor: Record<IconTone, string> = {
+  default: colors.textSecondary,
+  strong: colors.text,
+  muted: colors.textMuted,
+  accent: colors.accent,
+  onAccent: colors.accentText,
+  danger: colors.danger,
+  warning: colors.warning,
+};
+
 type Props = {
   name: IconName;
   size?: number;
+  tone?: IconTone;
+  /** Explicit color; prefer `tone`. */
   color?: string;
 };
 
-export function Icon({
-  name,
-  size = 20,
-  color = colors.textSecondary,
-}: Props) {
+export function Icon({ name, size = 20, tone = "default", color }: Props) {
   return (
     <SymbolView
       name={{ ios: name.ios, android: name.android, web: name.android }}
-      tintColor={color}
+      tintColor={color ?? toneColor[tone]}
       size={size}
+      weight="medium"
     />
   );
 }
 
-/** Shared icon name pairs used across the app. */
+/** Shared icon name pairs used across the app. Prefer outline glyphs. */
 export const icons = {
   chevronRight: { ios: "chevron.right", android: "chevron_right" },
+  chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down" },
+  arrowRight: { ios: "arrow.right", android: "arrow_forward" },
   plus: { ios: "plus", android: "add" },
   minus: { ios: "minus", android: "remove" },
   search: { ios: "magnifyingglass", android: "search" },
   play: { ios: "play.fill", android: "play_arrow" },
   list: { ios: "list.bullet", android: "list" },
   close: { ios: "xmark", android: "close" },
+  more: { ios: "ellipsis", android: "more_horiz" },
   calendar: { ios: "calendar", android: "calendar_today" },
-  person: { ios: "person.fill", android: "person" },
-  dumbbell: { ios: "dumbbell.fill", android: "fitness_center" },
-  chart: { ios: "chart.bar.fill", android: "bar_chart" },
-  trophy: { ios: "trophy.fill", android: "emoji_events" },
-  flame: { ios: "flame.fill", android: "local_fire_department" },
-  checkmark: { ios: "checkmark.circle.fill", android: "check_circle" },
+  person: { ios: "person", android: "person" },
+  dumbbell: { ios: "dumbbell", android: "fitness_center" },
+  chart: { ios: "chart.bar", android: "bar_chart" },
+  trophy: { ios: "trophy", android: "emoji_events" },
+  flame: { ios: "flame", android: "local_fire_department" },
+  checkmark: { ios: "checkmark", android: "check" },
+  checkCircle: { ios: "checkmark.circle", android: "check_circle" },
   cloud: { ios: "icloud.and.arrow.up", android: "cloud_upload" },
+  cloudDone: { ios: "checkmark.icloud", android: "cloud_done" },
   sparkles: { ios: "sparkles", android: "auto_awesome" },
-  clock: { ios: "clock.fill", android: "schedule" },
-  workout: { ios: "figure.strengthtraining.traditional", android: "fitness_center" },
-  program: { ios: "rectangle.stack.fill", android: "layers" },
-  completed: { ios: "checkmark.circle.fill", android: "check_circle" },
-  interrupted: { ios: "exclamationmark.triangle.fill", android: "warning" },
-  inProgress: { ios: "circle.dotted", android: "pending" },
+  clock: { ios: "clock", android: "schedule" },
+  timer: { ios: "timer", android: "timer" },
+  program: { ios: "rectangle.stack", android: "layers" },
+  warning: { ios: "exclamationmark.triangle", android: "warning" },
+  pending: { ios: "circle.dotted", android: "pending" },
+  eye: { ios: "eye", android: "visibility" },
+  eyeOff: { ios: "eye.slash", android: "visibility_off" },
+  trash: { ios: "trash", android: "delete" },
+  pencil: { ios: "pencil", android: "edit" },
+  skip: { ios: "forward.end", android: "skip_next" },
+  signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
+  globe: { ios: "globe", android: "language" },
+  scale: { ios: "scalemass", android: "scale" },
+  circle: { ios: "circle", android: "radio_button_unchecked" },
 } as const satisfies Record<string, IconName>;
