@@ -24,8 +24,8 @@ import {
 } from "@/lib/confirm-discard";
 import { formatToday, greeting } from "@/lib/format";
 import {
+  countPendingRecommendations,
   getNextSession,
-  listPendingRecommendations,
   listRecentWorkoutLogs,
   listWeekActivity,
   listWorkoutExercises,
@@ -49,16 +49,16 @@ export default function HomeScreen() {
   const [week, setWeek] = useState<WeekDayActivity[]>([]);
 
   const reload = useCallback(async () => {
-    const [n, recs, logs, active, activity] = await Promise.all([
+    const [n, pending, logs, active, activity] = await Promise.all([
       getNextSession(),
-      listPendingRecommendations(),
+      countPendingRecommendations(),
       listRecentWorkoutLogs(RECENT_COUNT),
       loadActiveSession<ActiveSetState>(),
       listWeekActivity(),
     ]);
     setNext(n);
     setNextCount(n ? (await listWorkoutExercises(n.id)).length : 0);
-    setPendingCount(recs.length);
+    setPendingCount(pending);
     setRecent(logs);
     setResumable(active && active.phase !== "done" ? active : null);
     setWeek(activity);

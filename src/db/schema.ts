@@ -1,7 +1,14 @@
 export const SQLITE_SCHEMA_VERSION = 1;
 
-export const SQLITE_MIGRATIONS = [
-  `
+export type SqliteMigration = {
+  version: number;
+  sql: string;
+};
+
+export const SQLITE_MIGRATIONS: SqliteMigration[] = [
+  {
+    version: 1,
+    sql: `
   PRAGMA journal_mode = WAL;
 
   CREATE TABLE IF NOT EXISTS meta (
@@ -134,4 +141,5 @@ export const SQLITE_MIGRATIONS = [
     updated_at INTEGER NOT NULL
   );
   `,
+  },
 ];

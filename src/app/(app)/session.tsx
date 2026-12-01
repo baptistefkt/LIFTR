@@ -86,8 +86,11 @@ export default function SessionScreen() {
     };
   }, []);
 
+  // Rest needs sub-second ticks to end on time; otherwise 1s is enough for clocks.
+  const tickMs =
+    state?.phase === "rest" && state.pausedAt == null ? 250 : 1000;
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 250);
+    const id = setInterval(() => setNow(Date.now()), tickMs);
     const subscription = AppState.addEventListener("change", (next) => {
       if (next === "active") setNow(Date.now());
     });
@@ -95,7 +98,7 @@ export default function SessionScreen() {
       clearInterval(id);
       subscription.remove();
     };
-  }, []);
+  }, [tickMs]);
 
   useEffect(() => {
     let cancelled = false;
@@ -202,23 +205,28 @@ export default function SessionScreen() {
 
   if (state.phase === "review" || reviewOpen) {
     const finish = async (withReview: boolean) => {
-      if (!withReview) {
-        await finishSession(state);
-        router.replace("/(app)/(tabs)/home");
-        return;
-      }
-      if (pain && !painExerciseId) {
+      if (busy.current) return;
+      if (withReview && pain && !painExerciseId) {
         setReviewError("Choose the exercise that hurt.");
         return;
       }
-      await finishSession(state, {
-        feel: feel || undefined,
-        comment: comment || undefined,
-        pain,
-        painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
-        skipReason: skipReason || undefined,
-      });
-      router.replace("/(app)/(tabs)/home");
+      busy.current = true;
+      try {
+        if (!withReview) {
+          await finishSession(state);
+        } else {
+          await finishSession(state, {
+            feel: feel || undefined,
+            comment: comment || undefined,
+            pain,
+            painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
+            skipReason: skipReason || undefined,
+          });
+        }
+        router.replace("/(app)/(tabs)/home");
+      } finally {
+        busy.current = false;
+      }
     };
 
     return (

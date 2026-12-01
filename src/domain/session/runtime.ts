@@ -27,20 +27,30 @@ export type ActiveSetState = {
   pausedAt?: number | null;
 };
 
-let startInFlight: Promise<ActiveSetState> | null = null;
+let startInFlight: {
+  sessionId: string;
+  promise: Promise<ActiveSetState>;
+} | null = null;
 
 export function startSession(sessionId: string, programId?: string) {
-  if (!startInFlight) {
-    startInFlight = startSessionInner(sessionId, programId).finally(() => {
-      startInFlight = null;
-    });
+  if (startInFlight?.sessionId === sessionId) {
+    return startInFlight.promise;
   }
-  return startInFlight;
+  const promise = startSessionInner(sessionId, programId).finally(() => {
+    if (startInFlight?.promise === promise) {
+      startInFlight = null;
+    }
+  });
+  startInFlight = { sessionId, promise };
+  return promise;
 }
 
 async function startSessionInner(sessionId: string, programId?: string) {
   const existing = await loadActiveSession<ActiveSetState>();
   if (existing && existing.phase !== "done") {
+    if (existing.sessionId !== sessionId) {
+      throw new Error("Another session is already in progress");
+    }
     return existing;
   }
 

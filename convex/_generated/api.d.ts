@@ -9,6 +9,8 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
+import type * as hydrate from "../hydrate.js";
 import type * as sync from "../sync.js";
 import type * as users from "../users.js";
 
@@ -20,6 +22,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  crons: typeof crons;
+  hydrate: typeof hydrate;
   sync: typeof sync;
   users: typeof users;
 }>;

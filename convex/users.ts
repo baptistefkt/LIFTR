@@ -1,6 +1,7 @@
 import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { components } from "./_generated/api";
 
 export const createUser = internalMutation({
   args: {
@@ -11,6 +12,8 @@ export const createUser = internalMutation({
   },
   returns: v.id("users"),
   handler: async (ctx) => {
+    // Username/email is attached after createUser by the auth method
+    // (setUsername) and synced via onSignIn / rememberEmail.
     return await ctx.db.insert("users", {
       locale: "en",
       units: "metric",
@@ -19,14 +22,64 @@ export const createUser = internalMutation({
   },
 });
 
+export const onSignIn = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal("usernamePassword"),
+      profile: v.object({}),
+    }),
+    userId: v.id("users"),
+  },
+  returns: v.null(),
+  handler: async (ctx, { userId }) => {
+    const username = await ctx.runQuery(
+      components.authUsername.public.getUsername,
+      { userId },
+    );
+    if (typeof username !== "string" || !username.includes("@")) {
+      return null;
+    }
+    const email = username.trim().toLowerCase();
+    if (!email || email.length > 100) return null;
+
+    const conflict = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", email))
+      .unique();
+    if (conflict && conflict._id !== userId) {
+      // Username component already owns uniqueness for login; skip email stamp.
+      return null;
+    }
+
+    const user = await ctx.db.get(userId);
+    if (user && user.email !== email) {
+      await ctx.db.patch(userId, { email });
+    }
+    return null;
+  },
+});
+
 export const rememberEmail = mutation({
   args: { email: v.string() },
   returns: v.null(),
   handler: async (ctx, { email }) => {
     const userId = await getAuthUserId(ctx);
-    if (userId === null) return null;
+    if (userId === null) {
+      throw new Error("NOT_AUTHENTICATED");
+    }
     const address = email.trim().toLowerCase();
-    if (!address.includes("@") || address.length > 100) return null;
+    if (!address.includes("@") || address.length > 100) {
+      throw new Error("INVALID_EMAIL");
+    }
+
+    const conflict = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", address))
+      .unique();
+    if (conflict && conflict._id !== userId) {
+      throw new Error("EMAIL_TAKEN");
+    }
+
     await ctx.db.patch(userId, { email: address });
     return null;
   },
@@ -34,6 +87,15 @@ export const rememberEmail = mutation({
 
 export const currentUser = query({
   args: {},
+  returns: v.union(
+    v.object({
+      id: v.id("users"),
+      email: v.union(v.string(), v.null()),
+      locale: v.union(v.literal("en"), v.literal("fr")),
+      units: v.union(v.literal("metric"), v.literal("imperial")),
+    }),
+    v.null(),
+  ),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) {

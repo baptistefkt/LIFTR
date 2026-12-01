@@ -6,6 +6,7 @@ import { secureStorage } from "@/lib/secure-storage";
 import { getDb } from "@/db/client";
 import { seedLibraryExercises } from "@/db/repositories";
 import { flushSyncQueue } from "@/domain/sync/queue";
+import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
@@ -18,14 +19,34 @@ function SyncWhenSignedIn({ client }: { client: ConvexReactClient }) {
 
   useEffect(() => {
     if (isLoading || !isAuthenticated) return;
+
+    let cancelled = false;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
+
     const flush = () => {
       flushSyncQueue(client).catch(() => {
         // Offline — the queue keeps these operations for the next attempt.
       });
     };
-    flush();
-    const id = setInterval(flush, 15000);
-    return () => clearInterval(id);
+
+    (async () => {
+      try {
+        // Push local first so cloud LWW sees freshest device writes, then pull.
+        await flushSyncQueue(client);
+        if (cancelled) return;
+        await hydrateFromServer(client);
+      } catch {
+        // Offline or first-run — keep using local data; retry on next sign-in.
+      }
+      if (cancelled) return;
+      flush();
+      intervalId = setInterval(flush, 15000);
+    })();
+
+    return () => {
+      cancelled = true;
+      if (intervalId) clearInterval(intervalId);
+    };
   }, [client, isAuthenticated, isLoading]);
 
   return null;

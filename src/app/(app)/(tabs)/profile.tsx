@@ -73,7 +73,7 @@ export default function ProfileScreen() {
                 {user === undefined ? "Loading…" : (email ?? "Signed in")}
               </Text>
               <Text variant="caption">
-                {synced ? "Everything is backed up" : "Saved on this phone"}
+                {synced ? "Changes synced" : "Saved on this phone"}
               </Text>
             </View>
           </View>
@@ -106,7 +106,7 @@ export default function ProfileScreen() {
               title={synced ? "Up to date" : "Waiting to sync"}
               subtitle={
                 synced
-                  ? "Your training is backed up"
+                  ? "Your training syncs across devices"
                   : `${queueCount} change${queueCount === 1 ? "" : "s"} saved on this phone`
               }
               icon={synced ? icons.cloudDone : icons.cloud}

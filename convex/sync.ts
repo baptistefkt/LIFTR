@@ -1,8 +1,24 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import type { Id, TableNames } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
+import schema from "./schema";
+
+const MAX_OPERATIONS = 50;
+
+const entityTypeValidator = v.union(
+  v.literal("program"),
+  v.literal("sessionTemplate"),
+  v.literal("exercise"),
+  v.literal("workoutExercise"),
+  v.literal("workoutLog"),
+  v.literal("setLog"),
+  v.literal("sessionFeedback"),
+  v.literal("recommendation"),
+);
+
+const operationValidator = v.union(v.literal("upsert"), v.literal("delete"));
 
 const tableMap = {
   program: "programs",
@@ -16,28 +32,53 @@ const tableMap = {
 } as const;
 
 type EntityType = keyof typeof tableMap;
+type SyncedTable = (typeof tableMap)[EntityType];
+
+const RESERVED_PAYLOAD_KEYS = new Set([
+  "userId",
+  "localId",
+  "_id",
+  "_creationTime",
+]);
 
 export const applyOperations = mutation({
   args: {
     operations: v.array(
       v.object({
         operationId: v.string(),
-        entityType: v.string(),
+        entityType: entityTypeValidator,
         entityLocalId: v.string(),
-        operation: v.string(),
-        payload: v.any(),
+        operation: operationValidator,
+        payload: v.record(v.string(), v.any()),
         updatedAt: v.number(),
       }),
     ),
   },
+  returns: v.object({
+    results: v.array(
+      v.object({
+        operationId: v.string(),
+        status: v.union(
+          v.literal("applied"),
+          v.literal("duplicate"),
+          v.literal("stale"),
+        ),
+      }),
+    ),
+  }),
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) {
       throw new Error("NOT_AUTHENTICATED");
     }
+    if (args.operations.length > MAX_OPERATIONS) {
+      throw new Error(`TOO_MANY_OPERATIONS: max ${MAX_OPERATIONS}`);
+    }
 
-    const results: { operationId: string; status: "applied" | "duplicate" }[] =
-      [];
+    const results: {
+      operationId: string;
+      status: "applied" | "duplicate" | "stale";
+    }[] = [];
 
     for (const op of args.operations) {
       const existing = await ctx.db
@@ -52,11 +93,11 @@ export const applyOperations = mutation({
         continue;
       }
 
-      await upsertEntity(ctx, userId, {
-        entityType: op.entityType as EntityType,
+      const outcome = await upsertEntity(ctx, userId, {
+        entityType: op.entityType,
         entityLocalId: op.entityLocalId,
         operation: op.operation,
-        payload: op.payload as Record<string, unknown>,
+        payload: op.payload,
         updatedAt: op.updatedAt,
       });
 
@@ -66,11 +107,10 @@ export const applyOperations = mutation({
         entityType: op.entityType,
         entityLocalId: op.entityLocalId,
         operation: op.operation,
-        payload: op.payload,
         appliedAt: Date.now(),
       });
 
-      results.push({ operationId: op.operationId, status: "applied" });
+      results.push({ operationId: op.operationId, status: outcome });
     }
 
     return { results };
@@ -79,6 +119,7 @@ export const applyOperations = mutation({
 
 export const listPendingRecommendations = query({
   args: {},
+  returns: v.array(schema.doc("recommendations")),
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (userId === null) {
@@ -99,60 +140,152 @@ async function upsertEntity(
   op: {
     entityType: EntityType;
     entityLocalId: string;
-    operation: string;
+    operation: "upsert" | "delete";
     payload: Record<string, unknown>;
     updatedAt: number;
   },
-) {
+): Promise<"applied" | "stale"> {
   const table = tableMap[op.entityType];
-  if (!table) {
-    throw new Error(`Unknown entityType: ${op.entityType}`);
-  }
 
   if (op.operation === "delete") {
     const existing = await findByLocalId(ctx, table, userId, op.entityLocalId);
     if (existing) {
       await ctx.db.delete(existing._id);
     }
-    return;
+    return "applied";
   }
 
   const existing = await findByLocalId(ctx, table, userId, op.entityLocalId);
+  if (existing && isStaleWrite(existing, op.entityType, op.updatedAt, op.payload)) {
+    return "stale";
+  }
+
+  const safePayload = stripReservedKeys(op.payload);
   // Feedback is written once and stores createdAt. Every other table stores updatedAt.
   const stamp =
     op.entityType === "sessionFeedback"
       ? {
           createdAt:
-            typeof op.payload.createdAt === "number"
-              ? op.payload.createdAt
+            typeof safePayload.createdAt === "number"
+              ? safePayload.createdAt
               : op.updatedAt,
         }
       : { updatedAt: op.updatedAt };
+
+  // Server ownership fields always win over anything in the client payload.
   const doc = {
+    ...safePayload,
     userId,
     localId: op.entityLocalId,
-    ...op.payload,
     ...stamp,
   };
 
   if (existing) {
+    // Payload shape is validated loosely at the boundary; table schemas enforce at write time.
     await ctx.db.patch(existing._id, doc as never);
   } else {
     await ctx.db.insert(table, doc as never);
   }
+  return "applied";
+}
+
+function stripReservedKeys(payload: Record<string, unknown>) {
+  const safe: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (!RESERVED_PAYLOAD_KEYS.has(key)) {
+      safe[key] = value;
+    }
+  }
+  return safe;
+}
+
+function isStaleWrite(
+  existing: { updatedAt?: number; createdAt?: number },
+  entityType: EntityType,
+  incomingUpdatedAt: number,
+  payload: Record<string, unknown>,
+) {
+  if (entityType === "sessionFeedback") {
+    const existingCreatedAt =
+      typeof existing.createdAt === "number" ? existing.createdAt : null;
+    const incomingCreatedAt =
+      typeof payload.createdAt === "number" ? payload.createdAt : incomingUpdatedAt;
+    return (
+      existingCreatedAt != null && existingCreatedAt > incomingCreatedAt
+    );
+  }
+  return (
+    typeof existing.updatedAt === "number" &&
+    existing.updatedAt > incomingUpdatedAt
+  );
 }
 
 async function findByLocalId(
   ctx: MutationCtx,
-  table: (typeof tableMap)[EntityType],
+  table: SyncedTable,
   userId: Id<"users">,
   localId: string,
 ) {
-  // Each synced table exposes by_user_local; cast keeps this helper generic.
-  return await (ctx.db as any)
-    .query(table as TableNames)
-    .withIndex("by_user_local", (q: any) =>
-      q.eq("userId", userId).eq("localId", localId),
-    )
-    .unique();
+  switch (table) {
+    case "programs":
+      return await ctx.db
+        .query("programs")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "sessionTemplates":
+      return await ctx.db
+        .query("sessionTemplates")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "exercises":
+      return await ctx.db
+        .query("exercises")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "workoutExercises":
+      return await ctx.db
+        .query("workoutExercises")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "workoutLogs":
+      return await ctx.db
+        .query("workoutLogs")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "setLogs":
+      return await ctx.db
+        .query("setLogs")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "sessionFeedback":
+      return await ctx.db
+        .query("sessionFeedback")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "recommendations":
+      return await ctx.db
+        .query("recommendations")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    default: {
+      const _exhaustive: never = table;
+      throw new Error(`Unknown table: ${_exhaustive}`);
+    }
+  }
 }

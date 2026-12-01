@@ -14,19 +14,31 @@ async function openAndMigrate() {
   const db = await SQLite.openDatabaseAsync("liftr.db");
   await db.execAsync("PRAGMA foreign_keys = ON;");
 
-  const row = await db.getFirstAsync<{ value: string }>(
-    "SELECT value FROM meta WHERE key = 'schema_version'",
-  ).catch(() => null);
+  const row = await db
+    .getFirstAsync<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'schema_version'",
+    )
+    .catch(() => null);
 
-  const current = row ? Number(row.value) : 0;
-  if (current < SQLITE_SCHEMA_VERSION) {
-    for (const migration of SQLITE_MIGRATIONS) {
-      await db.execAsync(migration);
-    }
+  let current = row ? Number(row.value) : 0;
+  for (const migration of SQLITE_MIGRATIONS) {
+    if (migration.version <= current) continue;
+    await db.execAsync(migration.sql);
     await db.runAsync(
       "INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)",
-      String(SQLITE_SCHEMA_VERSION),
+      String(migration.version),
     );
+    current = migration.version;
+  }
+
+  if (current !== SQLITE_SCHEMA_VERSION && SQLITE_MIGRATIONS.length > 0) {
+    // Keep the exported constant as the source of truth for "latest".
+    const latest = SQLITE_MIGRATIONS[SQLITE_MIGRATIONS.length - 1]!.version;
+    if (latest !== SQLITE_SCHEMA_VERSION) {
+      throw new Error(
+        `SQLITE_SCHEMA_VERSION (${SQLITE_SCHEMA_VERSION}) does not match last migration (${latest})`,
+      );
+    }
   }
 
   return db;

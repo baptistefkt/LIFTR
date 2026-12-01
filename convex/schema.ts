@@ -7,20 +7,7 @@ export default defineSchema({
     locale: v.optional(v.union(v.literal("en"), v.literal("fr"))),
     units: v.optional(v.union(v.literal("metric"), v.literal("imperial"))),
     createdAt: v.optional(v.number()),
-  }),
-
-  athleteProfiles: defineTable({
-    userId: v.id("users"),
-    level: v.optional(v.string()),
-    experience: v.optional(v.string()),
-    primaryGoal: v.optional(v.string()),
-    secondaryGoals: v.optional(v.array(v.string())),
-    availability: v.optional(v.string()),
-    weightKg: v.optional(v.number()),
-    heightCm: v.optional(v.number()),
-    limitations: v.optional(v.string()),
-    onboardingCompleted: v.optional(v.boolean()),
-  }).index("by_user", ["userId"]),
+  }).index("by_email", ["email"]),
 
   programs: defineTable({
     userId: v.id("users"),
@@ -156,15 +143,18 @@ export default defineSchema({
     .index("by_user_local", ["userId", "localId"])
     .index("by_user_status", ["userId", "status"]),
 
+  // Idempotency log only — payloads live on the entity tables, not here.
+  // `payload` is optional for docs written before we stopped storing it.
   syncOperations: defineTable({
     userId: v.id("users"),
     operationId: v.string(),
     entityType: v.string(),
     entityLocalId: v.string(),
     operation: v.string(),
-    payload: v.any(),
+    payload: v.optional(v.any()),
     appliedAt: v.number(),
   })
     .index("by_user_operation", ["userId", "operationId"])
-    .index("by_user", ["userId"]),
+    .index("by_user", ["userId"])
+    .index("by_appliedAt", ["appliedAt"]),
 });

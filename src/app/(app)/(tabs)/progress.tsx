@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Screen } from "@/components/screen";
@@ -62,6 +62,8 @@ export default function ProgressScreen() {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(
     null,
   );
+  const selectedExerciseIdRef = useRef(selectedExerciseId);
+  selectedExerciseIdRef.current = selectedExerciseId;
   const [trend, setTrend] = useState<LoadTrendPoint[]>([]);
   const [records, setRecords] = useState<PersonalRecord[]>([]);
 
@@ -76,12 +78,12 @@ export default function ProgressScreen() {
         listPersonalRecords(),
       ]);
 
+    const currentSelected = selectedExerciseIdRef.current;
     const nextSelected =
-      selectedExerciseId &&
-      nextExercises.some((item) => item.exercise_id === selectedExerciseId)
-        ? selectedExerciseId
+      currentSelected &&
+      nextExercises.some((item) => item.exercise_id === currentSelected)
+        ? currentSelected
         : (nextExercises[0]?.exercise_id ?? null);
-
     const nextTrend = nextSelected
       ? await listExerciseLoadTrend(nextSelected)
       : [];
@@ -91,11 +93,11 @@ export default function ProgressScreen() {
     setSnapshot(nextSnapshot);
     setVolume(nextVolume);
     setExercises(nextExercises);
+    setRecords(nextRecords);
     setSelectedExerciseId(nextSelected);
     setTrend(nextTrend);
-    setRecords(nextRecords);
     setReady(true);
-  }, [selectedExerciseId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

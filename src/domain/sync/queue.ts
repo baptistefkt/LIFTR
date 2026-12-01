@@ -28,14 +28,15 @@ export async function enqueueSync(input: {
     input.entityType,
     input.entityLocalId,
     input.operation,
-    JSON.stringify(omitNulls(input.payload)),
+    JSON.stringify(omitUndefined(input.payload)),
     Date.now(),
   );
 }
 
-function omitNulls(payload: Record<string, unknown>) {
+/** Drop undefined only — nulls are intentional clears of optional fields. */
+function omitUndefined(payload: Record<string, unknown>) {
   return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => value !== null),
+    Object.entries(payload).filter(([, value]) => value !== undefined),
   );
 }
 
@@ -56,9 +57,9 @@ export async function flushSyncQueue(client: ConvexReactClient) {
 
   const operations = rows.map((row) => ({
     operationId: row.id,
-    entityType: row.entity_type,
+    entityType: row.entity_type as SyncEntityType,
     entityLocalId: row.entity_local_id,
-    operation: row.operation,
+    operation: row.operation as "upsert" | "delete",
     payload: JSON.parse(row.payload) as Record<string, unknown>,
     updatedAt: row.updated_at,
   }));
