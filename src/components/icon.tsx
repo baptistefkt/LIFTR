@@ -53,6 +53,7 @@ export const icons = {
   minus: { ios: "minus", android: "remove" },
   search: { ios: "magnifyingglass", android: "search" },
   play: { ios: "play.fill", android: "play_arrow" },
+  pause: { ios: "pause.fill", android: "pause" },
   list: { ios: "list.bullet", android: "list" },
   close: { ios: "xmark", android: "close" },
   more: { ios: "ellipsis", android: "more_horiz" },

@@ -39,6 +39,8 @@ import {
   extendRest,
   finishSession,
   jumpToExercise,
+  pauseSession,
+  resumeSession,
   skipExercise,
   startSession,
   type ActiveSetState,
@@ -129,6 +131,7 @@ export default function SessionScreen() {
       lastRestEnd.current = null;
       return;
     }
+    if (state.pausedAt != null) return;
     if (now < state.restEndsAt || restEnding.current) return;
     restEnding.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -164,13 +167,14 @@ export default function SessionScreen() {
   }
 
   const current = state?.exercises[state.exerciseIndex];
+  const clock = state?.pausedAt ?? now;
   const elapsedSec =
     state?.workStartedAt != null
-      ? Math.max(0, Math.floor((now - state.workStartedAt) / 1000))
+      ? Math.max(0, Math.floor((clock - state.workStartedAt) / 1000))
       : null;
   const restRemaining =
     state?.restEndsAt != null
-      ? Math.max(0, Math.ceil((state.restEndsAt - now) / 1000))
+      ? Math.max(0, Math.ceil((state.restEndsAt - clock) / 1000))
       : 0;
 
   if (error) {
@@ -248,7 +252,7 @@ export default function SessionScreen() {
 
           <StatSummary
             items={[
-              { label: "Time", value: formatDuration(now - state.startedAt) },
+              { label: "Time", value: formatDuration(clock - state.startedAt) },
               { label: "Exercises", value: state.exercises.length },
               {
                 label: "Sets",
@@ -257,7 +261,11 @@ export default function SessionScreen() {
             ]}
           />
           {state.hadSkip ? (
-            <Pill label="Some sets were skipped" tone="warning" icon={icons.skip} />
+            <Pill
+              label="Some sets were skipped"
+              tone="warning"
+              icon={icons.skip}
+            />
           ) : null}
 
           <Stack gap="xs">
@@ -265,7 +273,9 @@ export default function SessionScreen() {
             <SegmentedControl
               options={FEELS}
               value={feel}
-              onChange={(value) => setFeel((cur) => (cur === value ? null : value))}
+              onChange={(value) =>
+                setFeel((cur) => (cur === value ? null : value))
+              }
             />
           </Stack>
 
@@ -293,7 +303,10 @@ export default function SessionScreen() {
                   setPain(value);
                   setReviewError(null);
                 }}
-                trackColor={{ false: colors.surfacePressed, true: colors.warning }}
+                trackColor={{
+                  false: colors.surfacePressed,
+                  true: colors.warning,
+                }}
                 thumbColor={colors.white}
                 ios_backgroundColor={colors.surfacePressed}
               />
@@ -332,6 +345,7 @@ export default function SessionScreen() {
     );
   }
 
+  const paused = state.pausedAt != null;
   const isRest = state.phase === "rest";
   const isDuration = current.tracking_mode === "duration";
   const durationTarget = current.target_duration_sec ?? 0;
@@ -361,169 +375,210 @@ export default function SessionScreen() {
             <Text variant="label" tabular>
               Exercise {state.exerciseIndex + 1} of {state.exercises.length}
             </Text>
-            <IconButton
-              icon={icons.close}
-              label="End session"
-              variant="filled"
-              tone="default"
-              onPress={() =>
-                confirmDiscard(state, () =>
-                  router.replace("/(app)/(tabs)/home"),
-                )
-              }
-            />
+            <View style={styles.topActions}>
+              <IconButton
+                icon={icons.pause}
+                label="Pause session"
+                variant="filled"
+                onPress={() => {
+                  void run(() => pauseSession(state));
+                }}
+              />
+              <IconButton
+                icon={icons.close}
+                label="End session"
+                variant="filled"
+                tone="default"
+                onPress={() =>
+                  confirmDiscard(state, () =>
+                    router.replace("/(app)/(tabs)/home"),
+                  )
+                }
+              />
+            </View>
           </View>
           <SegmentedProgress segments={exerciseSegments(state)} />
         </Stack>
 
-        {isRest ? (
-          <View style={styles.center}>
-            <RestRing progress={restProgress} remainingSec={restRemaining} />
-            <Card tone="raised" style={styles.upNext}>
-              <Stack gap="xxs">
-                <Text variant="eyebrow">Up next</Text>
-                <Text variant="heading" numberOfLines={1}>
-                  {current.exercise_name}
-                </Text>
-                <Text variant="bodySecondary" tabular>
-                  Set {state.setIndex + 1} of {current.sets} ·{" "}
-                  {formatTarget(current)}
-                </Text>
-              </Stack>
-            </Card>
-          </View>
+        {paused ? (
+          <>
+            <View style={styles.center}>
+              <IconWell icon={icons.pause} tone="accent" size={56} round />
+              <Text variant="eyebrow">Paused</Text>
+              <Text variant="display" tabular>
+                {formatDuration(clock - state.startedAt)}
+              </Text>
+              <Text variant="bodySecondary">Timers are on hold</Text>
+            </View>
+            <Button
+              size="lg"
+              label="Resume"
+              icon={icons.play}
+              style={styles.done}
+              onPress={() => {
+                void run(() => resumeSession(state));
+              }}
+            />
+          </>
         ) : (
-          <View style={styles.center}>
-            <Text variant="eyebrow">
-              Set {state.setIndex + 1} of {current.sets}
-            </Text>
-            <Text variant="headline" style={styles.centerText} numberOfLines={2}>
-              {current.exercise_name}
-            </Text>
-
-            {isDuration ? (
-              <View style={styles.target}>
-                <Text variant="display" tabular>
-                  {durationOver
-                    ? `+${(elapsedSec ?? 0) - durationTarget}`
-                    : durationRemaining}
-                </Text>
-                <Text variant="bodySecondary">
-                  {durationOver ? "seconds over target" : "seconds left"}
-                </Text>
+          <>
+            {isRest ? (
+              <View style={styles.center}>
+                <RestRing
+                  progress={restProgress}
+                  remainingSec={restRemaining}
+                />
+                <Card tone="raised" style={styles.upNext}>
+                  <Stack gap="xxs">
+                    <Text variant="eyebrow">Up next</Text>
+                    <Text variant="heading" numberOfLines={1}>
+                      {current.exercise_name}
+                    </Text>
+                    <Text variant="bodySecondary" tabular>
+                      Set {state.setIndex + 1} of {current.sets} ·{" "}
+                      {formatTarget(current)}
+                    </Text>
+                  </Stack>
+                </Card>
               </View>
             ) : (
-              <View style={styles.target}>
-                <Text variant="display" tabular>
-                  {reps}
+              <View style={styles.center}>
+                <Text variant="eyebrow">
+                  Set {state.setIndex + 1} of {current.sets}
                 </Text>
-                <Text variant="bodySecondary">
-                  {reps === 1 ? "rep" : "reps"}
-                  {repsDelta !== 0 ? ` · planned ${plannedReps}` : ""}
+                <Text
+                  variant="headline"
+                  style={styles.centerText}
+                  numberOfLines={2}
+                >
+                  {current.exercise_name}
                 </Text>
+
+                {isDuration ? (
+                  <View style={styles.target}>
+                    <Text variant="display" tabular>
+                      {durationOver
+                        ? `+${(elapsedSec ?? 0) - durationTarget}`
+                        : durationRemaining}
+                    </Text>
+                    <Text variant="bodySecondary">
+                      {durationOver ? "seconds over target" : "seconds left"}
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.target}>
+                    <Text variant="display" tabular>
+                      {reps}
+                    </Text>
+                    <Text variant="bodySecondary">
+                      {reps === 1 ? "rep" : "reps"}
+                      {repsDelta !== 0 ? ` · planned ${plannedReps}` : ""}
+                    </Text>
+                  </View>
+                )}
+
+                {!isDuration ? (
+                  <View style={styles.stepperWrap}>
+                    <Stepper
+                      variant="inline"
+                      label="Reps"
+                      value={reps}
+                      min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
+                      max={plannedReps + MAX_REPS_DELTA}
+                      format={(value) => `${value} reps`}
+                      onChange={(value) => setRepsDelta(value - plannedReps)}
+                    />
+                  </View>
+                ) : null}
+                {current.load_kg ? (
+                  <Pill label={`${current.load_kg} kg`} />
+                ) : null}
+
+                <SetDots total={current.sets} done={state.setIndex} />
               </View>
             )}
 
-            {!isDuration ? (
-              <View style={styles.stepperWrap}>
-                <Stepper
-                  variant="inline"
-                  label="Reps"
-                  value={reps}
-                  min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
-                  max={plannedReps + MAX_REPS_DELTA}
-                  format={(value) => `${value} reps`}
-                  onChange={(value) => setRepsDelta(value - plannedReps)}
-                />
-              </View>
-            ) : null}
-            {current.load_kg ? (
-              <Pill label={`${current.load_kg} kg`} />
-            ) : null}
-
-            <SetDots total={current.sets} done={state.setIndex} />
-          </View>
+            <Stack gap="md">
+              {isRest ? (
+                <>
+                  <Button
+                    size="lg"
+                    label="Skip rest"
+                    onPress={() => {
+                      void run(() => endRest(state));
+                    }}
+                  />
+                  <Button
+                    label="Add 30 seconds"
+                    variant="secondary"
+                    onPress={() => {
+                      void run(() => extendRest(state, 30));
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <Button
+                    size="lg"
+                    label="Done"
+                    icon={icons.checkmark}
+                    style={styles.done}
+                    onPress={() => {
+                      void run(async () => {
+                        await Haptics.impactAsync(
+                          Haptics.ImpactFeedbackStyle.Medium,
+                        );
+                        return completeCurrentSet(state, {
+                          repsDelta,
+                          actualDurationSec: isDuration
+                            ? (elapsedSec ?? current.target_duration_sec ?? 0)
+                            : undefined,
+                        });
+                      });
+                    }}
+                  />
+                  <Button
+                    label="Skip…"
+                    variant="tertiary"
+                    size="sm"
+                    style={styles.skip}
+                    haptic={false}
+                    onPress={() => {
+                      showDialog({
+                        title: "Skip",
+                        icon: icons.skip,
+                        actions: [
+                          {
+                            label: "Skip this set",
+                            variant: "secondary",
+                            onPress: () => {
+                              void run(() =>
+                                completeCurrentSet(state, { skip: true }),
+                              );
+                            },
+                          },
+                          {
+                            label: "Skip this exercise",
+                            variant: "destructive",
+                            onPress: () => {
+                              void run(() => skipExercise(state));
+                            },
+                          },
+                          { label: "Cancel", variant: "tertiary" },
+                        ],
+                      });
+                    }}
+                  />
+                </>
+              )}
+              {!isRest ? (
+                <Text variant="caption" style={styles.centerText}>
+                  Next: {upcomingLabel(state)}
+                </Text>
+              ) : null}
+            </Stack>
+          </>
         )}
-
-        <Stack gap="md">
-          {isRest ? (
-            <>
-              <Button
-                size="lg"
-                label="Skip rest"
-                onPress={() => {
-                  void run(() => endRest(state));
-                }}
-              />
-              <Button
-                label="Add 30 seconds"
-                variant="secondary"
-                onPress={() => {
-                  void run(() => extendRest(state, 30));
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <Button
-                size="lg"
-                label="Done"
-                icon={icons.checkmark}
-                style={styles.done}
-                onPress={() => {
-                  void run(async () => {
-                    await Haptics.impactAsync(
-                      Haptics.ImpactFeedbackStyle.Medium,
-                    );
-                    return completeCurrentSet(state, {
-                      repsDelta,
-                      actualDurationSec: isDuration
-                        ? (elapsedSec ?? current.target_duration_sec ?? 0)
-                        : undefined,
-                    });
-                  });
-                }}
-              />
-              <Button
-                label="Skip…"
-                variant="tertiary"
-                size="sm"
-                style={styles.skip}
-                haptic={false}
-                onPress={() => {
-                  showDialog({
-                    title: "Skip",
-                    icon: icons.skip,
-                    actions: [
-                      {
-                        label: "Skip this set",
-                        variant: "secondary",
-                        onPress: () => {
-                          void run(() =>
-                            completeCurrentSet(state, { skip: true }),
-                          );
-                        },
-                      },
-                      {
-                        label: "Skip this exercise",
-                        variant: "destructive",
-                        onPress: () => {
-                          void run(() => skipExercise(state));
-                        },
-                      },
-                      { label: "Cancel", variant: "tertiary" },
-                    ],
-                  });
-                }}
-              />
-            </>
-          )}
-          {!isRest ? (
-            <Text variant="caption" style={styles.centerText}>
-              Next: {upcomingLabel(state)}
-            </Text>
-          ) : null}
-        </Stack>
       </Screen>
 
       <Sheet visible={listOpen} onDismiss={() => setListOpen(false)}>
@@ -564,7 +619,9 @@ export default function SessionScreen() {
                   style={[styles.listRow, now_ && styles.listRowActive]}
                 >
                   <IconWell
-                    icon={done ? icons.checkmark : now_ ? icons.play : icons.circle}
+                    icon={
+                      done ? icons.checkmark : now_ ? icons.play : icons.circle
+                    }
                     tone={now_ ? "accent" : "neutral"}
                     size={32}
                     round
@@ -600,7 +657,10 @@ export default function SessionScreen() {
 
 function SetDots({ total, done }: { total: number; done: number }) {
   return (
-    <View style={styles.dots} accessibilityLabel={`Set ${done + 1} of ${total}`}>
+    <View
+      style={styles.dots}
+      accessibilityLabel={`Set ${done + 1} of ${total}`}
+    >
       {Array.from({ length: total }, (_, index) => (
         <View
           key={index}
@@ -650,6 +710,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  topActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   center: {
     flex: 1,

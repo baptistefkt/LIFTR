@@ -23,6 +23,8 @@ export type ActiveSetState = {
   workStartedAt?: number | null;
   hadSkip?: boolean;
   startedAt: number;
+  /** Set while the session is paused; timers are frozen at this instant. */
+  pausedAt?: number | null;
 };
 
 let startInFlight: Promise<ActiveSetState> | null = null;
@@ -213,6 +215,29 @@ export async function endRest(state: ActiveSetState) {
     phase: "work",
     restEndsAt: null,
     workStartedAt: current?.tracking_mode === "duration" ? Date.now() : null,
+  };
+  await saveActiveSession(next);
+  return next;
+}
+
+export async function pauseSession(state: ActiveSetState) {
+  if (state.pausedAt != null || state.phase === "review") return state;
+  const next: ActiveSetState = { ...state, pausedAt: Date.now() };
+  await saveActiveSession(next);
+  return next;
+}
+
+/** Shifts every running timer forward by the time spent paused. */
+export async function resumeSession(state: ActiveSetState) {
+  if (state.pausedAt == null) return state;
+  const shift = Math.max(0, Date.now() - state.pausedAt);
+  const next: ActiveSetState = {
+    ...state,
+    pausedAt: null,
+    startedAt: state.startedAt + shift,
+    restEndsAt: state.restEndsAt != null ? state.restEndsAt + shift : null,
+    workStartedAt:
+      state.workStartedAt != null ? state.workStartedAt + shift : null,
   };
   await saveActiveSession(next);
   return next;
