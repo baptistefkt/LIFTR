@@ -1,0 +1,425 @@
+import { getDb } from "@/db/client";
+import { createId } from "@/lib/id";
+import {
+  clearActiveSession,
+  listWorkoutExercises,
+  loadActiveSession,
+  saveActiveSession,
+  type WorkoutExercise,
+} from "@/db/repositories";
+import { enqueueSync } from "@/domain/sync/queue";
+import { runProgressionEngine } from "@/domain/progression/engine";
+
+export type ActiveSetState = {
+  workoutLogId: string;
+  sessionId: string;
+  programId?: string | null;
+  exercises: WorkoutExercise[];
+  exerciseIndex: number;
+  setIndex: number; // 0-based within current exercise
+  phase: "work" | "rest" | "review" | "done";
+  restEndsAt?: number | null;
+  /** Set when a duration exercise's work interval begins. */
+  workStartedAt?: number | null;
+  hadSkip?: boolean;
+  startedAt: number;
+};
+
+let startInFlight: Promise<ActiveSetState> | null = null;
+
+export function startSession(sessionId: string, programId?: string) {
+  if (!startInFlight) {
+    startInFlight = startSessionInner(sessionId, programId).finally(() => {
+      startInFlight = null;
+    });
+  }
+  return startInFlight;
+}
+
+async function startSessionInner(sessionId: string, programId?: string) {
+  const existing = await loadActiveSession<ActiveSetState>();
+  if (existing && existing.phase !== "done") {
+    return existing;
+  }
+
+  const exercises = await listWorkoutExercises(sessionId);
+  if (exercises.length === 0) {
+    throw new Error("Session has no exercises");
+  }
+
+  const db = await getDb();
+  const workoutLogId = createId("log");
+  const now = Date.now();
+  await db.runAsync(
+    `INSERT INTO workout_logs
+      (id, session_template_id, program_id, started_at, completed_at, status, duration_sec, updated_at, dirty)
+     VALUES (?, ?, ?, ?, NULL, 'in_progress', NULL, ?, 1)`,
+    workoutLogId,
+    sessionId,
+    programId ?? null,
+    now,
+    now,
+  );
+  await enqueueSync({
+    entityType: "workoutLog",
+    entityLocalId: workoutLogId,
+    operation: "upsert",
+    payload: {
+      sessionTemplateLocalId: sessionId,
+      programLocalId: programId ?? null,
+      startedAt: now,
+      status: "in_progress",
+    },
+  });
+
+  const state: ActiveSetState = {
+    workoutLogId,
+    sessionId,
+    programId,
+    exercises,
+    exerciseIndex: 0,
+    setIndex: 0,
+    phase: "work",
+    workStartedAt:
+      exercises[0]?.tracking_mode === "duration" ? Date.now() : null,
+    hadSkip: false,
+    startedAt: now,
+  };
+  await saveActiveSession(state);
+  return state;
+}
+
+export async function completeCurrentSet(
+  state: ActiveSetState,
+  options?: {
+    repsDelta?: number;
+    skip?: boolean;
+    extraRestSec?: number;
+    actualDurationSec?: number | null;
+    /** When false, the next set starts immediately. Used while skipping ahead. */
+    rest?: boolean;
+  },
+) {
+  const current = state.exercises[state.exerciseIndex];
+  if (!current) return state;
+
+  const db = await getDb();
+  const setId = createId("set");
+  const now = Date.now();
+  const setNumber = state.setIndex + 1;
+  const skipped = options?.skip === true;
+  const status = skipped ? "skipped" : "completed";
+  const repsDelta =
+    skipped || current.tracking_mode !== "reps" ? null : (options?.repsDelta ?? 0);
+  const actualReps =
+    repsDelta == null
+      ? null
+      : Math.max(0, (current.target_reps ?? 0) + repsDelta);
+  const actualDuration =
+    skipped || current.tracking_mode !== "duration"
+      ? null
+      : (options?.actualDurationSec ?? current.target_duration_sec ?? null);
+
+  await db.runAsync(
+    `INSERT INTO set_logs
+      (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
+       target_reps, actual_reps, reps_delta, target_duration_sec, actual_duration_sec,
+       load_kg, rest_extra_sec, updated_at, dirty)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+    setId,
+    state.workoutLogId,
+    current.id,
+    current.exercise_id,
+    setNumber,
+    status,
+    current.target_reps ?? null,
+    actualReps,
+    repsDelta,
+    current.target_duration_sec ?? null,
+    actualDuration,
+    current.load_kg ?? null,
+    options?.extraRestSec ?? null,
+    now,
+  );
+
+  await enqueueSync({
+    entityType: "setLog",
+    entityLocalId: setId,
+    operation: "upsert",
+    payload: {
+      workoutLogLocalId: state.workoutLogId,
+      workoutExerciseLocalId: current.id,
+      exerciseLocalId: current.exercise_id,
+      setNumber,
+      status,
+      targetReps: current.target_reps ?? null,
+      actualReps,
+      repsDelta,
+      targetDurationSec: current.target_duration_sec ?? null,
+      actualDurationSec: actualDuration,
+      loadKg: current.load_kg ?? null,
+      restExtraSec: options?.extraRestSec ?? null,
+    },
+  });
+
+  const next = advanceState(
+    { ...state, hadSkip: state.hadSkip || skipped },
+    options?.extraRestSec ?? 0,
+    options?.rest !== false,
+  );
+  await saveActiveSession(next);
+  return next;
+}
+
+function advanceState(
+  state: ActiveSetState,
+  extraRestSec: number,
+  rest: boolean,
+): ActiveSetState {
+  const current = state.exercises[state.exerciseIndex];
+  const hasMoreSets = state.setIndex + 1 < current.sets;
+  const hasMoreExercises = state.exerciseIndex + 1 < state.exercises.length;
+
+  if (!hasMoreSets && !hasMoreExercises) {
+    return {
+      ...state,
+      phase: "review",
+      restEndsAt: null,
+      workStartedAt: null,
+    };
+  }
+
+  const nextExercise = hasMoreSets
+    ? current
+    : state.exercises[state.exerciseIndex + 1];
+
+  return {
+    ...state,
+    exerciseIndex: hasMoreSets ? state.exerciseIndex : state.exerciseIndex + 1,
+    setIndex: hasMoreSets ? state.setIndex + 1 : 0,
+    phase: rest ? "rest" : "work",
+    restEndsAt: rest
+      ? Date.now() + (current.rest_sec + extraRestSec) * 1000
+      : null,
+    workStartedAt:
+      !rest && nextExercise?.tracking_mode === "duration" ? Date.now() : null,
+  };
+}
+
+export async function endRest(state: ActiveSetState) {
+  const current = state.exercises[state.exerciseIndex];
+  const next: ActiveSetState = {
+    ...state,
+    phase: "work",
+    restEndsAt: null,
+    workStartedAt: current?.tracking_mode === "duration" ? Date.now() : null,
+  };
+  await saveActiveSession(next);
+  return next;
+}
+
+export async function extendRest(state: ActiveSetState, extraSec = 30) {
+  if (state.phase !== "rest") return state;
+  const next: ActiveSetState = {
+    ...state,
+    restEndsAt: (state.restEndsAt ?? Date.now()) + extraSec * 1000,
+  };
+  await saveActiveSession(next);
+  await addExtraRestToLatestSet(state.workoutLogId, extraSec);
+  return next;
+}
+
+export async function skipExercise(state: ActiveSetState) {
+  const index = state.exerciseIndex;
+  return skipWhile(
+    state,
+    (cursor) =>
+      cursor.phase !== "review" &&
+      cursor.phase !== "done" &&
+      cursor.exerciseIndex === index,
+  );
+}
+
+export function jumpToExercise(state: ActiveSetState, index: number) {
+  if (index <= state.exerciseIndex || index >= state.exercises.length) {
+    return Promise.resolve(state);
+  }
+  return skipWhile(
+    state,
+    (cursor) =>
+      cursor.phase !== "review" &&
+      cursor.phase !== "done" &&
+      cursor.exerciseIndex < index,
+  );
+}
+
+async function skipWhile(
+  state: ActiveSetState,
+  shouldContinue: (cursor: ActiveSetState) => boolean,
+) {
+  let cursor = state;
+  for (let guard = 0; guard < 200 && shouldContinue(cursor); guard += 1) {
+    const next = await completeCurrentSet(cursor, { skip: true, rest: false });
+    if (
+      next.exerciseIndex === cursor.exerciseIndex &&
+      next.setIndex === cursor.setIndex &&
+      next.phase === cursor.phase
+    ) {
+      break;
+    }
+    cursor = next;
+  }
+  return cursor;
+}
+
+async function addExtraRestToLatestSet(workoutLogId: string, extraSec: number) {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{
+    id: string;
+    workout_exercise_id: string;
+    exercise_id: string;
+    set_number: number;
+    status: string;
+    target_reps: number | null;
+    actual_reps: number | null;
+    reps_delta: number | null;
+    target_duration_sec: number | null;
+    actual_duration_sec: number | null;
+    load_kg: number | null;
+    rest_extra_sec: number | null;
+  }>(
+    `SELECT * FROM set_logs
+     WHERE workout_log_id = ?
+     ORDER BY updated_at DESC
+     LIMIT 1`,
+    workoutLogId,
+  );
+  if (!row) return;
+
+  const restExtraSec = (row.rest_extra_sec ?? 0) + extraSec;
+  const now = Date.now();
+  await db.runAsync(
+    "UPDATE set_logs SET rest_extra_sec = ?, updated_at = ?, dirty = 1 WHERE id = ?",
+    restExtraSec,
+    now,
+    row.id,
+  );
+  await enqueueSync({
+    entityType: "setLog",
+    entityLocalId: row.id,
+    operation: "upsert",
+    payload: {
+      workoutLogLocalId: workoutLogId,
+      workoutExerciseLocalId: row.workout_exercise_id,
+      exerciseLocalId: row.exercise_id,
+      setNumber: row.set_number,
+      status: row.status,
+      targetReps: row.target_reps,
+      actualReps: row.actual_reps,
+      repsDelta: row.reps_delta,
+      targetDurationSec: row.target_duration_sec,
+      actualDurationSec: row.actual_duration_sec,
+      loadKg: row.load_kg,
+      restExtraSec,
+    },
+  });
+}
+
+export async function finishSession(
+  state: ActiveSetState,
+  review?: {
+    feel?: string;
+    pain?: boolean;
+    painExerciseId?: string;
+    comment?: string;
+    skipReason?: string;
+  },
+) {
+  const db = await getDb();
+  const now = Date.now();
+  const durationSec = Math.round((now - state.startedAt) / 1000);
+
+  await db.runAsync(
+    `UPDATE workout_logs
+     SET status = 'completed', completed_at = ?, duration_sec = ?, updated_at = ?, dirty = 1
+     WHERE id = ?`,
+    now,
+    durationSec,
+    now,
+    state.workoutLogId,
+  );
+  await enqueueSync({
+    entityType: "workoutLog",
+    entityLocalId: state.workoutLogId,
+    operation: "upsert",
+    payload: {
+      sessionTemplateLocalId: state.sessionId,
+      programLocalId: state.programId ?? null,
+      startedAt: state.startedAt,
+      completedAt: now,
+      status: "completed",
+      durationSec,
+    },
+  });
+
+  if (review) {
+    const feedbackId = createId("fb");
+    await db.runAsync(
+      `INSERT INTO session_feedback
+        (id, workout_log_id, feel, pain, pain_exercise_id, comment, skip_reason, created_at, dirty)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      feedbackId,
+      state.workoutLogId,
+      review.feel ?? null,
+      review.pain ? 1 : 0,
+      review.painExerciseId ?? null,
+      review.comment ?? null,
+      review.skipReason ?? null,
+      now,
+    );
+    await enqueueSync({
+      entityType: "sessionFeedback",
+      entityLocalId: feedbackId,
+      operation: "upsert",
+      payload: {
+        workoutLogLocalId: state.workoutLogId,
+        feel: review.feel ?? null,
+        pain: !!review.pain,
+        painExerciseLocalId: review.painExerciseId ?? null,
+        comment: review.comment ?? null,
+        skipReason: review.skipReason ?? null,
+        createdAt: now,
+      },
+    });
+  }
+
+  const recommendationIds = await runProgressionEngine(state.workoutLogId);
+  await clearActiveSession();
+  return { recommendationIds };
+}
+
+export async function discardSession(state: ActiveSetState) {
+  const db = await getDb();
+  const now = Date.now();
+  await db.runAsync(
+    `UPDATE workout_logs
+     SET status = 'interrupted', completed_at = ?, updated_at = ?, dirty = 1
+     WHERE id = ?`,
+    now,
+    now,
+    state.workoutLogId,
+  );
+  await enqueueSync({
+    entityType: "workoutLog",
+    entityLocalId: state.workoutLogId,
+    operation: "upsert",
+    payload: {
+      sessionTemplateLocalId: state.sessionId,
+      programLocalId: state.programId ?? null,
+      startedAt: state.startedAt,
+      completedAt: now,
+      status: "interrupted",
+    },
+  });
+  await clearActiveSession();
+}
