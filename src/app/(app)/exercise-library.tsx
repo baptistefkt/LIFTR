@@ -1,17 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
-import {
-  Stack as RouterStack,
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-} from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
+import { Chip } from "@/components/chip";
 import { TextField } from "@/components/text-field";
 import { ListRow } from "@/components/list-row";
 import { PressableScale } from "@/components/pressable-scale";
@@ -20,6 +16,7 @@ import { Sheet } from "@/components/sheet";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, icons } from "@/components/icon";
 import { defaultPrescription } from "@/lib/exercise-defaults";
+import { compareExerciseMatches } from "@/lib/exercise-rank";
 import {
   addWorkoutExercise,
   createCustomExercise,
@@ -35,10 +32,23 @@ const MODES = [
   { value: "duration", label: "Duration" },
 ] as const;
 
+/** Quick filters mapped to library `equipment` values. */
+const EQUIPMENT_FILTERS = [
+  { value: "dumbbell", label: "Dumbbell" },
+  { value: "barbell", label: "Barbell" },
+  { value: "bodyweight", label: "Bodyweight" },
+  { value: "cable", label: "Cable" },
+  { value: "kettlebell", label: "Kettlebell" },
+  { value: "machine", label: "Machine" },
+] as const;
+
+type EquipmentFilter = (typeof EQUIPMENT_FILTERS)[number]["value"];
+
 export default function ExerciseLibraryScreen() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [query, setQuery] = useState("");
+  const [equipment, setEquipment] = useState<EquipmentFilter | null>(null);
   const [added, setAdded] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
 
@@ -56,8 +66,13 @@ export default function ExerciseLibraryScreen() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return exercises;
-    return exercises.filter((exercise) => {
+    const queryTokens = needle
+      ? needle.split(/[^a-z0-9]+/).filter(Boolean)
+      : [];
+
+    const matched = exercises.filter((exercise) => {
+      if (equipment && exercise.equipment !== equipment) return false;
+      if (queryTokens.length === 0) return true;
       const haystack = [
         exercise.name,
         exercise.equipment,
@@ -66,9 +81,12 @@ export default function ExerciseLibraryScreen() {
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
-      return haystack.includes(needle);
+      return queryTokens.every((token) => haystack.includes(token));
     });
-  }, [exercises, query]);
+
+    if (queryTokens.length === 0) return matched;
+    return [...matched].sort((a, b) => compareExerciseMatches(a, b, needle));
+  }, [exercises, query, equipment]);
 
   const addExercise = useCallback(
     async (exercise: Pick<Exercise, "id" | "tracking_mode">) => {
@@ -93,18 +111,6 @@ export default function ExerciseLibraryScreen() {
 
   return (
     <>
-      <RouterStack.Screen
-        options={{
-          title: "Add exercise",
-          headerSearchBarOptions: {
-            placeholder: "Name, muscle or equipment",
-            autoCapitalize: "none",
-            hideWhenScrolling: false,
-            onChangeText: (event) => setQuery(event.nativeEvent.text),
-            onCancelButtonPress: () => setQuery(""),
-          },
-        }}
-      />
       <Screen
         scroll={false}
         padded={false}
@@ -126,6 +132,34 @@ export default function ExerciseLibraryScreen() {
           contentContainerStyle={styles.list}
           ListHeaderComponent={
             <View style={styles.header}>
+              <TextField
+                label="Search"
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Name, muscle or equipment"
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+                returnKeyType="search"
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filters}
+              >
+                {EQUIPMENT_FILTERS.map((filter) => (
+                  <Chip
+                    key={filter.value}
+                    label={filter.label}
+                    selected={equipment === filter.value}
+                    onPress={() =>
+                      setEquipment((current) =>
+                        current === filter.value ? null : filter.value,
+                      )
+                    }
+                  />
+                ))}
+              </ScrollView>
               <PressableScale
                 accessibilityRole="button"
                 onPress={() => setCreating(true)}
@@ -295,6 +329,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.xs,
     paddingBottom: spacing.xs,
+  },
+  filters: {
+    gap: spacing.xs,
+    paddingVertical: 2,
   },
   createRow: {
     flexDirection: "row",
