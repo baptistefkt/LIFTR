@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { ScreenHeader } from "@/components/screen-header";
@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/empty-state";
 import { VolumeChart } from "@/components/volume-chart";
 import { LoadTrendChart } from "@/components/load-trend-chart";
 import { icons } from "@/components/icon";
+import { confirmUnfinishedSession } from "@/lib/confirm-discard";
 import { formatWhen } from "@/lib/format";
 import {
   getProgressSnapshot,
@@ -28,12 +29,14 @@ import {
   listRecentWorkoutLogs,
   listTopExercisesForTrends,
   listWeeklyVolume,
+  loadActiveSession,
   type LoadTrendPoint,
   type PersonalRecord,
   type ProgressSnapshot,
   type Recommendation,
   type WeeklyVolumePoint,
 } from "@/db/repositories";
+import type { ActiveSetState } from "@/domain/session/runtime";
 import { sectionGap } from "@/theme";
 
 type Tab = "overview" | "history";
@@ -215,6 +218,24 @@ export default function ProgressScreen() {
                           key={log.id}
                           log={log}
                           last={index === logs.length - 1}
+                          onPressUnfinished={
+                            log.status === "in_progress"
+                              ? () => {
+                                  void loadActiveSession<ActiveSetState>().then(
+                                    (active) => {
+                                      if (!active || active.phase === "done") {
+                                        return;
+                                      }
+                                      confirmUnfinishedSession(active, {
+                                        onResume: () =>
+                                          router.push("/(app)/session"),
+                                        onDeleted: () => void reload(),
+                                      });
+                                    },
+                                  );
+                                }
+                              : undefined
+                          }
                         />
                       ))}
                     </ListGroup>

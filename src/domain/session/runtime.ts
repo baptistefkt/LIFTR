@@ -423,28 +423,29 @@ export async function finishSession(
   return { recommendationIds };
 }
 
-export async function discardSession(state: ActiveSetState) {
+/** Permanently removes an unfinished session and its sets. Not resumable. */
+export async function deleteSession(state: ActiveSetState) {
   const db = await getDb();
-  const now = Date.now();
-  await db.runAsync(
-    `UPDATE workout_logs
-     SET status = 'interrupted', completed_at = ?, updated_at = ?, dirty = 1
-     WHERE id = ?`,
-    now,
-    now,
+  const setRows = await db.getAllAsync<{ id: string }>(
+    "SELECT id FROM set_logs WHERE workout_log_id = ?",
     state.workoutLogId,
   );
+
+  await db.runAsync("DELETE FROM workout_logs WHERE id = ?", state.workoutLogId);
+
+  for (const row of setRows) {
+    await enqueueSync({
+      entityType: "setLog",
+      entityLocalId: row.id,
+      operation: "delete",
+      payload: {},
+    });
+  }
   await enqueueSync({
     entityType: "workoutLog",
     entityLocalId: state.workoutLogId,
-    operation: "upsert",
-    payload: {
-      sessionTemplateLocalId: state.sessionId,
-      programLocalId: state.programId ?? null,
-      startedAt: state.startedAt,
-      completedAt: now,
-      status: "interrupted",
-    },
+    operation: "delete",
+    payload: {},
   });
   await clearActiveSession();
 }

@@ -17,24 +17,25 @@ type Log = {
 type Props = {
   log: Log;
   last?: boolean;
+  /** Shown when the row is unfinished — typically Resume / Delete. */
+  onPressUnfinished?: () => void;
 };
 
-/** One finished (or interrupted) workout in a history list. */
-export function WorkoutLogRow({ log, last }: Props) {
+/** One completed or unfinished workout in a history list. */
+export function WorkoutLogRow({ log, last, onPressUnfinished }: Props) {
   const completed = log.status === "completed";
-  const interrupted = log.status === "interrupted";
+  const unfinished = log.status === "in_progress";
   const when = formatWhen(log.started_at);
 
   return (
     <ListRow
       title={log.session_name ?? "Workout"}
       subtitle={completed ? when : `${workoutStatusLabel(log.status)} · ${when}`}
-      icon={
-        completed ? icons.checkmark : interrupted ? icons.warning : icons.pending
-      }
-      iconTone={interrupted ? "warning" : "neutral"}
+      icon={completed ? icons.checkmark : unfinished ? icons.timer : icons.pending}
+      iconTone={unfinished ? "warning" : "neutral"}
       right={formatWorkoutLength(log.started_at, log.completed_at)}
-      showChevron={false}
+      onPress={unfinished ? onPressUnfinished : undefined}
+      showChevron={unfinished && !!onPressUnfinished}
       last={last}
     />
   );

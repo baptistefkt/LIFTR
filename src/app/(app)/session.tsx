@@ -31,7 +31,7 @@ import { Skeleton } from "@/components/skeleton";
 import { colors, radius, spacing } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
 import { showDialog } from "@/lib/dialog";
-import { confirmDiscard } from "@/lib/confirm-discard";
+import { confirmLeaveSession } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import {
   completeCurrentSet,
@@ -386,11 +386,11 @@ export default function SessionScreen() {
               />
               <IconButton
                 icon={icons.close}
-                label="End session"
+                label="Leave session"
                 variant="filled"
                 tone="default"
                 onPress={() =>
-                  confirmDiscard(state, () =>
+                  confirmLeaveSession(state, () =>
                     router.replace("/(app)/(tabs)/home"),
                   )
                 }

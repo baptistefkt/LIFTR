@@ -514,6 +514,7 @@ export async function listRecentWorkoutLogs(limit = 10) {
     `SELECT l.id, l.status, l.started_at, l.completed_at, s.name as session_name
      FROM workout_logs l
      LEFT JOIN session_templates s ON s.id = l.session_template_id
+     WHERE l.status IN ('completed', 'in_progress')
      ORDER BY l.started_at DESC
      LIMIT ?`,
     limit,

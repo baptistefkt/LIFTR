@@ -25,7 +25,7 @@ export async function openSession(sessionId: string, programId?: string | null) 
     showDialog({
       title: "Session already in progress",
       message:
-        "Resume or discard the current session from Home before starting another.",
+        "Resume or delete the current session from Home before starting another.",
       icon: icons.timer,
       iconTone: "warning",
     });

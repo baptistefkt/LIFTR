@@ -35,10 +35,8 @@ export function workoutStatusLabel(status: string) {
   switch (status) {
     case "completed":
       return "Completed";
-    case "interrupted":
-      return "Interrupted";
     case "in_progress":
-      return "In progress";
+      return "Unfinished";
     default:
       return status;
   }

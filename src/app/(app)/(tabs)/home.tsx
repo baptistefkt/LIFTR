@@ -18,7 +18,10 @@ import { FadeIn } from "@/components/fade-in";
 import { WeekActivity } from "@/components/week-activity";
 import { WorkoutLogRow } from "@/components/workout-log-row";
 import { openSession } from "@/lib/open-session";
-import { confirmDiscard } from "@/lib/confirm-discard";
+import {
+  confirmDeleteSession,
+  confirmUnfinishedSession,
+} from "@/lib/confirm-discard";
 import { formatToday, greeting } from "@/lib/format";
 import {
   getNextSession,
@@ -106,11 +109,11 @@ export default function HomeScreen() {
                       onPress={() => router.push("/(app)/session")}
                     />
                     <Button
-                      label="Discard session"
+                      label="Delete session"
                       variant="tertiary"
                       size="sm"
                       onPress={() =>
-                        confirmDiscard(resumable, () => void reload())
+                        confirmDeleteSession(resumable, () => void reload())
                       }
                     />
                   </Stack>
@@ -206,6 +209,16 @@ export default function HomeScreen() {
                       key={log.id}
                       log={log}
                       last={index === recent.length - 1}
+                      onPressUnfinished={
+                        log.status === "in_progress" && resumable
+                          ? () =>
+                              confirmUnfinishedSession(resumable, {
+                                onResume: () =>
+                                  router.push("/(app)/session"),
+                                onDeleted: () => void reload(),
+                              })
+                          : undefined
+                      }
                     />
                   ))}
                 </ListGroup>
