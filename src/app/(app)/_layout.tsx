@@ -1,7 +1,7 @@
 import { Redirect, Stack } from "expo-router";
 import { useConvexAuth } from "convex/react";
 import { Screen } from "@/components/screen";
-import { Text } from "@/components/text";
+import { SkeletonRows } from "@/components/skeleton";
 import { colors } from "@/theme";
 
 export default function AppLayout() {
@@ -10,7 +10,7 @@ export default function AppLayout() {
   if (isLoading) {
     return (
       <Screen>
-        <Text>Loading…</Text>
+        <SkeletonRows count={3} />
       </Screen>
     );
   }
@@ -28,7 +28,7 @@ export default function AppLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="calendar" options={{ title: "Calendar" }} />
+      <Stack.Screen name="calendar" options={{ title: "Start a session" }} />
       <Stack.Screen
         name="session"
         options={{

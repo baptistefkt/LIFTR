@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, ScrollView, StyleSheet } from "react-native";
+import {
+  Alert,
+  AppState,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import * as Haptics from "expo-haptics";
@@ -9,7 +16,9 @@ import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { Sheet } from "@/components/sheet";
-import { colors, radius, spacing } from "@/theme";
+import { Icon, icons } from "@/components/icon";
+import { Skeleton } from "@/components/skeleton";
+import { colors, radius, spacing, typography } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
 import { confirmDiscard } from "@/lib/confirm-discard";
 import {
@@ -127,8 +136,10 @@ export default function SessionScreen() {
   if (error) {
     return (
       <Screen safe>
-        <Text style={styles.danger}>{error}</Text>
-        <Button label="Close" onPress={() => router.back()} />
+        <Stack gap="md">
+          <Text style={styles.danger}>{error}</Text>
+          <Button label="Close" onPress={() => router.back()} />
+        </Stack>
       </Screen>
     );
   }
@@ -136,7 +147,11 @@ export default function SessionScreen() {
   if (!state || !current) {
     return (
       <Screen safe>
-        <Text>Starting session…</Text>
+        <Stack gap="md" style={styles.loading}>
+          <Skeleton height={12} width="40%" />
+          <Skeleton height={36} width="70%" />
+          <Skeleton height={24} width="50%" />
+        </Stack>
       </Screen>
     );
   }
@@ -146,23 +161,30 @@ export default function SessionScreen() {
       <Screen safe>
         <Stack gap="md">
           <Text variant="title">Session review</Text>
-          <Text variant="bodySecondary">Optional. You can finish without it.</Text>
+          <Text variant="bodySecondary">
+            Optional. You can finish without it.
+          </Text>
           <Stack gap="xs">
             <Text variant="label">How did it feel?</Text>
             <Stack horizontal gap="xs">
-              {FEELS.map((option) => (
-                <Pressable
-                  key={option}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: feel === option }}
-                  onPress={() =>
-                    setFeel((value) => (value === option ? "" : option))
-                  }
-                  style={[styles.chip, feel === option && styles.chipActive]}
-                >
-                  <Text>{option}</Text>
-                </Pressable>
-              ))}
+              {FEELS.map((option) => {
+                const selected = feel === option;
+                return (
+                  <Pressable
+                    key={option}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() =>
+                      setFeel((value) => (value === option ? "" : option))
+                    }
+                    style={[styles.chip, selected && styles.chipFilled]}
+                  >
+                    <Text style={selected ? styles.chipFilledText : undefined}>
+                      {option}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </Stack>
           </Stack>
           <TextField
@@ -237,32 +259,49 @@ export default function SessionScreen() {
 
   const durationTarget = current.target_duration_sec ?? 0;
   const durationRemaining =
-    elapsedSec == null ? durationTarget : Math.max(0, durationTarget - elapsedSec);
+    elapsedSec == null
+      ? durationTarget
+      : Math.max(0, durationTarget - elapsedSec);
   const durationOver =
     elapsedSec != null && durationTarget > 0 && elapsedSec > durationTarget;
+  const progress = sessionProgress(state);
+  const restTotal = current.rest_sec > 0 ? current.rest_sec : 1;
+  const restProgress =
+    state.phase === "rest"
+      ? Math.min(1, Math.max(0, 1 - restRemaining / restTotal))
+      : 0;
 
   return (
     <>
       <Screen scroll={false} safe style={styles.root}>
-        <Stack horizontal gap="md" style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setListOpen(true)}
-            style={styles.topHit}
-          >
-            <Text variant="label">Session list</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              confirmDiscard(state, () => router.replace("/(app)/(tabs)/home"))
-            }
-            style={styles.topHit}
-          >
-            <Text variant="label" style={styles.danger}>
-              Discard
-            </Text>
-          </Pressable>
+        <Stack gap="sm">
+          <Stack horizontal gap="md" style={styles.topBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Session list"
+              onPress={() => setListOpen(true)}
+              style={styles.topHit}
+            >
+              <Icon name={icons.list} size={22} color={colors.text} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Discard session"
+              onPress={() =>
+                confirmDiscard(state, () =>
+                  router.replace("/(app)/(tabs)/home"),
+                )
+              }
+              style={styles.topHit}
+            >
+              <Icon name={icons.close} size={22} color={colors.danger} />
+            </Pressable>
+          </Stack>
+          <View style={styles.progressTrack}>
+            <View
+              style={[styles.progressFill, { width: `${progress * 100}%` }]}
+            />
+          </View>
         </Stack>
 
         <Stack gap="xs" style={styles.center}>
@@ -276,6 +315,14 @@ export default function SessionScreen() {
             <>
               <Text variant="caption">Rest</Text>
               <Text variant="hero">{restRemaining}s</Text>
+              <View style={styles.restTrack}>
+                <View
+                  style={[
+                    styles.restFill,
+                    { width: `${restProgress * 100}%` },
+                  ]}
+                />
+              </View>
             </>
           ) : current.tracking_mode === "duration" ? (
             <>
@@ -348,31 +395,37 @@ export default function SessionScreen() {
               </Stack>
               {current.tracking_mode === "reps" ? (
                 <Stack horizontal gap="xs">
-                  {[-2, -1, 1, 2].map((delta) => (
-                    <Pressable
-                      key={delta}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: repsDelta === delta }}
-                      onPress={() =>
-                        setRepsDelta((currentDelta) =>
-                          currentDelta === delta ? 0 : delta,
-                        )
-                      }
-                      style={[
-                        styles.chip,
-                        repsDelta === delta && styles.chipActive,
-                      ]}
-                    >
-                      <Text>{delta > 0 ? `+${delta}` : delta}</Text>
-                    </Pressable>
-                  ))}
+                  {[-2, -1, 1, 2].map((delta) => {
+                    const selected = repsDelta === delta;
+                    return (
+                      <Pressable
+                        key={delta}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() =>
+                          setRepsDelta((currentDelta) =>
+                            currentDelta === delta ? 0 : delta,
+                          )
+                        }
+                        style={[styles.chip, selected && styles.chipFilled]}
+                      >
+                        <Text
+                          style={selected ? styles.chipFilledText : undefined}
+                        >
+                          {delta > 0 ? `+${delta}` : delta}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
                 </Stack>
               ) : null}
               <Button
                 label="Done"
                 onPress={() => {
                   void run(async () => {
-                    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    await Haptics.impactAsync(
+                      Haptics.ImpactFeedbackStyle.Medium,
+                    );
                     return completeCurrentSet(state, {
                       repsDelta,
                       actualDurationSec:
@@ -427,9 +480,30 @@ export default function SessionScreen() {
                   }}
                   style={styles.choice}
                 >
-                  <Text variant={index === state.exerciseIndex ? "body" : "caption"}>
-                    {index + 1}. {exercise.exercise_name} · {status}
-                  </Text>
+                  <Stack horizontal gap="sm">
+                    <Icon
+                      name={
+                        index < state.exerciseIndex
+                          ? icons.completed
+                          : index === state.exerciseIndex
+                            ? icons.inProgress
+                            : icons.list
+                      }
+                      size={16}
+                      color={
+                        index === state.exerciseIndex
+                          ? colors.primary
+                          : colors.textMuted
+                      }
+                    />
+                    <Text
+                      variant={
+                        index === state.exerciseIndex ? "body" : "caption"
+                      }
+                    >
+                      {index + 1}. {exercise.exercise_name} · {status}
+                    </Text>
+                  </Stack>
                 </Pressable>
               );
             })}
@@ -440,12 +514,25 @@ export default function SessionScreen() {
   );
 }
 
+function sessionProgress(state: ActiveSetState) {
+  const total = state.exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
+  if (total <= 0) return 0;
+  let done = 0;
+  for (let i = 0; i < state.exerciseIndex; i++) {
+    done += state.exercises[i]?.sets ?? 0;
+  }
+  done += state.setIndex;
+  return Math.min(1, done / total);
+}
+
 function targetLine(
   current: ActiveSetState["exercises"][number],
   repsDelta: number,
 ) {
   const reps = (current.target_reps ?? 0) + repsDelta;
-  return current.load_kg ? `${reps} reps · ${current.load_kg} kg` : `${reps} reps`;
+  return current.load_kg
+    ? `${reps} reps · ${current.load_kg} kg`
+    : `${reps} reps`;
 }
 
 function upcomingLabel(state: ActiveSetState) {
@@ -461,6 +548,9 @@ const styles = StyleSheet.create({
   root: {
     justifyContent: "space-between",
   },
+  loading: {
+    paddingTop: spacing.xl,
+  },
   center: {
     flex: 1,
     justifyContent: "center",
@@ -469,8 +559,34 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   topHit: {
+    minWidth: spacing.xxxl,
     minHeight: spacing.xxxl,
+    alignItems: "center",
     justifyContent: "center",
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: colors.bgMuted,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+  },
+  restTrack: {
+    alignSelf: "stretch",
+    height: 6,
+    marginTop: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.bgMuted,
+    overflow: "hidden",
+  },
+  restFill: {
+    height: "100%",
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
   },
   flex: {
     flex: 1,
@@ -489,11 +605,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.bgElevated,
   },
-  chipActive: {
+  chipFilled: {
     borderColor: colors.primary,
-    backgroundColor: colors.bgMuted,
+    backgroundColor: colors.primary,
   },
-  // Caps the in-session list so the sheet can scroll instead of growing past the detent.
+  chipFilledText: {
+    color: colors.primaryText,
+    fontWeight: typography.weight.semibold,
+  },
   list: {
     maxHeight: 420,
   },

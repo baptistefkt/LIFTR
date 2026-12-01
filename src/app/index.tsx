@@ -1,7 +1,7 @@
 import { Redirect } from "expo-router";
 import { useConvexAuth } from "convex/react";
 import { Screen } from "@/components/screen";
-import { Text } from "@/components/text";
+import { SkeletonRows } from "@/components/skeleton";
 
 export default function Index() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -9,7 +9,7 @@ export default function Index() {
   if (isLoading) {
     return (
       <Screen>
-        <Text>Checking session…</Text>
+        <SkeletonRows count={3} />
       </Screen>
     );
   }

@@ -6,7 +6,10 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { ReactNode } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { colors, spacing } from "@/theme";
 
 type Props = {
@@ -15,6 +18,11 @@ type Props = {
   padded?: boolean;
   /** Pad for the notch and home indicator when there is no navigation header. */
   safe?: boolean;
+  /**
+   * Pad the status bar / notch. Use on Android native-tab screens (no stack
+   * header). Native tabs already apply the bottom inset on Android.
+   */
+  safeTop?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -23,12 +31,20 @@ export function Screen({
   scroll = true,
   padded = true,
   safe = false,
+  safeTop = false,
   style,
 }: Props) {
   const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(
+    insets.bottom,
+    initialWindowMetrics?.insets.bottom ?? 0,
+  );
   const paddingStyle = {
-    paddingTop: (safe ? insets.top : 0) + (padded ? spacing.md : 0),
-    paddingBottom: (safe ? insets.bottom : 0) + (padded ? spacing.md : 0),
+    paddingTop:
+      (safe || safeTop ? insets.top : 0) + (padded ? spacing.md : 0),
+    // Full-screen/safe layouts own the home indicator. Native tab scenes already
+    // get a bottom SafeAreaView on Android, so they only need content spacing.
+    paddingBottom: (safe ? bottomInset : 0) + (padded ? spacing.lg : 0),
     paddingHorizontal: padded ? spacing.md : 0,
     gap: padded ? spacing.md : 0,
   };

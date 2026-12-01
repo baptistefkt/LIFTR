@@ -2,11 +2,14 @@ import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
-import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { NameForm } from "@/components/name-form";
+import { EmptyState } from "@/components/empty-state";
+import { SkeletonRows } from "@/components/skeleton";
+import { Icon, icons } from "@/components/icon";
 import { createProgram, listPrograms, type Program } from "@/db/repositories";
+import { colors } from "@/theme";
 
 export default function ProgramsScreen() {
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -25,7 +28,7 @@ export default function ProgramsScreen() {
   );
 
   return (
-    <Screen>
+    <Screen safeTop>
       <Stack gap="md">
         {creating ? (
           <NameForm
@@ -44,17 +47,24 @@ export default function ProgramsScreen() {
           <Button label="New program" onPress={() => setCreating(true)} />
         )}
         {!ready ? (
-          <Text variant="bodySecondary">Loading…</Text>
+          <SkeletonRows count={3} />
         ) : programs.length === 0 ? (
-          <Text variant="bodySecondary">
-            No programs yet. Create one, then add the sessions you repeat.
-          </Text>
+          <EmptyState
+            icon={icons.program}
+            title="No programs yet"
+            body="Create one, then add the sessions you repeat."
+            actionLabel={creating ? undefined : "Create program"}
+            onAction={creating ? undefined : () => setCreating(true)}
+          />
         ) : (
           <ListGroup>
             {programs.map((program, index) => (
               <ListRow
                 key={program.id}
                 title={program.name}
+                leading={
+                  <Icon name={icons.program} size={18} color={colors.primary} />
+                }
                 onPress={() => router.push(`/(app)/program/${program.id}`)}
                 last={index === programs.length - 1}
               />

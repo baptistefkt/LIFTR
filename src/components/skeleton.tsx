@@ -1,0 +1,80 @@
+import { useEffect } from "react";
+import { StyleSheet, View, type ViewStyle } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  Easing,
+} from "react-native-reanimated";
+import { colors, motion, radius, spacing } from "@/theme";
+
+type Props = {
+  width?: number | `${number}%`;
+  height?: number;
+  style?: ViewStyle;
+};
+
+export function Skeleton({ width = "100%", height = 16, style }: Props) {
+  const opacity = useSharedValue(0.4);
+
+  useEffect(() => {
+    opacity.value = withRepeat(
+      withTiming(1, {
+        duration: motion.slow,
+        easing: Easing.inOut(Easing.ease),
+      }),
+      -1,
+      true,
+    );
+  }, [opacity]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.base,
+        { width, height },
+        animatedStyle,
+        style,
+      ]}
+    />
+  );
+}
+
+export function SkeletonRows({ count = 3 }: { count?: number }) {
+  return (
+    <View style={styles.rows}>
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={styles.row}>
+          <Skeleton height={18} width="55%" />
+          <Skeleton height={12} width="35%" style={styles.caption} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    backgroundColor: colors.bgMuted,
+    borderRadius: radius.sm,
+    borderCurve: "continuous",
+  },
+  rows: {
+    gap: spacing.sm,
+  },
+  row: {
+    backgroundColor: colors.bgElevated,
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  caption: {
+    marginTop: spacing.xxs,
+  },
+});

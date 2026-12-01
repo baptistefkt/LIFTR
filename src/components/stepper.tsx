@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
+import { Icon, icons } from "@/components/icon";
 import { colors, radius, spacing } from "@/theme";
 
 type Props = {
@@ -32,7 +33,7 @@ export function Stepper({
         onPress={decrease}
         style={styles.hit}
       >
-        <Text>−</Text>
+        <Icon name={icons.minus} size={16} color={colors.text} />
       </Pressable>
       <Text style={styles.value}>{display}</Text>
       <Pressable
@@ -41,7 +42,7 @@ export function Stepper({
         onPress={increase}
         style={styles.hit}
       >
-        <Text>+</Text>
+        <Icon name={icons.plus} size={16} color={colors.text} />
       </Pressable>
     </View>
   );

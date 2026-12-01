@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
+import { Icon, icons } from "@/components/icon";
 import { colors, radius, spacing } from "@/theme";
 
 type RowProps = {
   title: string;
   subtitle?: string;
   onPress?: () => void;
-  right?: string;
+  right?: ReactNode;
+  leading?: ReactNode;
+  showChevron?: boolean;
   last?: boolean;
 };
 
@@ -15,7 +18,16 @@ export function ListGroup({ children }: { children: ReactNode }) {
   return <View style={styles.group}>{children}</View>;
 }
 
-export function ListRow({ title, subtitle, onPress, right, last }: RowProps) {
+export function ListRow({
+  title,
+  subtitle,
+  onPress,
+  right,
+  leading,
+  showChevron,
+  last,
+}: RowProps) {
+  const chevron = showChevron ?? !!onPress;
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : undefined}
@@ -27,11 +39,21 @@ export function ListRow({ title, subtitle, onPress, right, last }: RowProps) {
         pressed && onPress ? styles.pressed : null,
       ]}
     >
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.copy}>
         <Text>{title}</Text>
         {subtitle ? <Text variant="caption">{subtitle}</Text> : null}
       </View>
-      {right ? <Text variant="label">{right}</Text> : null}
+      {right != null && right !== false ? (
+        typeof right === "string" || typeof right === "number" ? (
+          <Text variant="label">{right}</Text>
+        ) : (
+          right
+        )
+      ) : null}
+      {chevron ? (
+        <Icon name={icons.chevronRight} size={16} color={colors.textMuted} />
+      ) : null}
     </Pressable>
   );
 }
@@ -50,7 +72,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   separator: {
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -59,8 +81,14 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: colors.bgMuted,
   },
+  leading: {
+    width: spacing.xl,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   copy: {
     flex: 1,
     gap: spacing.xxs,
+    minWidth: 0,
   },
 });

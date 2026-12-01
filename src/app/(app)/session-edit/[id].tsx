@@ -13,6 +13,9 @@ import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { Stepper } from "@/components/stepper";
+import { EmptyState } from "@/components/empty-state";
+import { SkeletonRows } from "@/components/skeleton";
+import { Icon, icons } from "@/components/icon";
 import {
   addWorkoutExercise,
   createCustomExercise,
@@ -24,6 +27,7 @@ import {
   type Exercise,
   type WorkoutExercise,
 } from "@/db/repositories";
+import { colors } from "@/theme";
 
 type Mode = "list" | "library" | "custom";
 
@@ -120,6 +124,9 @@ export default function SessionEditScreen() {
       <ListRow
         title={item.name}
         subtitle={`${item.tracking_mode === "reps" ? "Reps" : "Duration"} · ${item.equipment ?? "Custom"}`}
+        leading={
+          <Icon name={icons.dumbbell} size={18} color={colors.primary} />
+        }
         onPress={() => {
           void addExercise(item);
         }}
@@ -148,7 +155,11 @@ export default function SessionEditScreen() {
               {filtered.length} exercise{filtered.length === 1 ? "" : "s"}
             </Text>
             {filtered.length === 0 ? (
-              <Text variant="bodySecondary">No matching exercises.</Text>
+              <EmptyState
+                icon={icons.search}
+                title="No matches"
+                body="Try another name, muscle group, or piece of equipment."
+              />
             ) : (
               <FlashList
                 data={filtered}
@@ -227,11 +238,15 @@ export default function SessionEditScreen() {
             onPress={() => setMode("custom")}
           />
           {!ready ? (
-            <Text variant="bodySecondary">Loading…</Text>
+            <SkeletonRows count={3} />
           ) : items.length === 0 ? (
-            <Text variant="bodySecondary">
-              No exercises yet. Add one, then set the load, reps, and rest.
-            </Text>
+            <EmptyState
+              icon={icons.dumbbell}
+              title="No exercises yet"
+              body="Add one from the library, then set the load, reps, and rest."
+              actionLabel="Add from library"
+              onAction={() => setMode("library")}
+            />
           ) : (
             items.map((item) => (
               <Stack key={item.id} gap="sm">
@@ -239,9 +254,18 @@ export default function SessionEditScreen() {
                   <ListRow
                     title={item.exercise_name ?? "Exercise"}
                     subtitle={prescription(item)}
-                    right={editingId === item.id ? "Close" : "Edit"}
+                    leading={
+                      <Icon
+                        name={icons.dumbbell}
+                        size={18}
+                        color={colors.primary}
+                      />
+                    }
+                    right={editingId === item.id ? "Close" : undefined}
                     onPress={() =>
-                      setEditingId((current) => (current === item.id ? null : item.id))
+                      setEditingId((current) =>
+                        current === item.id ? null : item.id,
+                      )
                     }
                     last
                   />

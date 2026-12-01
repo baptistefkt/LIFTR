@@ -1,73 +1,47 @@
-import { Tabs } from "expo-router";
-import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
+import { NativeTabs } from "expo-router/native-tabs";
 import { colors, typography } from "@/theme";
-
-const tabs = [
-  {
-    name: "home",
-    title: "LIFTR",
-    ios: "house.fill",
-    android: "home",
-  },
-  {
-    name: "programs",
-    title: "Programs",
-    ios: "list.bullet.rectangle.fill",
-    android: "view_list",
-  },
-  {
-    name: "progress",
-    title: "Progress",
-    ios: "chart.bar.fill",
-    android: "bar_chart",
-  },
-  {
-    name: "profile",
-    title: "Profile",
-    ios: "person.fill",
-    android: "person",
-  },
-] as const satisfies readonly {
-  name: string;
-  title: string;
-  ios: SFSymbol;
-  android: AndroidSymbol;
-}[];
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        tabBarStyle: {
-          backgroundColor: colors.bgElevated,
-          borderTopColor: colors.border,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: {
+    <NativeTabs
+      tintColor={colors.primary}
+      backgroundColor={colors.bgElevated}
+      indicatorColor={colors.bgMuted}
+      labelVisibilityMode="labeled"
+      labelStyle={{
+        default: {
           fontSize: typography.size.xs,
           fontWeight: typography.weight.medium,
+          color: colors.textMuted,
+        },
+        selected: {
+          fontSize: typography.size.xs,
+          fontWeight: typography.weight.medium,
+          color: colors.primary,
         },
       }}
+      iconColor={{
+        default: colors.textMuted,
+        selected: colors.primary,
+      }}
+      disableTransparentOnScrollEdge
     >
-      {tabs.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            tabBarIcon: ({ color, size }) => (
-              <SymbolView
-                name={{ ios: tab.ios, android: tab.android, web: tab.android }}
-                tintColor={color}
-                size={size}
-              />
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+      <NativeTabs.Trigger name="home">
+        <NativeTabs.Trigger.Label>LIFTR</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="programs">
+        <NativeTabs.Trigger.Label>Programs</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="list.bullet.rectangle.fill" md="view_list" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="progress">
+        <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.bar.fill" md="bar_chart" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.fill" md="person" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

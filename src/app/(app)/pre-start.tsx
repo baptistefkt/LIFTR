@@ -5,6 +5,7 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { RecommendationList } from "@/components/recommendation-list";
+import { SkeletonRows } from "@/components/skeleton";
 import {
   listPendingRecommendations,
   listWorkoutExercises,
@@ -52,7 +53,7 @@ export default function PreStartScreen() {
   return (
     <Screen>
       {!ready ? (
-        <Text variant="bodySecondary">Loading…</Text>
+        <SkeletonRows count={3} />
       ) : (
         <Stack gap="md">
           <Text variant="bodySecondary">

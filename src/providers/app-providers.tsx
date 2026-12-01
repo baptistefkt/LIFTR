@@ -8,6 +8,7 @@ import { seedLibraryExercises } from "@/db/repositories";
 import { flushSyncQueue } from "@/domain/sync/queue";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
+import { SkeletonRows } from "@/components/skeleton";
 import { colors } from "@/theme";
 
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
@@ -82,7 +83,7 @@ export function AppProviders({ children }: Props) {
   if (!ready) {
     return (
       <Screen>
-        <Text>Loading LIFTR…</Text>
+        <SkeletonRows count={4} />
       </Screen>
     );
   }
