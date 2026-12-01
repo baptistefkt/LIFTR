@@ -16,12 +16,12 @@ npx convex dev          # terminal 1 — syncs backend + env
 npm start               # terminal 2 — Expo
 ```
 
-Set a real Resend key before relying on email validation / password recovery:
+Auth is username/password for now (no email verification). When you add Resend later, remount `authEmail` + `@convex-dev/resend` in `convex/convex.config.ts` and set:
 
 ```bash
 npx convex env set RESEND_API_KEY <your_key>
 npx convex env set SENDER_EMAIL <verified_sender>
-npx convex env set SITE_URL liftr://   # or your Expo URL / deep link origin
+npx convex env set SITE_URL liftr://
 ```
 
 ## Product docs
