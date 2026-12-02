@@ -16,7 +16,7 @@ import { Pill } from "@/components/pill";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import { openSession } from "@/lib/open-session";
-import { confirmDeleteSession } from "@/lib/confirm-discard";
+import { confirmDiscardSession } from "@/lib/confirm-discard";
 import type { HomeHeroCard } from "@/db/repositories";
 import { colors, radius, spacing } from "@/theme";
 
@@ -133,10 +133,10 @@ function HeroCard({
               onPress={() => router.push("/(app)/session")}
             />
             <Button
-              label="Delete session"
+              label="Discard session"
               variant="tertiary"
               size="sm"
-              onPress={() => confirmDeleteSession(state, onChanged)}
+              onPress={() => confirmDiscardSession(state, onChanged)}
             />
           </Stack>
         </Stack>

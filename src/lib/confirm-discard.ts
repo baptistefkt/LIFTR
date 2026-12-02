@@ -6,18 +6,18 @@ import {
   type ActiveSetState,
 } from "@/domain/session/runtime";
 
-/** Hard-delete confirm — used from Home when clearing an unfinished session. */
-export function confirmDeleteSession(state: ActiveSetState, onDone: () => void) {
+/** Discard confirm — used from Home when clearing an unfinished occurrence. */
+export function confirmDiscardSession(state: ActiveSetState, onDone: () => void) {
   showDialog({
-    title: "Delete this session?",
+    title: "Discard this session?",
     message:
-      "This removes the session and any sets logged so far. You cannot resume it.",
+      "This drops today’s progress and any sets logged so far. Your session template stays intact.",
     icon: icons.warning,
     iconTone: "warning",
     actions: [
       { label: "Keep training", variant: "primary" },
       {
-        label: "Delete session",
+        label: "Discard session",
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(onDone);
@@ -27,14 +27,15 @@ export function confirmDeleteSession(state: ActiveSetState, onDone: () => void) 
   });
 }
 
-/** Resume or delete an unfinished session from Recent / History. */
+/** Resume or discard an unfinished session from Recent / History. */
 export function confirmUnfinishedSession(
   state: ActiveSetState,
   options: { onResume: () => void; onDeleted: () => void },
 ) {
   showDialog({
     title: "Unfinished session",
-    message: "Pick up where you left off, or delete this session for good.",
+    message:
+      "Pick up where you left off, or discard today’s progress. Your session template stays intact.",
     icon: icons.timer,
     iconTone: "warning",
     actions: [
@@ -44,7 +45,7 @@ export function confirmUnfinishedSession(
         onPress: options.onResume,
       },
       {
-        label: "Delete session",
+        label: "Discard session",
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(options.onDeleted);
@@ -56,7 +57,7 @@ export function confirmUnfinishedSession(
 
 /**
  * Leave-session sheet from the active session X control:
- * stay, quit (keep unfinished + resume later), or hard-delete.
+ * stay, quit (keep unfinished + resume later), or discard the occurrence.
  */
 export function confirmLeaveSession(
   state: ActiveSetState,
@@ -65,7 +66,7 @@ export function confirmLeaveSession(
   showDialog({
     title: "Leave session?",
     message:
-      "Quit to resume later from Home, or delete to remove this session for good.",
+      "Quit to resume later from Home, or discard today’s progress. Your session template stays intact.",
     icon: icons.timer,
     iconTone: "warning",
     actions: [
@@ -78,7 +79,7 @@ export function confirmLeaveSession(
         },
       },
       {
-        label: "Delete session",
+        label: "Discard session",
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(onLeft);
