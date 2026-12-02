@@ -6,15 +6,15 @@ import {
   useLocalSearchParams,
 } from "expo-router";
 import { Screen } from "@/components/screen";
-import { ListGroup, ListRow } from "@/components/list-row";
 import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
-import { Pill } from "@/components/pill";
 import { FadeIn } from "@/components/fade-in";
 import { ScreenHeader } from "@/components/screen-header";
 import { Button } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
+import { SessionCard } from "@/components/session-card";
+import { Stack } from "@/components/stack";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
@@ -133,28 +133,22 @@ export default function ProgramDetailScreen() {
           />
         ) : (
           <FadeIn>
-            <ListGroup>
-              {sessions.map((session, index) => {
-                const weekdays = formatWeekdaysShort(
-                  parseWeekdays(session.schedule_weekdays),
-                );
-                return (
-                  <ListRow
-                    key={session.id}
-                    title={session.name}
-                    subtitle={exerciseCountLabel(session.exercise_count)}
-                    icon={icons.dumbbell}
-                    right={
-                      weekdays ? <Pill label={weekdays} /> : undefined
-                    }
-                    onPress={() =>
-                      router.push(`/(app)/session-edit/${session.id}`)
-                    }
-                    last={index === sessions.length - 1}
-                  />
-                );
-              })}
-            </ListGroup>
+            <Stack gap="sm">
+              {sessions.map((session, index) => (
+                <SessionCard
+                  key={session.id}
+                  index={index}
+                  name={session.name}
+                  exerciseCount={session.exercise_count}
+                  weekdaysLabel={formatWeekdaysShort(
+                    parseWeekdays(session.schedule_weekdays),
+                  )}
+                  onPress={() =>
+                    router.push(`/(app)/session-edit/${session.id}`)
+                  }
+                />
+              ))}
+            </Stack>
           </FadeIn>
         )}
       </Screen>
@@ -176,9 +170,4 @@ export default function ProgramDetailScreen() {
       />
     </>
   );
-}
-
-function exerciseCountLabel(count: number) {
-  if (count === 0) return "No exercises yet";
-  return `${count} exercise${count === 1 ? "" : "s"}`;
 }

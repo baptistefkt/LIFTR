@@ -68,6 +68,24 @@ export function formatToday(date = new Date()) {
   });
 }
 
+/** "Today" / "Yesterday" / "3 days ago" / "12 Nov" for a past timestamp. */
+export function formatRelativeDay(timestamp: number, now = Date.now()) {
+  const startToday = new Date();
+  startToday.setHours(0, 0, 0, 0);
+  const startThen = new Date(timestamp);
+  startThen.setHours(0, 0, 0, 0);
+  const dayDiff = Math.round(
+    (startToday.getTime() - startThen.getTime()) / (24 * 60 * 60 * 1000),
+  );
+  if (dayDiff <= 0) return "Today";
+  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff < 7) return `${dayDiff} days ago`;
+  return new Date(timestamp).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+  });
+}
+
 /** "42 min" / "1 h 05" for a duration in milliseconds. */
 export function formatDuration(ms: number) {
   const minutes = Math.max(0, Math.round(ms / 60000));

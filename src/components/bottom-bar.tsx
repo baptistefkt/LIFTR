@@ -5,22 +5,23 @@ import { colors, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
+  /**
+   * `stack` clears the home indicator (modal/stack screens).
+   * `tabs` sits above NativeTabs — only needs a small gap, not another inset.
+   */
+  edge?: "stack" | "tabs";
 };
 
 /**
  * Sticky call-to-action area pinned to the bottom of a screen, inside the
- * thumb zone and above the home indicator.
+ * thumb zone and above the home indicator (or tab bar).
  */
-export function BottomBar({ children }: Props) {
+export function BottomBar({ children, edge = "stack" }: Props) {
   const insets = useSafeAreaInsets();
+  const paddingBottom =
+    edge === "tabs" ? spacing.sm : insets.bottom + spacing.sm;
   return (
-    <View
-      style={[
-        styles.bar,
-        // Safe-area inset plus breathing room so CTAs clear the home indicator.
-        { paddingBottom: insets.bottom + spacing.md },
-      ]}
-    >
+    <View style={[styles.bar, { paddingBottom }]}>
       {children}
     </View>
   );

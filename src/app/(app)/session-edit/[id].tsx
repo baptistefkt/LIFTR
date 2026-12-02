@@ -11,20 +11,18 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
-import { Card } from "@/components/card";
-import { IconWell } from "@/components/icon-well";
-import { Icon, icons } from "@/components/icon";
+import { icons } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
-import { formatPrescription, formatRest } from "@/lib/format";
 import { parseWeekdays } from "@/lib/weekdays";
 import { MoreMenu } from "@/components/more-menu";
 import { WeekdayPicker } from "@/components/weekday-picker";
 import { SectionHeader } from "@/components/section-header";
+import { ExerciseCard } from "@/components/exercise-card";
 import {
   deleteSessionTemplate,
   deleteWorkoutExercise,
@@ -181,27 +179,14 @@ export default function SessionEditScreen() {
                 />
               ) : (
                 <Stack gap="sm">
+                  <SectionHeader title="Exercises" />
                   {items.map((item, index) => (
-                    <Card
+                    <ExerciseCard
                       key={item.id}
+                      index={index}
+                      item={item}
                       onPress={() => setEditingId(item.id)}
-                      accessibilityLabel={`Edit ${item.exercise_name ?? "exercise"}`}
-                    >
-                      <View style={styles.cardRow}>
-                        <IconWell icon={icons.dumbbell} size={40} />
-                        <View style={styles.flex}>
-                          <Text variant="caption">Exercise {index + 1}</Text>
-                          <Text style={styles.name} numberOfLines={1}>
-                            {item.exercise_name ?? "Exercise"}
-                          </Text>
-                          <Text variant="bodySecondary" numberOfLines={1}>
-                            {formatPrescription(item)} ·{" "}
-                            {formatRest(item.rest_sec)}
-                          </Text>
-                        </View>
-                        <Icon name={icons.chevronRight} size={14} tone="muted" />
-                      </View>
-                    </Card>
+                    />
                   ))}
                 </Stack>
               )}
@@ -304,19 +289,6 @@ export default function SessionEditScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  cardRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  name: {
-    fontSize: 17,
-  },
   grid: {
     flexDirection: "row",
     gap: spacing.sm,

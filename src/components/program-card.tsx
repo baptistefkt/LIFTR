@@ -1,0 +1,162 @@
+import { StyleSheet, View } from "react-native";
+import { Card } from "@/components/card";
+import { Icon, icons } from "@/components/icon";
+import { Pill } from "@/components/pill";
+import { Text } from "@/components/text";
+import { formatRelativeDay } from "@/lib/format";
+import { formatWeekdaysShort } from "@/lib/weekdays";
+import { colors, radius, spacing, typography } from "@/theme";
+
+type Props = {
+  name: string;
+  exerciseCount: number;
+  sessionNames: string[];
+  weekdays: number[];
+  lastCompletedAt?: number | null;
+  active?: boolean;
+  onPress: () => void;
+};
+
+/** Dense program overview — session names preview, not a duplicate session count. */
+export function ProgramCard({
+  name,
+  exerciseCount,
+  sessionNames,
+  weekdays,
+  lastCompletedAt,
+  active = true,
+  onPress,
+}: Props) {
+  const preview =
+    sessionNames.length === 0
+      ? "No sessions yet"
+      : sessionNames.length <= 3
+        ? sessionNames.join(" · ")
+        : `${sessionNames.slice(0, 3).join(" · ")} +${sessionNames.length - 3}`;
+  const scheduleLabel = formatWeekdaysShort(weekdays);
+  const trainedLabel =
+    lastCompletedAt != null
+      ? `Last trained ${formatRelativeDay(lastCompletedAt)}`
+      : "Not trained yet";
+
+  return (
+    <Card
+      tone={active ? "raised" : "default"}
+      onPress={onPress}
+      accessibilityLabel={`${active ? "Active" : "Inactive"} program ${name}`}
+      style={[styles.card, !active && styles.cardInactive]}
+    >
+      <View style={styles.header}>
+        <View style={styles.headerCopy}>
+          <View style={styles.eyebrowRow}>
+            <Text variant="eyebrow">{active ? "Active program" : "Inactive program"}</Text>
+            {!active ? <Pill label="Off" tone="warning" /> : null}
+          </View>
+          <Text
+            style={[styles.title, !active && styles.titleInactive]}
+            numberOfLines={2}
+          >
+            {name}
+          </Text>
+        </View>
+        <Icon name={icons.chevronRight} size={14} tone="muted" />
+      </View>
+
+      <Text
+        style={[styles.preview, !active && styles.previewInactive]}
+        numberOfLines={2}
+      >
+        {preview}
+      </Text>
+
+      <View style={[styles.meta, !active && styles.metaInactive]}>
+        <Pill
+          label={
+            exerciseCount === 0
+              ? "No exercises"
+              : `${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"}`
+          }
+        />
+        <Pill
+          label={scheduleLabel ?? "Rotation"}
+          tone={active && scheduleLabel ? "accent" : "neutral"}
+        />
+      </View>
+
+      <View style={[styles.footer, !active && styles.footerInactive]}>
+        <Icon name={icons.clock} size={14} tone="muted" />
+        <Text variant="caption" style={styles.footerText}>
+          {trainedLabel}
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.xl,
+    gap: spacing.sm,
+    paddingVertical: spacing.md + 2,
+  },
+  cardInactive: {
+    opacity: 0.55,
+    borderStyle: "dashed",
+    borderColor: colors.hairlineStrong,
+    borderWidth: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  headerCopy: {
+    flex: 1,
+    gap: spacing.xxs,
+    minWidth: 0,
+  },
+  eyebrowRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  title: {
+    fontFamily: typography.family.bold,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: typography.tracking.snug,
+    color: colors.text,
+  },
+  titleInactive: {
+    color: colors.textSecondary,
+  },
+  preview: {
+    fontFamily: typography.family.medium,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  previewInactive: {
+    color: colors.textMuted,
+  },
+  meta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  metaInactive: {
+    opacity: 0.9,
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    marginTop: spacing.xxs,
+  },
+  footerInactive: {
+    opacity: 0.85,
+  },
+  footerText: {
+    flex: 1,
+  },
+});

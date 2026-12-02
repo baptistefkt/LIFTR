@@ -77,7 +77,8 @@ export function Screen({
   return (
     <View style={styles.root}>
       {body}
-      <BottomBar>{footer}</BottomBar>
+      {/* Tab roots use safeTop; NativeTabs already clear the home indicator. */}
+      <BottomBar edge={safeTop ? "tabs" : "stack"}>{footer}</BottomBar>
     </View>
   );
 }

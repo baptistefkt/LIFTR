@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
-import { ListGroup, ListRow } from "@/components/list-row";
 import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
@@ -10,7 +9,7 @@ import { FadeIn } from "@/components/fade-in";
 import { Button } from "@/components/button";
 import { Stack } from "@/components/stack";
 import { SectionHeader } from "@/components/section-header";
-import { Pill } from "@/components/pill";
+import { ProgramCard } from "@/components/program-card";
 import { icons } from "@/components/icon";
 import {
   createProgram,
@@ -75,42 +74,40 @@ export default function ProgramsScreen() {
                   {archived.length > 0 ? (
                     <SectionHeader title="Active" />
                   ) : null}
-                  <ListGroup>
-                    {active.map((program, index) => (
-                      <ListRow
-                        key={program.id}
-                        title={program.name}
-                        subtitle={sessionCountLabel(program.session_count)}
-                        icon={icons.program}
-                        onPress={() =>
-                          router.push(`/(app)/program/${program.id}`)
-                        }
-                        last={index === active.length - 1}
-                      />
-                    ))}
-                  </ListGroup>
+                  {active.map((program) => (
+                    <ProgramCard
+                      key={program.id}
+                      name={program.name}
+                      exerciseCount={program.exercise_count}
+                      sessionNames={program.session_names}
+                      weekdays={program.weekdays}
+                      lastCompletedAt={program.last_completed_at}
+                      active
+                      onPress={() =>
+                        router.push(`/(app)/program/${program.id}`)
+                      }
+                    />
+                  ))}
                 </Stack>
               ) : null}
 
               {archived.length > 0 ? (
                 <Stack gap="sm">
                   <SectionHeader title="Inactive" />
-                  <ListGroup>
-                    {archived.map((program, index) => (
-                      <ListRow
-                        key={program.id}
-                        title={program.name}
-                        subtitle={sessionCountLabel(program.session_count)}
-                        icon={icons.program}
-                        iconTone="neutral"
-                        right={<Pill label="Off" />}
-                        onPress={() =>
-                          router.push(`/(app)/program/${program.id}`)
-                        }
-                        last={index === archived.length - 1}
-                      />
-                    ))}
-                  </ListGroup>
+                  {archived.map((program) => (
+                    <ProgramCard
+                      key={program.id}
+                      name={program.name}
+                      exerciseCount={program.exercise_count}
+                      sessionNames={program.session_names}
+                      weekdays={program.weekdays}
+                      lastCompletedAt={program.last_completed_at}
+                      active={false}
+                      onPress={() =>
+                        router.push(`/(app)/program/${program.id}`)
+                      }
+                    />
+                  ))}
                 </Stack>
               ) : null}
             </Stack>
@@ -134,9 +131,4 @@ export default function ProgramsScreen() {
       />
     </>
   );
-}
-
-function sessionCountLabel(count: number) {
-  if (count === 0) return "No sessions yet";
-  return `${count} session${count === 1 ? "" : "s"}`;
 }

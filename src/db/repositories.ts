@@ -749,19 +749,75 @@ export {
   listWeekActivity,
 } from "@/db/progress";
 
-export type ProgramSummary = Program & { session_count: number };
+export type ProgramSummary = Program & {
+  session_count: number;
+  exercise_count: number;
+  /** Ordered session names for preview (e.g. Push, Pull, Legs). */
+  session_names: string[];
+  /** Union of scheduled weekdays across sessions (Mon=0 … Sun=6). */
+  weekdays: number[];
+  last_completed_at: number | null;
+};
 
-/** Read-only: all programs with session counts. Active first, then archived. */
-export async function listProgramSummaries() {
+/** Read-only: all programs with rich summary stats. Active first, then archived. */
+export async function listProgramSummaries(): Promise<ProgramSummary[]> {
   const db = await getDb();
-  return db.getAllAsync<ProgramSummary>(
-    `SELECT p.*, (
-       SELECT COUNT(*) FROM session_templates s WHERE s.program_id = p.id
-     ) AS session_count
-     FROM programs p
-     ORDER BY CASE p.status WHEN 'active' THEN 0 ELSE 1 END,
-       p.sort_order ASC, p.name ASC`,
+  const programs = await db.getAllAsync<Program>(
+    `SELECT * FROM programs
+     ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END,
+       sort_order ASC, name ASC`,
   );
+  if (programs.length === 0) return [];
+
+  const sessions = await db.getAllAsync<{
+    program_id: string;
+    name: string;
+    sort_order: number;
+    schedule_weekdays: string | null;
+    exercise_count: number;
+  }>(
+    `SELECT s.program_id, s.name, s.sort_order, s.schedule_weekdays,
+       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+     FROM session_templates s
+     ORDER BY s.sort_order ASC, s.name ASC`,
+  );
+
+  const lasts = await db.getAllAsync<{
+    program_id: string;
+    last_completed_at: number;
+  }>(
+    `SELECT program_id, MAX(completed_at) AS last_completed_at
+     FROM workout_logs
+     WHERE status = 'completed' AND program_id IS NOT NULL
+     GROUP BY program_id`,
+  );
+  const lastByProgram = new Map(
+    lasts.map((row) => [row.program_id, row.last_completed_at]),
+  );
+
+  return programs.map((program) => {
+    const programSessions = sessions.filter(
+      (session) => session.program_id === program.id,
+    );
+    const weekdays = [
+      ...new Set(
+        programSessions.flatMap((session) =>
+          parseWeekdays(session.schedule_weekdays),
+        ),
+      ),
+    ].sort((a, b) => a - b);
+    return {
+      ...program,
+      session_count: programSessions.length,
+      exercise_count: programSessions.reduce(
+        (sum, session) => sum + Number(session.exercise_count ?? 0),
+        0,
+      ),
+      session_names: programSessions.map((session) => session.name),
+      weekdays,
+      last_completed_at: lastByProgram.get(program.id) ?? null,
+    };
+  });
 }
 
 export type SessionSummary = SessionTemplate & { exercise_count: number };

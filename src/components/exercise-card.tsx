@@ -1,0 +1,111 @@
+import { StyleSheet, View } from "react-native";
+import { Card } from "@/components/card";
+import { Icon, icons } from "@/components/icon";
+import { Text } from "@/components/text";
+import { formatPrescription, formatRest } from "@/lib/format";
+import type { WorkoutExercise } from "@/db/repositories";
+import { colors, radius, spacing, typography } from "@/theme";
+
+type Props = {
+  index: number;
+  item: WorkoutExercise;
+  onPress: () => void;
+};
+
+/**
+ * Exercise tile — compact metric strip, circular index.
+ * Intentionally flatter than program/session cards.
+ */
+export function ExerciseCard({ index, item, onPress }: Props) {
+  const metrics = [
+    formatPrescription(item),
+    formatRest(item.rest_sec),
+  ];
+
+  return (
+    <Card
+      tone="default"
+      onPress={onPress}
+      accessibilityLabel={`Edit ${item.exercise_name ?? "exercise"}`}
+      style={styles.card}
+    >
+      <View style={styles.top}>
+        <View style={styles.indexDot}>
+          <Text style={styles.index}>{index + 1}</Text>
+        </View>
+        <View style={styles.copy}>
+          <Text variant="caption">Exercise</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {item.exercise_name ?? "Exercise"}
+          </Text>
+        </View>
+        <Icon name={icons.chevronRight} size={14} tone="muted" />
+      </View>
+      <View style={styles.strip}>
+        {metrics.map((label) => (
+          <View key={label} style={styles.metric}>
+            <Text style={styles.metricText} numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.md,
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 2,
+  },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  indexDot: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceRaised,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  index: {
+    fontFamily: typography.family.bold,
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontVariant: ["tabular-nums"],
+  },
+  copy: {
+    flex: 1,
+    gap: 1,
+    minWidth: 0,
+  },
+  title: {
+    fontFamily: typography.family.semibold,
+    fontSize: 16,
+    color: colors.text,
+  },
+  strip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    marginLeft: 28 + spacing.sm,
+  },
+  metric: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+    backgroundColor: colors.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+  },
+  metricText: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.caption,
+    color: colors.textSecondary,
+  },
+});
