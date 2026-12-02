@@ -9,14 +9,17 @@ import { Screen } from "@/components/screen";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
-import { IconButton } from "@/components/icon-button";
 import { SkeletonRows } from "@/components/skeleton";
 import { Pill } from "@/components/pill";
 import { FadeIn } from "@/components/fade-in";
 import { ScreenHeader } from "@/components/screen-header";
+import { Button } from "@/components/button";
+import { MoreMenu } from "@/components/more-menu";
 import { icons } from "@/components/icon";
+import { showDialog } from "@/lib/dialog";
 import {
   createSession,
+  deleteProgram,
   getProgram,
   listSessionSummaries,
   type SessionSummary,
@@ -46,10 +49,42 @@ export default function ProgramDetailScreen() {
     }, [reload]),
   );
 
+  const confirmDeleteProgram = () => {
+    showDialog({
+      title: `Delete ${name || "this program"}?`,
+      message:
+        "All sessions in it are removed. Past workout logs stay in history.",
+      icon: icons.trash,
+      iconTone: "danger",
+      actions: [
+        {
+          label: "Delete program",
+          variant: "destructive",
+          onPress: () => {
+            if (!id) return;
+            void deleteProgram(id).then(() => {
+              router.back();
+            });
+          },
+        },
+        { label: "Cancel", variant: "tertiary" },
+      ],
+    });
+  };
+
   return (
     <>
       <RouterStack.Screen options={{ title: "" }} />
-      <Screen>
+      <Screen
+        footer={
+          <Button
+            size="lg"
+            label="Add session"
+            icon={icons.plus}
+            onPress={() => setCreating(true)}
+          />
+        }
+      >
         <ScreenHeader
           title={name || "Program"}
           subtitle={
@@ -58,11 +93,16 @@ export default function ProgramDetailScreen() {
               : undefined
           }
           right={
-            <IconButton
-              icon={icons.plus}
-              label="Add session"
-              variant="accent"
-              onPress={() => setCreating(true)}
+            <MoreMenu
+              label="Program options"
+              actions={[
+                {
+                  id: "delete",
+                  title: "Delete program",
+                  destructive: true,
+                  onPress: confirmDeleteProgram,
+                },
+              ]}
             />
           }
         />
@@ -73,8 +113,6 @@ export default function ProgramDetailScreen() {
             icon={icons.list}
             title="No sessions yet"
             body="Add the days you want to repeat, like Push or Legs."
-            actionLabel="Add session"
-            onAction={() => setCreating(true)}
           />
         ) : (
           <FadeIn>

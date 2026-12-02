@@ -17,7 +17,8 @@ export function BottomBar({ children }: Props) {
     <View
       style={[
         styles.bar,
-        { paddingBottom: Math.max(insets.bottom, spacing.md) },
+        // Safe-area inset plus breathing room so CTAs clear the home indicator.
+        { paddingBottom: insets.bottom + spacing.md },
       ]}
     >
       {children}

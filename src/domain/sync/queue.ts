@@ -33,7 +33,10 @@ export async function enqueueSync(input: {
   );
 }
 
-/** Drop undefined only — nulls are intentional clears of optional fields. */
+/**
+ * Drop undefined only. Nulls stay in the queue payload so the server can clear
+ * optional Convex fields (server omits nulls / deletes keys on replace).
+ */
 function omitUndefined(payload: Record<string, unknown>) {
   return Object.fromEntries(
     Object.entries(payload).filter(([, value]) => value !== undefined),

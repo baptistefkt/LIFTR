@@ -21,7 +21,9 @@ import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
 import { formatPrescription, formatRest } from "@/lib/format";
+import { MoreMenu } from "@/components/more-menu";
 import {
+  deleteSessionTemplate,
   deleteWorkoutExercise,
   getSession,
   listWorkoutExercises,
@@ -86,19 +88,40 @@ export default function SessionEditScreen() {
 
   const editing = items.find((item) => item.id === editingId) ?? null;
 
+  const confirmDeleteSession = () => {
+    showDialog({
+      title: `Delete ${sessionName || "this session"}?`,
+      message:
+        "This session and its exercises are removed. Past logs stay in history.",
+      icon: icons.trash,
+      iconTone: "danger",
+      actions: [
+        {
+          label: "Delete session",
+          variant: "destructive",
+          onPress: () => {
+            if (!id) return;
+            void deleteSessionTemplate(id).then(() => {
+              router.back();
+            });
+          },
+        },
+        { label: "Cancel", variant: "tertiary" },
+      ],
+    });
+  };
+
   return (
     <>
       <RouterStack.Screen options={{ title: "" }} />
       <Screen
         footer={
-          items.length > 0 ? (
-            <Button
-              size="lg"
-              label="Add exercise"
-              icon={icons.plus}
-              onPress={openLibrary}
-            />
-          ) : undefined
+          <Button
+            size="lg"
+            label="Add exercise"
+            icon={icons.plus}
+            onPress={openLibrary}
+          />
         }
       >
         <ScreenHeader
@@ -108,6 +131,19 @@ export default function SessionEditScreen() {
               ? `${items.length} exercise${items.length === 1 ? "" : "s"}`
               : undefined
           }
+          right={
+            <MoreMenu
+              label="Session options"
+              actions={[
+                {
+                  id: "delete",
+                  title: "Delete session",
+                  destructive: true,
+                  onPress: confirmDeleteSession,
+                },
+              ]}
+            />
+          }
         />
         {!ready ? (
           <SkeletonRows count={3} />
@@ -116,8 +152,6 @@ export default function SessionEditScreen() {
             icon={icons.dumbbell}
             title="No exercises yet"
             body="Pick exercises from the library, then set the load, reps and rest."
-            actionLabel="Add exercise"
-            onAction={openLibrary}
           />
         ) : (
           <FadeIn>

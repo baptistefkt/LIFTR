@@ -336,6 +336,49 @@ export async function deleteWorkoutExercise(id: string) {
   });
 }
 
+/** Deletes a session template and its workout exercises locally + via sync. History logs stay. */
+export async function deleteSessionTemplate(id: string) {
+  const db = await getDb();
+  const exercises = await db.getAllAsync<{ id: string }>(
+    "SELECT id FROM workout_exercises WHERE session_id = ?",
+    id,
+  );
+  await db.runAsync("DELETE FROM session_templates WHERE id = ?", id);
+  for (const exercise of exercises) {
+    await enqueueSync({
+      entityType: "workoutExercise",
+      entityLocalId: exercise.id,
+      operation: "delete",
+      payload: {},
+    });
+  }
+  await enqueueSync({
+    entityType: "sessionTemplate",
+    entityLocalId: id,
+    operation: "delete",
+    payload: {},
+  });
+}
+
+/** Deletes a program and all of its sessions/exercises locally + via sync. History logs stay. */
+export async function deleteProgram(id: string) {
+  const db = await getDb();
+  const sessions = await db.getAllAsync<{ id: string }>(
+    "SELECT id FROM session_templates WHERE program_id = ?",
+    id,
+  );
+  for (const session of sessions) {
+    await deleteSessionTemplate(session.id);
+  }
+  await db.runAsync("DELETE FROM programs WHERE id = ?", id);
+  await enqueueSync({
+    entityType: "program",
+    entityLocalId: id,
+    operation: "delete",
+    payload: {},
+  });
+}
+
 export async function getNextSession() {
   const db = await getDb();
   const sessions = await db.getAllAsync<

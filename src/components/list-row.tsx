@@ -10,6 +10,7 @@ type RowProps = {
   title: string;
   subtitle?: string;
   onPress?: () => void;
+  onLongPress?: () => void;
   right?: ReactNode;
   /** Convenience: renders the icon in a neutral well. */
   icon?: IconName;
@@ -36,6 +37,7 @@ export function ListRow({
   title,
   subtitle,
   onPress,
+  onLongPress,
   right,
   icon,
   iconTone,
@@ -44,6 +46,7 @@ export function ListRow({
   last,
   accessibilityLabel,
 }: RowProps) {
+  const interactive = !!onPress || !!onLongPress;
   const chevron = showChevron ?? !!onPress;
   const lead = leading ?? (icon ? <IconWell icon={icon} tone={iconTone} size={WELL} /> : null);
   const inset = lead ? spacing.md + WELL + spacing.sm : spacing.md;
@@ -51,13 +54,15 @@ export function ListRow({
   return (
     <View>
       <Pressable
-        accessibilityRole={onPress ? "button" : undefined}
+        accessibilityRole={interactive ? "button" : undefined}
         accessibilityLabel={accessibilityLabel}
         onPress={onPress}
-        disabled={!onPress}
+        onLongPress={onLongPress}
+        delayLongPress={350}
+        disabled={!interactive}
         style={({ pressed }) => [
           styles.row,
-          pressed && onPress ? styles.pressed : null,
+          pressed && interactive ? styles.pressed : null,
         ]}
       >
         {lead ? <View style={styles.leading}>{lead}</View> : null}

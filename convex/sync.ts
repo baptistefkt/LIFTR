@@ -160,7 +160,9 @@ async function upsertEntity(
     return "stale";
   }
 
-  const safePayload = stripReservedKeys(op.payload);
+  // Client SQLite uses null for unset optionals. Convex `v.optional()` rejects
+  // null — the field must be omitted. Explicit nulls clear fields on replace.
+  const { values: safePayload, clearedKeys } = normalizePayload(op.payload);
   // Feedback is written once and stores createdAt. Every other table stores updatedAt.
   const stamp =
     op.entityType === "sessionFeedback"
@@ -173,30 +175,44 @@ async function upsertEntity(
       : { updatedAt: op.updatedAt };
 
   // Server ownership fields always win over anything in the client payload.
-  const doc = {
-    ...safePayload,
-    userId,
-    localId: op.entityLocalId,
-    ...stamp,
-  };
-
   if (existing) {
+    const { _id: _existingId, _creationTime: _ct, ...current } = existing;
+    const next: Record<string, unknown> = {
+      ...current,
+      ...safePayload,
+      userId,
+      localId: op.entityLocalId,
+      ...stamp,
+    };
+    for (const key of clearedKeys) {
+      delete next[key];
+    }
     // Payload shape is validated loosely at the boundary; table schemas enforce at write time.
-    await ctx.db.patch(existing._id, doc as never);
+    await ctx.db.replace(existing._id, next as never);
   } else {
-    await ctx.db.insert(table, doc as never);
+    await ctx.db.insert(table, {
+      ...safePayload,
+      userId,
+      localId: op.entityLocalId,
+      ...stamp,
+    } as never);
   }
   return "applied";
 }
 
-function stripReservedKeys(payload: Record<string, unknown>) {
-  const safe: Record<string, unknown> = {};
+/** Drop reserved keys; omit nulls (Convex optional ≠ nullable). */
+function normalizePayload(payload: Record<string, unknown>) {
+  const values: Record<string, unknown> = {};
+  const clearedKeys: string[] = [];
   for (const [key, value] of Object.entries(payload)) {
-    if (!RESERVED_PAYLOAD_KEYS.has(key)) {
-      safe[key] = value;
+    if (RESERVED_PAYLOAD_KEYS.has(key)) continue;
+    if (value === null) {
+      clearedKeys.push(key);
+      continue;
     }
+    values[key] = value;
   }
-  return safe;
+  return { values, clearedKeys };
 }
 
 function isStaleWrite(

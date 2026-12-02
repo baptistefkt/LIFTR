@@ -5,9 +5,9 @@ import { ScreenHeader } from "@/components/screen-header";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
-import { IconButton } from "@/components/icon-button";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
+import { Button } from "@/components/button";
 import { icons } from "@/components/icon";
 import {
   createProgram,
@@ -33,18 +33,18 @@ export default function ProgramsScreen() {
 
   return (
     <>
-      <Screen safeTop>
-        <ScreenHeader
-          title="Programs"
-          right={
-            <IconButton
-              icon={icons.plus}
-              label="New program"
-              variant="accent"
-              onPress={() => setCreating(true)}
-            />
-          }
-        />
+      <Screen
+        safeTop
+        footer={
+          <Button
+            size="lg"
+            label="New program"
+            icon={icons.plus}
+            onPress={() => setCreating(true)}
+          />
+        }
+      >
+        <ScreenHeader title="Programs" />
         {!ready ? (
           <SkeletonRows count={3} />
         ) : programs.length === 0 ? (
@@ -52,8 +52,6 @@ export default function ProgramsScreen() {
             icon={icons.program}
             title="No programs yet"
             body="A program groups the sessions you repeat, like Push, Pull and Legs."
-            actionLabel="Create a program"
-            onAction={() => setCreating(true)}
           />
         ) : (
           <FadeIn>
