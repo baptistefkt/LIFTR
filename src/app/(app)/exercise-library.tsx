@@ -196,7 +196,7 @@ export default function ExerciseLibraryScreen() {
             return (
               <ListRow
                 title={item.name}
-                subtitle={`${item.tracking_mode === "reps" ? "Reps" : "Duration"} · ${item.equipment ?? "Custom"}`}
+                subtitle={`Default ${item.tracking_mode === "reps" ? "reps" : "duration"} · ${item.equipment ?? "Custom"}`}
                 right={
                   <AddBadge count={count} />
                 }

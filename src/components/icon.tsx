@@ -81,5 +81,6 @@ export const icons = {
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   globe: { ios: "globe", android: "language" },
   scale: { ios: "scalemass", android: "scale" },
+  speaker: { ios: "speaker.wave.2", android: "volume_up" },
   circle: { ios: "circle", android: "radio_button_unchecked" },
 } as const satisfies Record<string, IconName>;

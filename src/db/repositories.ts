@@ -68,14 +68,25 @@ export type Recommendation = {
 /** Seed the static exercise library into SQLite only — never sync to Convex. */
 export async function seedLibraryExercises() {
   const db = await getDb();
-  const existing = await db.getAllAsync<{ name: string }>(
-    "SELECT name FROM exercises WHERE origin = 'library'",
+  const keep = new Set(
+    LIBRARY_EXERCISES.map((item) => item.name.toLowerCase()),
+  );
+  const byName = new Map(
+    LIBRARY_EXERCISES.map((item) => [item.name.toLowerCase(), item]),
+  );
+  const existing = await db.getAllAsync<{ id: string; name: string }>(
+    "SELECT id, name FROM exercises WHERE origin = 'library'",
   );
   const have = new Set(existing.map((row) => row.name.toLowerCase()));
   const missing = LIBRARY_EXERCISES.filter(
     (item) => !have.has(item.name.toLowerCase()),
   );
-  if (missing.length === 0) return;
+  const stale = existing.filter((row) => !keep.has(row.name.toLowerCase()));
+  const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
+
+  if (missing.length === 0 && stale.length === 0 && refresh.length === 0) {
+    return;
+  }
 
   const now = Date.now();
   await db.withTransactionAsync(async () => {
@@ -92,6 +103,37 @@ export async function seedLibraryExercises() {
         item.trackingMode,
         now,
       );
+    }
+
+    for (const row of refresh) {
+      const item = byName.get(row.name.toLowerCase());
+      if (!item) continue;
+      await db.runAsync(
+        `UPDATE exercises
+         SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = ?, updated_at = ?
+         WHERE id = ?`,
+        item.name,
+        JSON.stringify(item.muscleGroups),
+        item.equipment,
+        item.trackingMode,
+        now,
+        row.id,
+      );
+    }
+
+    // Drop curated-library extras that are not used by templates, logs, or recs.
+    for (const row of stale) {
+      const used = await db.getFirstAsync<{ c: number }>(
+        `SELECT
+           (SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = ?) +
+           (SELECT COUNT(*) FROM set_logs WHERE exercise_id = ?) +
+           (SELECT COUNT(*) FROM recommendations WHERE exercise_id = ?) AS c`,
+        row.id,
+        row.id,
+        row.id,
+      );
+      if ((used?.c ?? 0) > 0) continue;
+      await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
     }
   });
 }
@@ -345,6 +387,7 @@ export async function addWorkoutExercise(input: {
 export async function updateWorkoutExercise(
   id: string,
   patch: {
+    trackingMode?: "reps" | "duration";
     sets?: number;
     targetReps?: number | null;
     targetDurationSec?: number | null;
@@ -359,21 +402,41 @@ export async function updateWorkoutExercise(
   );
   if (!current) return;
 
+  const trackingMode = patch.trackingMode ?? current.tracking_mode;
   const sets = Math.max(1, patch.sets ?? current.sets);
-  const targetReps =
+  let targetReps =
     patch.targetReps === undefined ? (current.target_reps ?? null) : patch.targetReps;
-  const targetDurationSec =
+  let targetDurationSec =
     patch.targetDurationSec === undefined
       ? (current.target_duration_sec ?? null)
       : patch.targetDurationSec;
   const loadKg = patch.loadKg === undefined ? (current.load_kg ?? null) : patch.loadKg;
-  const restSec = Math.max(0, patch.restSec ?? current.rest_sec);
+  let restSec = Math.max(0, patch.restSec ?? current.rest_sec);
+
+  // Mode is per session exercise — seed a sensible target when switching.
+  if (patch.trackingMode && patch.trackingMode !== current.tracking_mode) {
+    if (trackingMode === "reps") {
+      if (targetReps == null || targetReps < 1) targetReps = 8;
+      if (patch.restSec === undefined && current.tracking_mode === "duration") {
+        restSec = Math.max(restSec, 90);
+      }
+    } else {
+      if (targetDurationSec == null || targetDurationSec < 1) {
+        targetDurationSec = 30;
+      }
+      if (patch.restSec === undefined && current.tracking_mode === "reps") {
+        restSec = Math.min(restSec, 45);
+      }
+    }
+  }
+
   const now = Date.now();
 
   await db.runAsync(
     `UPDATE workout_exercises
-     SET sets = ?, target_reps = ?, target_duration_sec = ?, load_kg = ?, rest_sec = ?, updated_at = ?, dirty = 1
+     SET tracking_mode = ?, sets = ?, target_reps = ?, target_duration_sec = ?, load_kg = ?, rest_sec = ?, updated_at = ?, dirty = 1
      WHERE id = ?`,
+    trackingMode,
     sets,
     targetReps,
     targetDurationSec,
@@ -390,7 +453,7 @@ export async function updateWorkoutExercise(
       sessionLocalId: current.session_id,
       exerciseLocalId: current.exercise_id,
       sortOrder: current.sort_order,
-      trackingMode: current.tracking_mode,
+      trackingMode,
       sets,
       targetReps,
       targetDurationSec,

@@ -33,6 +33,8 @@ import { loadActiveSession } from "@/db/repositories";
 import { showDialog } from "@/lib/dialog";
 import { confirmLeaveSession } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
+import { useCountdownBeeps } from "@/hooks/use-countdown-beeps";
+import { initTimerSounds } from "@/lib/timer-sound";
 import {
   completeCurrentSet,
   endRest,
@@ -81,14 +83,20 @@ export default function SessionScreen() {
 
   useEffect(() => {
     activateKeepAwakeAsync("liftr-session");
+    // Finish decoding before the first rest so play() stays synchronous.
+    void initTimerSounds();
     return () => {
       deactivateKeepAwake("liftr-session");
     };
   }, []);
 
-  // Rest needs sub-second ticks to end on time; otherwise 1s is enough for clocks.
+  // Fast clock while a timer runs so the digit flips near the true second.
   const tickMs =
-    state?.phase === "rest" && state.pausedAt == null ? 250 : 1000;
+    state?.pausedAt == null &&
+    (state?.phase === "rest" ||
+      state?.exercises[state.exerciseIndex]?.tracking_mode === "duration")
+      ? 50
+      : 1000;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), tickMs);
     const subscription = AppState.addEventListener("change", (next) => {
@@ -137,7 +145,6 @@ export default function SessionScreen() {
     if (state.pausedAt != null) return;
     if (now < state.restEndsAt || restEnding.current) return;
     restEnding.current = true;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void endRest(state).then(setState);
   }, [now, state]);
 
@@ -179,6 +186,21 @@ export default function SessionScreen() {
     state?.restEndsAt != null
       ? Math.max(0, Math.ceil((state.restEndsAt - clock) / 1000))
       : 0;
+
+  const durationTargetSec = current?.target_duration_sec ?? 0;
+  const countdownEndsAt =
+    state?.pausedAt != null
+      ? null
+      : state?.phase === "rest" && state.restEndsAt != null
+        ? state.restEndsAt
+        : state?.phase === "work" &&
+            current?.tracking_mode === "duration" &&
+            state.workStartedAt != null &&
+            durationTargetSec > 0
+          ? state.workStartedAt + durationTargetSec * 1000
+          : null;
+
+  useCountdownBeeps(countdownEndsAt, countdownEndsAt != null);
 
   if (error) {
     return (
@@ -363,9 +385,6 @@ export default function SessionScreen() {
       : Math.max(0, durationTarget - elapsedSec);
   const durationOver =
     elapsedSec != null && durationTarget > 0 && elapsedSec > durationTarget;
-  const restProgress = isRest
-    ? Math.min(1, Math.max(0, 1 - restRemaining / restTotal))
-    : 0;
   const plannedReps = current.target_reps ?? 0;
   const reps = Math.max(0, plannedReps + repsDelta);
 
@@ -433,8 +452,10 @@ export default function SessionScreen() {
             {isRest ? (
               <View style={styles.center}>
                 <RestRing
-                  progress={restProgress}
+                  endsAt={state.restEndsAt ?? clock}
+                  totalSec={restTotal}
                   remainingSec={restRemaining}
+                  paused={paused}
                 />
                 <Card tone="raised" style={styles.upNext}>
                   <Stack gap="xxs">

@@ -15,10 +15,12 @@ import { Pill } from "@/components/pill";
 import { icons } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
+import { SegmentedControl } from "@/components/segmented-control";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
+import { defaultPrescription } from "@/lib/exercise-defaults";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import { MoreMenu } from "@/components/more-menu";
 import { SectionHeader } from "@/components/section-header";
@@ -34,6 +36,11 @@ import {
   type WorkoutExercise,
 } from "@/db/repositories";
 import { spacing } from "@/theme";
+
+const TRACKING_MODES = [
+  { value: "reps", label: "Reps" },
+  { value: "duration", label: "Duration" },
+] as const;
 
 export default function SessionEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -68,24 +75,40 @@ export default function SessionEditScreen() {
     item: WorkoutExercise,
     patch: Parameters<typeof updateWorkoutExercise>[1],
   ) {
+    const nextMode = patch.trackingMode ?? item.tracking_mode;
+    const switching = nextMode !== item.tracking_mode;
+    const defaults = switching ? defaultPrescription(nextMode) : null;
+
+    const next: Parameters<typeof updateWorkoutExercise>[1] = { ...patch };
+    if (switching && defaults) {
+      if (nextMode === "reps") {
+        next.targetReps = item.target_reps ?? defaults.targetReps ?? 8;
+      } else {
+        next.targetDurationSec =
+          item.target_duration_sec ?? defaults.targetDurationSec ?? 30;
+      }
+      next.restSec = patch.restSec ?? defaults.restSec;
+    }
+
     setItems((current) =>
       current.map((row) => {
         if (row.id !== item.id) return row;
         return {
           ...row,
-          sets: patch.sets ?? row.sets,
+          tracking_mode: nextMode,
+          sets: next.sets ?? row.sets,
           target_reps:
-            patch.targetReps === undefined ? row.target_reps : patch.targetReps,
+            next.targetReps === undefined ? row.target_reps : next.targetReps,
           target_duration_sec:
-            patch.targetDurationSec === undefined
+            next.targetDurationSec === undefined
               ? row.target_duration_sec
-              : patch.targetDurationSec,
-          load_kg: patch.loadKg === undefined ? row.load_kg : patch.loadKg,
-          rest_sec: patch.restSec ?? row.rest_sec,
+              : next.targetDurationSec,
+          load_kg: next.loadKg === undefined ? row.load_kg : next.loadKg,
+          rest_sec: next.restSec ?? row.rest_sec,
         };
       }),
     );
-    void updateWorkoutExercise(item.id, patch);
+    void updateWorkoutExercise(item.id, next);
   }
 
   const openLibrary = () =>
@@ -224,6 +247,14 @@ export default function SessionEditScreen() {
               <Text variant="title" numberOfLines={2}>
                 {editing.exercise_name ?? "Exercise"}
               </Text>
+            </Stack>
+            <Stack gap="xs">
+              <Text variant="label">Tracked by</Text>
+              <SegmentedControl
+                options={TRACKING_MODES}
+                value={editing.tracking_mode}
+                onChange={(trackingMode) => save(editing, { trackingMode })}
+              />
             </Stack>
             <View style={styles.grid}>
               <Stepper

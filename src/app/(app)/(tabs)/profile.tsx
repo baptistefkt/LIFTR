@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
 import { useFocusEffect } from "expo-router";
+import { Host, Switch } from "@expo/ui";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -14,6 +15,11 @@ import { Card } from "@/components/card";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
+import {
+  getTimerSoundEnabled,
+  setTimerSoundEnabled,
+} from "@/lib/preferences";
+import { setTimerSoundEnabledCache } from "@/lib/timer-sound";
 import { getSyncQueueCount } from "@/domain/sync/queue";
 import { colors, radius, sectionGap, spacing, typography } from "@/theme";
 
@@ -21,12 +27,16 @@ export default function ProfileScreen() {
   const user = useQuery(api.users.currentUser);
   const { signOut } = useAuthActions();
   const [queueCount, setQueueCount] = useState(0);
+  const [timerSound, setTimerSound] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       getSyncQueueCount().then((count) => {
         if (alive) setQueueCount(count);
+      });
+      getTimerSoundEnabled().then((enabled) => {
+        if (alive) setTimerSound(enabled);
       });
       return () => {
         alive = false;
@@ -83,6 +93,24 @@ export default function ProfileScreen() {
           <Text variant="eyebrow">Preferences</Text>
           <ListGroup>
             <ListRow
+              title="Timer countdown sound"
+              subtitle="Beeps in the last 3 seconds"
+              icon={icons.speaker}
+              showChevron={false}
+              right={
+                <Host matchContents>
+                  <Switch
+                    value={timerSound}
+                    onValueChange={(value) => {
+                      setTimerSound(value);
+                      setTimerSoundEnabledCache(value);
+                      void setTimerSoundEnabled(value);
+                    }}
+                  />
+                </Host>
+              }
+            />
+            <ListRow
               title="Language"
               icon={icons.globe}
               right={user?.locale === "fr" ? "Français" : "English"}
@@ -96,7 +124,6 @@ export default function ProfileScreen() {
               last
             />
           </ListGroup>
-          <Text variant="caption">More settings are coming soon.</Text>
         </Stack>
 
         <Stack gap="xs">

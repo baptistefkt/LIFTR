@@ -1,22 +1,61 @@
+import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { Text } from "@/components/text";
 import { colors } from "@/theme";
 
 type Props = {
-  /** 0..1, how much of the rest has elapsed. */
-  progress: number;
+  /** Absolute deadline (ms since epoch). */
+  endsAt: number;
+  /** Full rest length in seconds (grows if rest is extended). */
+  totalSec: number;
   remainingSec: number;
+  paused?: boolean;
   size?: number;
 };
 
 const STROKE = 10;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-/** Countdown ring with a tabular readout; the ring drains as rest elapses. */
-export function RestRing({ progress, remainingSec, size = 240 }: Props) {
+/** Countdown ring — continuous linear drain synced to the rest deadline. */
+export function RestRing({
+  endsAt,
+  totalSec,
+  remainingSec,
+  paused = false,
+  size = 240,
+}: Props) {
   const radius = (size - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
-  const remaining = 1 - Math.min(1, Math.max(0, progress));
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    const now = Date.now();
+    const remainingMs = Math.max(0, endsAt - now);
+    const totalMs = Math.max(1, totalSec * 1000);
+    const elapsed = Math.min(1, Math.max(0, 1 - remainingMs / totalMs));
+
+    cancelAnimation(progress);
+    progress.value = elapsed;
+
+    if (paused || remainingMs <= 0) return;
+
+    progress.value = withTiming(1, {
+      duration: remainingMs,
+      easing: Easing.linear,
+    });
+  }, [endsAt, totalSec, paused, progress]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: circumference * progress.value,
+  }));
 
   return (
     <View style={{ width: size, height: size }}>
@@ -29,7 +68,7 @@ export function RestRing({ progress, remainingSec, size = 240 }: Props) {
           strokeWidth={STROKE}
           fill="none"
         />
-        <Circle
+        <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -38,7 +77,7 @@ export function RestRing({ progress, remainingSec, size = 240 }: Props) {
           strokeLinecap="round"
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}
-          strokeDashoffset={circumference * (1 - remaining)}
+          animatedProps={animatedProps}
           rotation={-90}
           origin={`${size / 2}, ${size / 2}`}
         />

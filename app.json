@@ -7,7 +7,6 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "liftr",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.liftr.app",
@@ -40,7 +39,13 @@
           "imageWidth": 220
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "react-native-audio-api",
+        {
+          "androidPermissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
