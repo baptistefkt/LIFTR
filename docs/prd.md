@@ -25,8 +25,10 @@
 
 | Term | Meaning |
 | --- | --- |
-| Program | Named training plan owned by a user (e.g. “PPL 6-week”) |
-| Session / workout template | Ordered workout day inside a program (e.g. Push) |
+| Program | Named training plan owned by a user (e.g. “PPL 6-week”). Multiple programs may be **active** at once; inactive (archived) programs do not feed Home/Calendar. |
+| Session / workout template | Ordered workout inside a program (e.g. Push). Optional **weekdays** (Mon–Sun) schedule it for Home “today”; without weekdays it participates in **rotation** only. |
+| Rotation | Next session by `sort_order` within the last active program the user trained. Fallback when nothing is scheduled today. |
+| Home hero stack | Swipeable cards: (1) resume interrupted, (2) remaining sessions scheduled for today across active programs, (3) rotation next. |
 | Exercise | Library or custom movement definition |
 | Workout exercise | Exercise instance inside a session, with targets |
 | Set | One prescribed work bout (reps or duration) |
@@ -161,11 +163,11 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 ### FR-10 — Calendar and notifications
 
-- Define usual training days.
-- Reschedule a session; start off-plan.
-- Calendar shows planned sessions and status.
+- Sessions may be assigned to one or more weekdays; Home prioritizes remaining sessions scheduled for today.
+- Start off-plan from Calendar (any session of an active program).
+- Calendar lists active programs’ sessions with weekday labels and “next up”.
 - Candidate notifications: session reminder, missed/rescheduled follow-up, weekly summary, analysis ready.
-- Preferences, quiet hours, and exact frequency remain to refine.
+- Preferences, quiet hours, one-off reschedule (`ScheduleEntry`), and exact frequency remain to refine.
 
 ### FR-11 — History and statistics
 
@@ -178,8 +180,8 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 ### FR-12 — Dashboard
 
-- Next session is the primary home element.
-- Direct start action.
+- Primary home element is a swipe stack: resume → remaining today → rotation next.
+- Direct start / resume actions on each card.
 - Snapshot of progression and recent activity.
 - May surface a ready recommendation without becoming a chat screen.
 
@@ -245,7 +247,7 @@ The engine must distinguish:
 | User | Id, email, preferences, locale, units |
 | AthleteProfile | Level, experience, goals, availability, optional measurements, limitations |
 | Program | Owner, name, status, description, order |
-| WorkoutSessionTemplate | Parent program, name, order, optional schedule day |
+| WorkoutSessionTemplate | Parent program, name, order, optional weekdays (Mon–Sun) |
 | Exercise | Name, description, muscle groups, equipment, library vs custom |
 | WorkoutExercise | Session, exercise, order, reps/duration mode, sets, targets, load, rest |
 | WorkoutLog | Performed session, date, status, duration, local/cloud source |

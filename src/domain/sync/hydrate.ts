@@ -137,26 +137,39 @@ async function upsertLocal(
         stamp,
       );
       return;
-    case "sessionTemplate":
+    case "sessionTemplate": {
+      const weekdays = Array.isArray(f.scheduleWeekdays)
+        ? JSON.stringify(
+            [
+              ...new Set(
+                (f.scheduleWeekdays as unknown[]).filter(
+                  (n): n is number =>
+                    typeof n === "number" && n >= 0 && n <= 6,
+                ),
+              ),
+            ].sort((a, b) => a - b),
+          )
+        : null;
       await db.runAsync(
         `INSERT INTO session_templates
-          (id, program_id, name, sort_order, schedule_day, updated_at, dirty)
+          (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
          VALUES (?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET
            program_id = excluded.program_id,
            name = excluded.name,
            sort_order = excluded.sort_order,
-           schedule_day = excluded.schedule_day,
+           schedule_weekdays = excluded.schedule_weekdays,
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
         String(f.programLocalId ?? ""),
         String(f.name ?? ""),
         Number(f.sortOrder ?? 0),
-        typeof f.scheduleDay === "number" ? f.scheduleDay : null,
+        weekdays && weekdays !== "[]" ? weekdays : null,
         stamp,
       );
       return;
+    }
     case "exercise":
       await db.runAsync(
         `INSERT INTO exercises

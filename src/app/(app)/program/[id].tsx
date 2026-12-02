@@ -17,29 +17,32 @@ import { Button } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
+import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
   createSession,
   deleteProgram,
   getProgram,
   listSessionSummaries,
+  setProgramStatus,
+  type Program,
   type SessionSummary,
 } from "@/db/repositories";
 
 export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [name, setName] = useState("");
+  const [program, setProgram] = useState<Program | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [ready, setReady] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
-    const [program, rows] = await Promise.all([
+    const [row, sessionsRows] = await Promise.all([
       getProgram(id),
       listSessionSummaries(id),
     ]);
-    if (program) setName(program.name);
-    setSessions(rows);
+    setProgram(row);
+    setSessions(sessionsRows);
     setReady(true);
   }, [id]);
 
@@ -49,9 +52,12 @@ export default function ProgramDetailScreen() {
     }, [reload]),
   );
 
+  const name = program?.name ?? "Program";
+  const isActive = program?.status === "active";
+
   const confirmDeleteProgram = () => {
     showDialog({
-      title: `Delete ${name || "this program"}?`,
+      title: `Delete ${name}?`,
       message:
         "All sessions in it are removed. Past workout logs stay in history.",
       icon: icons.trash,
@@ -86,16 +92,27 @@ export default function ProgramDetailScreen() {
         }
       >
         <ScreenHeader
-          title={name || "Program"}
+          title={name}
           subtitle={
             ready
-              ? `${sessions.length} session${sessions.length === 1 ? "" : "s"}`
+              ? `${isActive ? "Active" : "Inactive"} · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`
               : undefined
           }
           right={
             <MoreMenu
               label="Program options"
               actions={[
+                {
+                  id: "toggle-active",
+                  title: isActive ? "Deactivate program" : "Activate program",
+                  onPress: () => {
+                    if (!id) return;
+                    void setProgramStatus(
+                      id,
+                      isActive ? "archived" : "active",
+                    ).then(reload);
+                  },
+                },
                 {
                   id: "delete",
                   title: "Delete program",
@@ -117,23 +134,26 @@ export default function ProgramDetailScreen() {
         ) : (
           <FadeIn>
             <ListGroup>
-              {sessions.map((session, index) => (
-                <ListRow
-                  key={session.id}
-                  title={session.name}
-                  subtitle={exerciseCountLabel(session.exercise_count)}
-                  icon={icons.dumbbell}
-                  right={
-                    session.schedule_day != null ? (
-                      <Pill label={`Day ${session.schedule_day}`} />
-                    ) : undefined
-                  }
-                  onPress={() =>
-                    router.push(`/(app)/session-edit/${session.id}`)
-                  }
-                  last={index === sessions.length - 1}
-                />
-              ))}
+              {sessions.map((session, index) => {
+                const weekdays = formatWeekdaysShort(
+                  parseWeekdays(session.schedule_weekdays),
+                );
+                return (
+                  <ListRow
+                    key={session.id}
+                    title={session.name}
+                    subtitle={exerciseCountLabel(session.exercise_count)}
+                    icon={icons.dumbbell}
+                    right={
+                      weekdays ? <Pill label={weekdays} /> : undefined
+                    }
+                    onPress={() =>
+                      router.push(`/(app)/session-edit/${session.id}`)
+                    }
+                    last={index === sessions.length - 1}
+                  />
+                );
+              })}
             </ListGroup>
           </FadeIn>
         )}

@@ -27,7 +27,8 @@ export default defineSchema({
     programLocalId: v.string(),
     name: v.string(),
     sortOrder: v.number(),
-    scheduleDay: v.optional(v.number()),
+    /** Monday-first weekday indexes (0=Mon … 6=Sun). Empty/omitted = unscheduled. */
+    scheduleWeekdays: v.optional(v.array(v.number())),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])

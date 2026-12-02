@@ -1,0 +1,225 @@
+import { useState } from "react";
+import {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { router } from "expo-router";
+import { Card } from "@/components/card";
+import { Stack } from "@/components/stack";
+import { Text } from "@/components/text";
+import { Button } from "@/components/button";
+import { Pill } from "@/components/pill";
+import { EmptyState } from "@/components/empty-state";
+import { icons } from "@/components/icon";
+import { openSession } from "@/lib/open-session";
+import { confirmDeleteSession } from "@/lib/confirm-discard";
+import type { HomeHeroCard } from "@/db/repositories";
+import { colors, radius, spacing } from "@/theme";
+
+type Props = {
+  cards: HomeHeroCard[];
+  onChanged: () => void;
+};
+
+const PAGE_GAP = spacing.sm;
+
+export function HomeHeroPager({ cards, onChanged }: Props) {
+  const [page, setPage] = useState(0);
+  const [pageWidth, setPageWidth] = useState(0);
+
+  if (cards.length === 0) {
+    return (
+      <Card>
+        <EmptyState
+          icon={icons.program}
+          title="Build your first program"
+          body="Add an active program with at least one exercise and it will show up here."
+          actionLabel="Create a program"
+          onAction={() => router.push("/(app)/(tabs)/programs")}
+        />
+      </Card>
+    );
+  }
+
+  function onLayout(event: LayoutChangeEvent) {
+    const next = event.nativeEvent.layout.width;
+    if (next > 0 && next !== pageWidth) setPageWidth(next);
+  }
+
+  function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (pageWidth <= 0) return;
+    const x = event.nativeEvent.contentOffset.x;
+    const next = Math.round(x / (pageWidth + PAGE_GAP));
+    if (next !== page && next >= 0 && next < cards.length) {
+      setPage(next);
+    }
+  }
+
+  return (
+    <View style={styles.wrap} onLayout={onLayout}>
+      {pageWidth > 0 ? (
+        <ScrollView
+          horizontal
+          pagingEnabled={false}
+          decelerationRate="fast"
+          snapToInterval={pageWidth + PAGE_GAP}
+          snapToAlignment="start"
+          showsHorizontalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ gap: PAGE_GAP }}
+        >
+          {cards.map((card) => (
+            <View key={cardKey(card)} style={{ width: pageWidth }}>
+              <HeroCard card={card} onChanged={onChanged} />
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
+      {cards.length > 1 ? (
+        <View style={styles.dots} accessibilityRole="adjustable">
+          {cards.map((card, index) => (
+            <View
+              key={cardKey(card)}
+              style={[styles.dot, index === page && styles.dotOn]}
+            />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function HeroCard({
+  card,
+  onChanged,
+}: {
+  card: HomeHeroCard;
+  onChanged: () => void;
+}) {
+  if (card.kind === "resume") {
+    const { state } = card;
+    const exercise =
+      state.exercises[state.exerciseIndex]?.exercise_name ??
+      "Pick up where you left off";
+    return (
+      <Card tone="raised" style={styles.hero}>
+        <Stack gap="md">
+          <View style={styles.heroTop}>
+            <Pill label="In progress" tone="warning" icon={icons.timer} />
+          </View>
+          <Stack gap="xxs">
+            <Text variant="headline" numberOfLines={2}>
+              {exercise}
+            </Text>
+            <Text variant="bodySecondary" tabular>
+              {card.sessionName}
+              {card.programName ? ` · ${card.programName}` : ""}
+            </Text>
+            <Text variant="caption" tabular>
+              Set {state.setIndex + 1} · exercise {state.exerciseIndex + 1} of{" "}
+              {state.exercises.length}
+            </Text>
+          </Stack>
+          <Stack gap="xxs">
+            <Button
+              size="lg"
+              label="Resume"
+              icon={icons.play}
+              onPress={() => router.push("/(app)/session")}
+            />
+            <Button
+              label="Delete session"
+              variant="tertiary"
+              size="sm"
+              onPress={() => confirmDeleteSession(state, onChanged)}
+            />
+          </Stack>
+        </Stack>
+      </Card>
+    );
+  }
+
+  const session = card.session;
+  const count = session.exercise_count ?? 0;
+  const eyebrow = card.kind === "scheduled" ? "Scheduled today" : "Next up";
+  const pill =
+    card.kind === "scheduled" ? (
+      <Pill label="Today" tone="accent" solid />
+    ) : (
+      <Pill label="Rotation" tone="neutral" />
+    );
+
+  return (
+    <Card tone="raised" style={styles.hero}>
+      <Stack gap="md">
+        <View style={styles.heroTop}>{pill}</View>
+        <Stack gap="xxs">
+          <Text variant="eyebrow">{eyebrow}</Text>
+          <Text variant="headline" numberOfLines={2}>
+            {session.name}
+          </Text>
+          <Text variant="bodySecondary" numberOfLines={1}>
+            {session.program_name}
+            {count > 0
+              ? ` · ${count} exercise${count === 1 ? "" : "s"}`
+              : ""}
+          </Text>
+        </Stack>
+        <Stack gap="md">
+          <Button
+            size="lg"
+            label="Start session"
+            icon={icons.play}
+            onPress={() => {
+              void openSession(session.id, session.program_id);
+            }}
+          />
+          <Button
+            label="Choose another session"
+            variant="tertiary"
+            size="sm"
+            onPress={() => router.push("/(app)/calendar")}
+          />
+        </Stack>
+      </Stack>
+    </Card>
+  );
+}
+
+function cardKey(card: HomeHeroCard) {
+  if (card.kind === "resume") return `resume:${card.state.workoutLogId}`;
+  return `${card.kind}:${card.session.id}`;
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: spacing.sm,
+  },
+  hero: {
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+  },
+  heroTop: {
+    flexDirection: "row",
+  },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.hairlineStrong,
+  },
+  dotOn: {
+    backgroundColor: colors.accent,
+    width: 16,
+  },
+});

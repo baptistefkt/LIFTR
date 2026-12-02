@@ -11,6 +11,7 @@ import { Pill } from "@/components/pill";
 import { FadeIn } from "@/components/fade-in";
 import { icons } from "@/components/icon";
 import { openSession } from "@/lib/open-session";
+import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
   getNextSession,
   listPrograms,
@@ -23,7 +24,7 @@ type SessionRow = {
   programId: string;
   title: string;
   exerciseCount: number;
-  scheduleDay?: number | null;
+  weekdaysLabel: string | null;
 };
 
 type ProgramGroup = {
@@ -57,7 +58,9 @@ export default function CalendarScreen() {
               programId: program.id,
               title: session.name,
               exerciseCount: session.exercise_count,
-              scheduleDay: session.schedule_day,
+              weekdaysLabel: formatWeekdaysShort(
+                parseWeekdays(session.schedule_weekdays),
+              ),
             })),
           });
         }
@@ -88,7 +91,8 @@ export default function CalendarScreen() {
         <FadeIn>
           <Stack style={{ gap: sectionGap }}>
             <Text variant="bodySecondary">
-              Start any session, not only the one that is next.
+              Start any session from an active program, not only the one that is
+              next.
             </Text>
             {groups.map((group) => (
               <Stack key={group.programId} gap="sm">
@@ -110,8 +114,8 @@ export default function CalendarScreen() {
                         right={
                           isNext ? (
                             <Pill label="Next up" tone="accent" />
-                          ) : row.scheduleDay != null ? (
-                            <Pill label={`Day ${row.scheduleDay}`} />
+                          ) : row.weekdaysLabel ? (
+                            <Pill label={row.weekdaysLabel} />
                           ) : undefined
                         }
                         showChevron={false}

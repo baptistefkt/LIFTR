@@ -1,0 +1,72 @@
+/** Monday-first weekday index: 0=Mon … 6=Sun. */
+
+export const WEEKDAY_LABELS_SHORT = [
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+  "Sun",
+] as const;
+
+export const WEEKDAY_LABELS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+/** Today's weekday in Monday-first indexing (local timezone). */
+export function todayWeekdayIndex(now = new Date()): WeekdayIndex {
+  // JS getDay: 0=Sun … 6=Sat → Mon=0 … Sun=6
+  return ((now.getDay() + 6) % 7) as WeekdayIndex;
+}
+
+export function startOfLocalDay(now = new Date()): number {
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+}
+
+export function endOfLocalDay(now = new Date()): number {
+  return startOfLocalDay(now) + 24 * 60 * 60 * 1000 - 1;
+}
+
+/** Parse stored JSON weekdays; invalid / empty → []. */
+export function parseWeekdays(raw: string | null | undefined): WeekdayIndex[] {
+  if (!raw) return [];
+  try {
+    const value = JSON.parse(raw) as unknown;
+    if (!Array.isArray(value)) return [];
+    const days = value
+      .filter((n): n is number => typeof n === "number" && n >= 0 && n <= 6)
+      .map((n) => n as WeekdayIndex);
+    return [...new Set(days)].sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+export function serializeWeekdays(days: number[]): string | null {
+  const normalized = [
+    ...new Set(
+      days.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6),
+    ),
+  ].sort((a, b) => a - b);
+  if (normalized.length === 0) return null;
+  return JSON.stringify(normalized);
+}
+
+export function formatWeekdaysShort(days: number[]): string | null {
+  const normalized = parseWeekdays(JSON.stringify(days));
+  if (normalized.length === 0) return null;
+  return normalized.map((d) => WEEKDAY_LABELS_SHORT[d]).join(", ");
+}

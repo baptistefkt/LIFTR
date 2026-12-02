@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
@@ -8,12 +8,16 @@ import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { Button } from "@/components/button";
+import { Stack } from "@/components/stack";
+import { SectionHeader } from "@/components/section-header";
+import { Pill } from "@/components/pill";
 import { icons } from "@/components/icon";
 import {
   createProgram,
   listProgramSummaries,
   type ProgramSummary,
 } from "@/db/repositories";
+import { sectionGap } from "@/theme";
 
 export default function ProgramsScreen() {
   const [programs, setPrograms] = useState<ProgramSummary[]>([]);
@@ -30,6 +34,16 @@ export default function ProgramsScreen() {
       void reload();
     }, [reload]),
   );
+
+  const { active, archived } = useMemo(() => {
+    const activeRows: ProgramSummary[] = [];
+    const archivedRows: ProgramSummary[] = [];
+    for (const program of programs) {
+      if (program.status === "archived") archivedRows.push(program);
+      else activeRows.push(program);
+    }
+    return { active: activeRows, archived: archivedRows };
+  }, [programs]);
 
   return (
     <>
@@ -55,18 +69,51 @@ export default function ProgramsScreen() {
           />
         ) : (
           <FadeIn>
-            <ListGroup>
-              {programs.map((program, index) => (
-                <ListRow
-                  key={program.id}
-                  title={program.name}
-                  subtitle={sessionCountLabel(program.session_count)}
-                  icon={icons.program}
-                  onPress={() => router.push(`/(app)/program/${program.id}`)}
-                  last={index === programs.length - 1}
-                />
-              ))}
-            </ListGroup>
+            <Stack style={{ gap: sectionGap }}>
+              {active.length > 0 ? (
+                <Stack gap="sm">
+                  {archived.length > 0 ? (
+                    <SectionHeader title="Active" />
+                  ) : null}
+                  <ListGroup>
+                    {active.map((program, index) => (
+                      <ListRow
+                        key={program.id}
+                        title={program.name}
+                        subtitle={sessionCountLabel(program.session_count)}
+                        icon={icons.program}
+                        onPress={() =>
+                          router.push(`/(app)/program/${program.id}`)
+                        }
+                        last={index === active.length - 1}
+                      />
+                    ))}
+                  </ListGroup>
+                </Stack>
+              ) : null}
+
+              {archived.length > 0 ? (
+                <Stack gap="sm">
+                  <SectionHeader title="Inactive" />
+                  <ListGroup>
+                    {archived.map((program, index) => (
+                      <ListRow
+                        key={program.id}
+                        title={program.name}
+                        subtitle={sessionCountLabel(program.session_count)}
+                        icon={icons.program}
+                        iconTone="neutral"
+                        right={<Pill label="Off" />}
+                        onPress={() =>
+                          router.push(`/(app)/program/${program.id}`)
+                        }
+                        last={index === archived.length - 1}
+                      />
+                    ))}
+                  </ListGroup>
+                </Stack>
+              ) : null}
+            </Stack>
           </FadeIn>
         )}
       </Screen>

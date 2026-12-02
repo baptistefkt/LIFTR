@@ -2,6 +2,14 @@ import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import { LIBRARY_EXERCISES } from "@/data/library";
 import { enqueueSync } from "@/domain/sync/queue";
+import {
+  endOfLocalDay,
+  parseWeekdays,
+  serializeWeekdays,
+  startOfLocalDay,
+  todayWeekdayIndex,
+} from "@/lib/weekdays";
+import type { ActiveSetState } from "@/domain/session/runtime";
 
 export type Program = {
   id: string;
@@ -16,7 +24,8 @@ export type SessionTemplate = {
   program_id: string;
   name: string;
   sort_order: number;
-  schedule_day?: number | null;
+  /** JSON array of Monday-first weekday indexes, or null. */
+  schedule_weekdays?: string | null;
 };
 
 export type Exercise = {
@@ -143,7 +152,7 @@ export async function createSession(programId: string, name: string) {
   const sortOrder = count?.c ?? 0;
   await db.runAsync(
     `INSERT INTO session_templates
-      (id, program_id, name, sort_order, schedule_day, updated_at, dirty)
+      (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
      VALUES (?, ?, ?, ?, NULL, ?, 1)`,
     id,
     programId,
@@ -159,10 +168,67 @@ export async function createSession(programId: string, name: string) {
       programLocalId: programId,
       name,
       sortOrder,
-      scheduleDay: null,
+      scheduleWeekdays: null,
     },
   });
   return id;
+}
+
+export async function setProgramStatus(
+  id: string,
+  status: "active" | "archived",
+) {
+  const db = await getDb();
+  const current = await getProgram(id);
+  if (!current) return;
+  const now = Date.now();
+  await db.runAsync(
+    `UPDATE programs SET status = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
+    status,
+    now,
+    id,
+  );
+  await enqueueSync({
+    entityType: "program",
+    entityLocalId: id,
+    operation: "upsert",
+    payload: {
+      name: current.name,
+      status,
+      description: current.description ?? null,
+      sortOrder: current.sort_order,
+    },
+  });
+}
+
+export async function updateSessionWeekdays(
+  sessionId: string,
+  weekdays: number[],
+) {
+  const db = await getDb();
+  const current = await getSession(sessionId);
+  if (!current) return;
+  const serialized = serializeWeekdays(weekdays);
+  const now = Date.now();
+  await db.runAsync(
+    `UPDATE session_templates
+     SET schedule_weekdays = ?, updated_at = ?, dirty = 1
+     WHERE id = ?`,
+    serialized,
+    now,
+    sessionId,
+  );
+  await enqueueSync({
+    entityType: "sessionTemplate",
+    entityLocalId: sessionId,
+    operation: "upsert",
+    payload: {
+      programLocalId: current.program_id,
+      name: current.name,
+      sortOrder: current.sort_order,
+      scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
+    },
+  });
 }
 
 export async function listExercises() {
@@ -379,12 +445,16 @@ export async function deleteProgram(id: string) {
   });
 }
 
-export async function getNextSession() {
+export type NextSession = SessionTemplate & {
+  program_name: string;
+  exercise_count?: number;
+};
+
+export async function getNextSession(): Promise<NextSession | null> {
   const db = await getDb();
-  const sessions = await db.getAllAsync<
-    SessionTemplate & { program_name: string }
-  >(
-    `SELECT s.*, p.name as program_name
+  const sessions = await db.getAllAsync<NextSession>(
+    `SELECT s.*, p.name as program_name,
+       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
      FROM session_templates s
      JOIN programs p ON p.id = s.program_id
      WHERE p.status = 'active'
@@ -402,7 +472,7 @@ export async function getNextSession() {
      ORDER BY completed_at DESC
      LIMIT 1`,
   );
-  if (!last?.session_template_id) return sessions[0];
+  if (!last?.session_template_id) return sessions[0] ?? null;
 
   const lastSession = sessions.find(
     (session) => session.id === last.session_template_id,
@@ -413,8 +483,93 @@ export async function getNextSession() {
   const index = pool.findIndex(
     (session) => session.id === last.session_template_id,
   );
-  if (index === -1) return pool[0] ?? sessions[0];
-  return pool[(index + 1) % pool.length] ?? sessions[0];
+  if (index === -1) return pool[0] ?? sessions[0] ?? null;
+  return pool[(index + 1) % pool.length] ?? sessions[0] ?? null;
+}
+
+export type HomeHeroCard =
+  | {
+      kind: "resume";
+      state: ActiveSetState;
+      sessionName: string;
+      programName?: string | null;
+    }
+  | {
+      kind: "scheduled";
+      session: NextSession;
+    }
+  | {
+      kind: "rotation";
+      session: NextSession;
+    };
+
+/** Home swipe stack: resume → remaining today → rotation next. */
+export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
+  const db = await getDb();
+  const cards: HomeHeroCard[] = [];
+  const seenSessionIds = new Set<string>();
+
+  const active = await loadActiveSession<ActiveSetState>();
+  if (active && active.phase !== "done") {
+    const session = await getSession(active.sessionId);
+    const program = active.programId
+      ? await getProgram(active.programId)
+      : session
+        ? await getProgram(session.program_id)
+        : null;
+    cards.push({
+      kind: "resume",
+      state: active,
+      sessionName: session?.name ?? "Session in progress",
+      programName: program?.name ?? null,
+    });
+    seenSessionIds.add(active.sessionId);
+  }
+
+  const today = todayWeekdayIndex();
+  const dayStart = startOfLocalDay();
+  const dayEnd = endOfLocalDay();
+  const candidates = await db.getAllAsync<NextSession>(
+    `SELECT s.*, p.name as program_name,
+       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+     FROM session_templates s
+     JOIN programs p ON p.id = s.program_id
+     WHERE p.status = 'active'
+       AND s.schedule_weekdays IS NOT NULL
+       AND EXISTS (
+         SELECT 1 FROM workout_exercises we WHERE we.session_id = s.id
+       )
+     ORDER BY p.sort_order ASC, s.sort_order ASC, s.name ASC`,
+  );
+
+  const completedToday = await db.getAllAsync<{ session_template_id: string }>(
+    `SELECT DISTINCT session_template_id
+     FROM workout_logs
+     WHERE status = 'completed'
+       AND session_template_id IS NOT NULL
+       AND completed_at >= ? AND completed_at <= ?`,
+    dayStart,
+    dayEnd,
+  );
+  const doneIds = new Set(
+    completedToday.map((row) => row.session_template_id),
+  );
+
+  for (const session of candidates) {
+    const days = parseWeekdays(session.schedule_weekdays);
+    if (!days.includes(today)) continue;
+    if (doneIds.has(session.id)) continue;
+    if (seenSessionIds.has(session.id)) continue;
+    cards.push({ kind: "scheduled", session });
+    seenSessionIds.add(session.id);
+  }
+
+  const rotation = await getNextSession();
+  if (rotation && !seenSessionIds.has(rotation.id)) {
+    cards.push({ kind: "rotation", session: rotation });
+  }
+
+  return cards;
 }
 
 export async function listPendingRecommendations() {
@@ -596,7 +751,7 @@ export {
 
 export type ProgramSummary = Program & { session_count: number };
 
-/** Read-only: active programs with their number of sessions (for list cards). */
+/** Read-only: all programs with session counts. Active first, then archived. */
 export async function listProgramSummaries() {
   const db = await getDb();
   return db.getAllAsync<ProgramSummary>(
@@ -604,8 +759,8 @@ export async function listProgramSummaries() {
        SELECT COUNT(*) FROM session_templates s WHERE s.program_id = p.id
      ) AS session_count
      FROM programs p
-     WHERE p.status = 'active'
-     ORDER BY p.sort_order ASC, p.name ASC`,
+     ORDER BY CASE p.status WHEN 'active' THEN 0 ELSE 1 END,
+       p.sort_order ASC, p.name ASC`,
   );
 }
 

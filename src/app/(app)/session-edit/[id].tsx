@@ -21,12 +21,16 @@ import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
 import { formatPrescription, formatRest } from "@/lib/format";
+import { parseWeekdays } from "@/lib/weekdays";
 import { MoreMenu } from "@/components/more-menu";
+import { WeekdayPicker } from "@/components/weekday-picker";
+import { SectionHeader } from "@/components/section-header";
 import {
   deleteSessionTemplate,
   deleteWorkoutExercise,
   getSession,
   listWorkoutExercises,
+  updateSessionWeekdays,
   updateWorkoutExercise,
   type WorkoutExercise,
 } from "@/db/repositories";
@@ -35,6 +39,7 @@ import { spacing } from "@/theme";
 export default function SessionEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [sessionName, setSessionName] = useState("");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
   const [items, setItems] = useState<WorkoutExercise[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -45,7 +50,10 @@ export default function SessionEditScreen() {
       getSession(id),
       listWorkoutExercises(id),
     ]);
-    if (session) setSessionName(session.name);
+    if (session) {
+      setSessionName(session.name);
+      setWeekdays(parseWeekdays(session.schedule_weekdays));
+    }
     setItems(workoutExercises);
     setReady(true);
   }, [id]);
@@ -147,39 +155,56 @@ export default function SessionEditScreen() {
         />
         {!ready ? (
           <SkeletonRows count={3} />
-        ) : items.length === 0 ? (
-          <EmptyState
-            icon={icons.dumbbell}
-            title="No exercises yet"
-            body="Pick exercises from the library, then set the load, reps and rest."
-          />
         ) : (
           <FadeIn>
-            <Stack gap="sm">
-              {items.map((item, index) => (
-                <Card
-                  key={item.id}
-                  onPress={() => setEditingId(item.id)}
-                  accessibilityLabel={`Edit ${item.exercise_name ?? "exercise"}`}
-                >
-                  <View style={styles.cardRow}>
-                    <IconWell
-                      icon={icons.dumbbell}
-                      size={40}
-                    />
-                    <View style={styles.flex}>
-                      <Text variant="caption">Exercise {index + 1}</Text>
-                      <Text style={styles.name} numberOfLines={1}>
-                        {item.exercise_name ?? "Exercise"}
-                      </Text>
-                      <Text variant="bodySecondary" numberOfLines={1}>
-                        {formatPrescription(item)} · {formatRest(item.rest_sec)}
-                      </Text>
-                    </View>
-                    <Icon name={icons.chevronRight} size={14} tone="muted" />
-                  </View>
-                </Card>
-              ))}
+            <Stack gap="md">
+              <Stack gap="sm">
+                <SectionHeader title="Schedule" />
+                <Text variant="bodySecondary">
+                  Pick weekdays for Home “today”. Leave empty to use rotation
+                  order only.
+                </Text>
+                <WeekdayPicker
+                  value={weekdays}
+                  onChange={(next) => {
+                    setWeekdays(next);
+                    if (id) void updateSessionWeekdays(id, next);
+                  }}
+                />
+              </Stack>
+
+              {items.length === 0 ? (
+                <EmptyState
+                  icon={icons.dumbbell}
+                  title="No exercises yet"
+                  body="Pick exercises from the library, then set the load, reps and rest."
+                />
+              ) : (
+                <Stack gap="sm">
+                  {items.map((item, index) => (
+                    <Card
+                      key={item.id}
+                      onPress={() => setEditingId(item.id)}
+                      accessibilityLabel={`Edit ${item.exercise_name ?? "exercise"}`}
+                    >
+                      <View style={styles.cardRow}>
+                        <IconWell icon={icons.dumbbell} size={40} />
+                        <View style={styles.flex}>
+                          <Text variant="caption">Exercise {index + 1}</Text>
+                          <Text style={styles.name} numberOfLines={1}>
+                            {item.exercise_name ?? "Exercise"}
+                          </Text>
+                          <Text variant="bodySecondary" numberOfLines={1}>
+                            {formatPrescription(item)} ·{" "}
+                            {formatRest(item.rest_sec)}
+                          </Text>
+                        </View>
+                        <Icon name={icons.chevronRight} size={14} tone="muted" />
+                      </View>
+                    </Card>
+                  ))}
+                </Stack>
+              )}
             </Stack>
           </FadeIn>
         )}

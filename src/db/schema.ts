@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 1;
+export const SQLITE_SCHEMA_VERSION = 2;
 
 export type SqliteMigration = {
   version: number;
@@ -140,6 +140,12 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
     payload TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   );
+  `,
+  },
+  {
+    version: 2,
+    sql: `
+  ALTER TABLE session_templates ADD COLUMN schedule_weekdays TEXT;
   `,
   },
 ];
