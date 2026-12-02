@@ -55,6 +55,12 @@
         "projectId": "44789f11-efc8-4acd-be26-d7c54825232f"
       }
     },
-    "owner": "baptistefkt"
+    "owner": "baptistefkt",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/44789f11-efc8-4acd-be26-d7c54825232f"
+    }
   }
 }
