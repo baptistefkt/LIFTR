@@ -253,7 +253,7 @@ export async function resumeSession(state: ActiveSetState) {
   return next;
 }
 
-export async function extendRest(state: ActiveSetState, extraSec = 30) {
+export async function extendRest(state: ActiveSetState, extraSec = 15) {
   if (state.phase !== "rest") return state;
   const next: ActiveSetState = {
     ...state,

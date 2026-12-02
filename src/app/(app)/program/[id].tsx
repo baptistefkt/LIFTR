@@ -6,7 +6,6 @@ import {
   useLocalSearchParams,
 } from "expo-router";
 import { Screen } from "@/components/screen";
-import { NameSheet } from "@/components/name-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
@@ -14,6 +13,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Button } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
 import { SessionCard } from "@/components/session-card";
+import { SessionSheet } from "@/components/session-sheet";
 import { Stack } from "@/components/stack";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
@@ -153,16 +153,14 @@ export default function ProgramDetailScreen() {
         )}
       </Screen>
 
-      <NameSheet
+      <SessionSheet
         visible={creating}
         title="New session"
-        label="Session name"
-        placeholder="Push"
         submitLabel="Add session"
         onCancel={() => setCreating(false)}
-        onSubmit={async (sessionName) => {
+        onSubmit={async ({ name: sessionName, weekdays }) => {
           if (!id) return;
-          const sessionId = await createSession(id, sessionName);
+          const sessionId = await createSession(id, sessionName, weekdays);
           setCreating(false);
           await reload();
           router.push(`/(app)/session-edit/${sessionId}`);

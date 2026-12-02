@@ -141,7 +141,11 @@ export async function getSession(id: string) {
   );
 }
 
-export async function createSession(programId: string, name: string) {
+export async function createSession(
+  programId: string,
+  name: string,
+  weekdays: number[] = [],
+) {
   const db = await getDb();
   const id = createId("sess");
   const now = Date.now();
@@ -150,14 +154,16 @@ export async function createSession(programId: string, name: string) {
     programId,
   );
   const sortOrder = count?.c ?? 0;
+  const serialized = serializeWeekdays(weekdays);
   await db.runAsync(
     `INSERT INTO session_templates
       (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
-     VALUES (?, ?, ?, ?, NULL, ?, 1)`,
+     VALUES (?, ?, ?, ?, ?, ?, 1)`,
     id,
     programId,
     name,
     sortOrder,
+    serialized,
     now,
   );
   await enqueueSync({
@@ -168,7 +174,7 @@ export async function createSession(programId: string, name: string) {
       programLocalId: programId,
       name,
       sortOrder,
-      scheduleWeekdays: null,
+      scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
     },
   });
   return id;
@@ -201,19 +207,22 @@ export async function setProgramStatus(
   });
 }
 
-export async function updateSessionWeekdays(
+export async function updateSession(
   sessionId: string,
-  weekdays: number[],
+  input: { name: string; weekdays: number[] },
 ) {
   const db = await getDb();
   const current = await getSession(sessionId);
   if (!current) return;
-  const serialized = serializeWeekdays(weekdays);
+  const name = input.name.trim();
+  if (!name) return;
+  const serialized = serializeWeekdays(input.weekdays);
   const now = Date.now();
   await db.runAsync(
     `UPDATE session_templates
-     SET schedule_weekdays = ?, updated_at = ?, dirty = 1
+     SET name = ?, schedule_weekdays = ?, updated_at = ?, dirty = 1
      WHERE id = ?`,
+    name,
     serialized,
     now,
     sessionId,
@@ -224,7 +233,7 @@ export async function updateSessionWeekdays(
     operation: "upsert",
     payload: {
       programLocalId: current.program_id,
-      name: current.name,
+      name,
       sortOrder: current.sort_order,
       scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
     },
@@ -503,14 +512,25 @@ export type HomeHeroCard =
       session: NextSession;
     };
 
-/** Home swipe stack: resume → remaining today → rotation next. */
+/**
+ * Home swipe stack: same-day resume → remaining today → rotation next.
+ * Interrupted sessions from a previous day stay in Recent only.
+ */
 export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
   const db = await getDb();
   const cards: HomeHeroCard[] = [];
   const seenSessionIds = new Set<string>();
 
+  const dayStart = startOfLocalDay();
+  const dayEnd = endOfLocalDay();
+
   const active = await loadActiveSession<ActiveSetState>();
-  if (active && active.phase !== "done") {
+  if (
+    active &&
+    active.phase !== "done" &&
+    typeof active.startedAt === "number" &&
+    active.startedAt >= dayStart
+  ) {
     const session = await getSession(active.sessionId);
     const program = active.programId
       ? await getProgram(active.programId)
@@ -527,8 +547,6 @@ export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
   }
 
   const today = todayWeekdayIndex();
-  const dayStart = startOfLocalDay();
-  const dayEnd = endOfLocalDay();
   const candidates = await db.getAllAsync<NextSession>(
     `SELECT s.*, p.name as program_name,
        (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count

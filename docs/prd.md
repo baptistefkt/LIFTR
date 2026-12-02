@@ -28,7 +28,7 @@
 | Program | Named training plan owned by a user (e.g. “PPL 6-week”). Multiple programs may be **active** at once; inactive (archived) programs do not feed Home/Calendar. |
 | Session / workout template | Ordered workout inside a program (e.g. Push). Optional **weekdays** (Mon–Sun) schedule it for Home “today”; without weekdays it participates in **rotation** only. |
 | Rotation | Next session by `sort_order` within the last active program the user trained. Fallback when nothing is scheduled today. |
-| Home hero stack | Swipeable cards: (1) resume interrupted, (2) remaining sessions scheduled for today across active programs, (3) rotation next. |
+| Home hero stack | Swipeable cards: (1) resume only if interrupted **today**, (2) remaining sessions scheduled for today across active programs, (3) rotation next. Older unfinished sessions appear in Recent only. |
 | Exercise | Library or custom movement definition |
 | Workout exercise | Exercise instance inside a session, with targets |
 | Set | One prescribed work bout (reps or duration) |
@@ -180,7 +180,7 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 ### FR-12 — Dashboard
 
-- Primary home element is a swipe stack: resume → remaining today → rotation next.
+- Primary home element is a swipe stack: same-day resume → remaining today → rotation next (stale unfinished sessions live in Recent).
 - Direct start / resume actions on each card.
 - Snapshot of progression and recent activity.
 - May surface a ready recommendation without becoming a chat screen.

@@ -7,7 +7,8 @@ type Props = {
   title: string;
   /** Small line above the title (e.g. the date). */
   eyebrow?: string;
-  subtitle?: string;
+  /** String body line, or custom meta (e.g. pills matching session cards). */
+  subtitle?: ReactNode;
   right?: ReactNode;
 };
 
@@ -20,7 +21,11 @@ export function ScreenHeader({ title, eyebrow, subtitle, right }: Props) {
         <Text variant="largeTitle" numberOfLines={1} accessibilityRole="header">
           {title}
         </Text>
-        {subtitle ? <Text variant="bodySecondary">{subtitle}</Text> : null}
+        {typeof subtitle === "string" ? (
+          <Text variant="bodySecondary">{subtitle}</Text>
+        ) : (
+          subtitle
+        )}
       </View>
       {right ? <View style={styles.right}>{right}</View> : null}
     </View>

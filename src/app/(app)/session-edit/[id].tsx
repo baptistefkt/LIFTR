@@ -11,6 +11,7 @@ import { ScreenHeader } from "@/components/screen-header";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
+import { Pill } from "@/components/pill";
 import { icons } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
@@ -18,17 +19,17 @@ import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
-import { parseWeekdays } from "@/lib/weekdays";
+import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import { MoreMenu } from "@/components/more-menu";
-import { WeekdayPicker } from "@/components/weekday-picker";
 import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
+import { SessionSheet } from "@/components/session-sheet";
 import {
   deleteSessionTemplate,
   deleteWorkoutExercise,
   getSession,
   listWorkoutExercises,
-  updateSessionWeekdays,
+  updateSession,
   updateWorkoutExercise,
   type WorkoutExercise,
 } from "@/db/repositories";
@@ -40,6 +41,7 @@ export default function SessionEditScreen() {
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [items, setItems] = useState<WorkoutExercise[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingSession, setEditingSession] = useState(false);
   const [ready, setReady] = useState(false);
 
   const reload = useCallback(async () => {
@@ -93,6 +95,7 @@ export default function SessionEditScreen() {
     });
 
   const editing = items.find((item) => item.id === editingId) ?? null;
+  const weekdaysLabel = formatWeekdaysShort(weekdays);
 
   const confirmDeleteSession = () => {
     showDialog({
@@ -133,14 +136,32 @@ export default function SessionEditScreen() {
         <ScreenHeader
           title={sessionName || "Session"}
           subtitle={
-            ready
-              ? `${items.length} exercise${items.length === 1 ? "" : "s"}`
-              : undefined
+            ready ? (
+              <View style={styles.meta}>
+                <Pill
+                  label={
+                    items.length === 0
+                      ? "No exercises"
+                      : `${items.length} exercise${items.length === 1 ? "" : "s"}`
+                  }
+                />
+                {weekdaysLabel ? (
+                  <Pill label={weekdaysLabel} tone="accent" />
+                ) : (
+                  <Pill label="Rotation only" />
+                )}
+              </View>
+            ) : undefined
           }
           right={
             <MoreMenu
               label="Session options"
               actions={[
+                {
+                  id: "edit",
+                  title: "Edit session",
+                  onPress: () => setEditingSession(true),
+                },
                 {
                   id: "delete",
                   title: "Delete session",
@@ -153,47 +174,43 @@ export default function SessionEditScreen() {
         />
         {!ready ? (
           <SkeletonRows count={3} />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={icons.dumbbell}
+            title="No exercises yet"
+            body="Pick exercises from the library, then set the load, reps and rest."
+          />
         ) : (
           <FadeIn>
-            <Stack gap="md">
-              <Stack gap="sm">
-                <SectionHeader title="Schedule" />
-                <Text variant="bodySecondary">
-                  Pick weekdays for Home “today”. Leave empty to use rotation
-                  order only.
-                </Text>
-                <WeekdayPicker
-                  value={weekdays}
-                  onChange={(next) => {
-                    setWeekdays(next);
-                    if (id) void updateSessionWeekdays(id, next);
-                  }}
+            <Stack gap="sm">
+              <SectionHeader title="Exercises" />
+              {items.map((item, index) => (
+                <ExerciseCard
+                  key={item.id}
+                  index={index}
+                  item={item}
+                  onPress={() => setEditingId(item.id)}
                 />
-              </Stack>
-
-              {items.length === 0 ? (
-                <EmptyState
-                  icon={icons.dumbbell}
-                  title="No exercises yet"
-                  body="Pick exercises from the library, then set the load, reps and rest."
-                />
-              ) : (
-                <Stack gap="sm">
-                  <SectionHeader title="Exercises" />
-                  {items.map((item, index) => (
-                    <ExerciseCard
-                      key={item.id}
-                      index={index}
-                      item={item}
-                      onPress={() => setEditingId(item.id)}
-                    />
-                  ))}
-                </Stack>
-              )}
+              ))}
             </Stack>
           </FadeIn>
         )}
       </Screen>
+
+      <SessionSheet
+        visible={editingSession}
+        title="Edit session"
+        submitLabel="Save"
+        initialName={sessionName}
+        initialWeekdays={weekdays}
+        onCancel={() => setEditingSession(false)}
+        onSubmit={async ({ name, weekdays: nextWeekdays }) => {
+          if (!id) return;
+          await updateSession(id, { name, weekdays: nextWeekdays });
+          setEditingSession(false);
+          await reload();
+        }}
+      />
 
       <Sheet
         visible={editing != null}
@@ -289,6 +306,12 @@ export default function SessionEditScreen() {
 }
 
 const styles = StyleSheet.create({
+  meta: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    marginTop: spacing.xxs,
+  },
   grid: {
     flexDirection: "row",
     gap: spacing.sm,

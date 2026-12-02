@@ -141,7 +141,7 @@ export default function SessionScreen() {
     void endRest(state).then(setState);
   }, [now, state]);
 
-  // Track the full rest length (including +30s extensions) for the ring.
+  // Track the full rest length (including +15s extensions) for the ring.
   const phase = state?.phase;
   const restEndsAt = state?.restEndsAt;
   useEffect(() => {
@@ -517,10 +517,10 @@ export default function SessionScreen() {
                     }}
                   />
                   <Button
-                    label="Add 30 seconds"
+                    label="Add 15 seconds"
                     variant="secondary"
                     onPress={() => {
-                      void run(() => extendRest(state, 30));
+                      void run(() => extendRest(state, 15));
                     }}
                   />
                 </>
