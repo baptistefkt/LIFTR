@@ -3,6 +3,7 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { spacing } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   value: string;
@@ -10,20 +11,18 @@ type Props = {
 };
 
 export function LimitationsStep({ value, onChange }: Props) {
+  const t = useT();
   return (
     <Stack gap="md">
       <Stack gap="xxs">
-        <Text variant="title">Injuries & limitations</Text>
-        <Text variant="bodySecondary">
-          Optional notes help LIFTR stay cautious with progression. This is not
-          medical advice — skip if you prefer.
-        </Text>
+        <Text variant="title">{t("onboarding.limitationsTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.limitationsBody")}</Text>
       </Stack>
       <TextField
-        label="Notes (optional)"
+        label={t("onboarding.notes")}
         value={value}
         onChangeText={onChange}
-        placeholder="e.g. Sensitive right shoulder on overhead work"
+        placeholder={t("onboarding.notesPlaceholder")}
         multiline
         numberOfLines={4}
         textAlignVertical="top"

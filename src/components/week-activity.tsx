@@ -3,6 +3,7 @@ import { Text } from "@/components/text";
 import { Icon, icons } from "@/components/icon";
 import type { WeekDayActivity } from "@/db/repositories";
 import { colors, radius, spacing, typography } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   days: WeekDayActivity[];
@@ -11,6 +12,8 @@ type Props = {
 const DOT = 32;
 
 export function WeekActivity({ days }: Props) {
+  const t = useT();
+
   return (
     <View style={styles.row} accessibilityRole="summary">
       {days.map((day) => (
@@ -21,7 +24,7 @@ export function WeekActivity({ days }: Props) {
             {day.label.slice(0, 1)}
           </Text>
           <View
-            accessibilityLabel={`${day.label}${day.trained ? ", trained" : ""}${day.isToday ? ", today" : ""}`}
+            accessibilityLabel={`${day.label}${day.trained ? t("home.weekActivity.trainedSuffix") : ""}${day.isToday ? t("home.weekActivity.todaySuffix") : ""}`}
             style={[
               styles.dot,
               day.trained && styles.dotTrained,

@@ -2,6 +2,7 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { WeekdayPicker } from "@/components/weekday-picker";
 import { Stepper } from "@/components/stepper";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   weekdays: number[];
@@ -16,23 +17,21 @@ export function AvailabilityStep({
   onWeekdaysChange,
   onSessionsChange,
 }: Props) {
+  const t = useT();
   return (
     <Stack gap="md">
       <Stack gap="xxs">
-        <Text variant="title">When can you train?</Text>
-        <Text variant="bodySecondary">
-          Mark the days you usually have available. You can still start any
-          session off-plan later.
-        </Text>
+        <Text variant="title">{t("onboarding.availabilityTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.availabilityBody")}</Text>
       </Stack>
 
       <Stack gap="xs">
-        <Text variant="eyebrow">Available days</Text>
+        <Text variant="eyebrow">{t("onboarding.availableDays")}</Text>
         <WeekdayPicker value={weekdays} onChange={onWeekdaysChange} />
       </Stack>
 
       <Stepper
-        label="Sessions per week"
+        label={t("onboarding.sessionsPerWeek")}
         value={sessionsPerWeek}
         onChange={onSessionsChange}
         min={1}

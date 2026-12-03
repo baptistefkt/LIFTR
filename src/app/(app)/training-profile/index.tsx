@@ -13,8 +13,10 @@ import {
 } from "@/domain/athlete-profile";
 import { ONBOARDING_HREF } from "@/lib/onboarding-gate";
 import { formatWeekdaysShort } from "@/lib/weekdays";
+import { useT } from "@/providers/i18n-provider";
 
 export default function TrainingProfileIndexScreen() {
+  const t = useT();
   const profile = useQuery(api.athleteProfiles.mine);
   const user = useQuery(api.users.currentUser);
 
@@ -33,8 +35,8 @@ export default function TrainingProfileIndexScreen() {
       <Screen>
         <ListGroup>
           <ListRow
-            title="Set up training profile"
-            subtitle="Optional guided setup — skip any step"
+            title={t("trainingProfile.setup")}
+            subtitle={t("trainingProfile.setupSubtitle")}
             icon={icons.person}
             onPress={() => router.push(ONBOARDING_HREF)}
             last
@@ -53,16 +55,22 @@ export default function TrainingProfileIndexScreen() {
     : profile.customGoal
       ? profile.customGoal
       : null;
-  const availabilitySummary = availabilityLabel
-    ? profile.sessionsPerWeek
-      ? `${availabilityLabel} · ${profile.sessionsPerWeek}/week`
-      : availabilityLabel
-    : profile.sessionsPerWeek
-      ? `${profile.sessionsPerWeek} sessions/week`
+  const sessionsLabel =
+    profile.sessionsPerWeek != null
+      ? t("trainingProfile.sessionsPerWeek", {
+          count: profile.sessionsPerWeek,
+        })
       : null;
+  const availabilitySummary = availabilityLabel
+    ? sessionsLabel
+      ? `${availabilityLabel} · ${sessionsLabel}`
+      : availabilityLabel
+    : sessionsLabel;
   const measurementsSummary = (() => {
     const parts: string[] = [];
-    if (profile.birthYear != null) parts.push(`Born ${profile.birthYear}`);
+    if (profile.birthYear != null) {
+      parts.push(t("trainingProfile.born", { year: profile.birthYear }));
+    }
     if (profile.weightKg != null) {
       parts.push(
         user?.units === "imperial"
@@ -88,34 +96,34 @@ export default function TrainingProfileIndexScreen() {
     <Screen>
       <ListGroup>
         <ListRow
-          title="Experience"
+          title={t("trainingProfile.experience")}
           right={profile.level ? levelLabel(profile.level) : "—"}
           icon={icons.dumbbell}
           onPress={() => openSection("experience")}
         />
         <ListRow
-          title="Goals"
+          title={t("trainingProfile.goals")}
           subtitle={goalSummary ?? undefined}
           right={goalSummary ? undefined : "—"}
           icon={icons.flame}
           onPress={() => openSection("goals")}
         />
         <ListRow
-          title="Availability"
+          title={t("trainingProfile.availability")}
           subtitle={availabilitySummary ?? undefined}
           right={availabilitySummary ? undefined : "—"}
           icon={icons.calendar}
           onPress={() => openSection("availability")}
         />
         <ListRow
-          title="Limitations"
+          title={t("trainingProfile.limitations")}
           subtitle={profile.limitations ?? undefined}
           right={profile.limitations ? undefined : "—"}
           icon={icons.warning}
           onPress={() => openSection("limitations")}
         />
         <ListRow
-          title="Measurements"
+          title={t("trainingProfile.measurements")}
           subtitle={measurementsSummary ?? undefined}
           right={measurementsSummary ? undefined : "—"}
           icon={icons.scale}

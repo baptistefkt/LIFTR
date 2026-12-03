@@ -22,6 +22,8 @@ import {
 } from "@/domain/athlete-profile";
 import { HOME_HREF } from "@/lib/onboarding-gate";
 import { colors, spacing, typography } from "@/theme";
+import { t } from "@/i18n";
+import { useT } from "@/providers/i18n-provider";
 
 const DEFAULT_SESSIONS = 3;
 
@@ -61,6 +63,7 @@ function OnboardingWizard({
   initial: ProfileSnapshot;
   units: "metric" | "imperial";
 }) {
+  const translate = useT();
   const saveStep = useMutation(api.athleteProfiles.saveStep);
   const skipOnboarding = useMutation(api.athleteProfiles.skipOnboarding);
   const completeOnboarding = useMutation(api.athleteProfiles.completeOnboarding);
@@ -137,7 +140,7 @@ function OnboardingWizard({
         return;
       case "goals":
         if (!primaryGoal) {
-          setPrimaryError("Pick a primary goal to continue, or skip this step.");
+          setPrimaryError(t("onboarding.primaryRequired"));
           throw new Error("PRIMARY_GOAL_REQUIRED");
         }
         setPrimaryError(null);
@@ -212,7 +215,11 @@ function OnboardingWizard({
           <Button
             size="lg"
             label={
-              isLast ? "Finish" : step === "welcome" ? "Get started" : "Continue"
+              isLast
+                ? translate("onboarding.finish")
+                : step === "welcome"
+                  ? translate("onboarding.getStarted")
+                  : translate("onboarding.continue")
             }
             loading={busy}
             onPress={() => {
@@ -221,7 +228,11 @@ function OnboardingWizard({
           />
           {step !== "welcome" ? (
             <Button
-              label={isLast ? "Skip and finish" : "Skip"}
+              label={
+                isLast
+                  ? translate("onboarding.skipAndFinish")
+                  : translate("onboarding.skip")
+              }
               variant="tertiary"
               disabled={busy}
               onPress={onSkipStep}
@@ -236,7 +247,7 @@ function OnboardingWizard({
               style={styles.skipForNow}
             >
               <Text variant="bodySecondary" style={styles.skipForNowLabel}>
-                Skip for now
+                {translate("onboarding.skipForNow")}
               </Text>
             </Pressable>
           ) : null}
@@ -247,7 +258,10 @@ function OnboardingWizard({
         <View style={styles.progressWrap}>
           <SegmentedProgress segments={progress} />
           <Text variant="caption" style={styles.stepLabel}>
-            Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
+            {translate("onboarding.stepOf", {
+              current: stepIndex + 1,
+              total: ONBOARDING_STEPS.length,
+            })}
           </Text>
         </View>
 

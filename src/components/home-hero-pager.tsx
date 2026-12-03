@@ -19,6 +19,8 @@ import { openSession } from "@/lib/open-session";
 import { confirmDiscardSession } from "@/lib/confirm-discard";
 import type { HomeHeroCard } from "@/db/repositories";
 import { colors, radius, spacing } from "@/theme";
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   cards: HomeHeroCard[];
@@ -28,6 +30,7 @@ type Props = {
 const PAGE_GAP = spacing.sm;
 
 export function HomeHeroPager({ cards, onChanged }: Props) {
+  const t = useT();
   const [rawPage, setPage] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
   // Cards can disappear (finish/discard) while the pager is on the last one.
@@ -38,9 +41,9 @@ export function HomeHeroPager({ cards, onChanged }: Props) {
       <Card>
         <EmptyState
           icon={icons.program}
-          title="Build your first program"
-          body="Add an active program with at least one exercise and it will show up here."
-          actionLabel="Create a program"
+          title={t("home.hero.emptyTitle")}
+          body={t("home.hero.emptyBody")}
+          actionLabel={t("home.hero.createProgram")}
           onAction={() => router.push("/(app)/(tabs)/programs")}
         />
       </Card>
@@ -103,16 +106,23 @@ function HeroCard({
   card: HomeHeroCard;
   onChanged: () => void;
 }) {
+  const t = useT();
+
   if (card.kind === "resume") {
     const { state } = card;
-    const exercise =
-      state.exercises[state.exerciseIndex]?.exercise_name ??
-      "Pick up where you left off";
+    const rawName = state.exercises[state.exerciseIndex]?.exercise_name;
+    const exercise = rawName
+      ? exerciseDisplayName(rawName)
+      : t("home.hero.pickUp");
     return (
       <Card tone="raised" style={styles.hero}>
         <Stack gap="md">
           <View style={styles.heroTop}>
-            <Pill label="In progress" tone="warning" icon={icons.timer} />
+            <Pill
+              label={t("home.hero.inProgress")}
+              tone="warning"
+              icon={icons.timer}
+            />
           </View>
           <Stack gap="xxs">
             <Text variant="headline" numberOfLines={2}>
@@ -123,19 +133,22 @@ function HeroCard({
               {card.programName ? ` · ${card.programName}` : ""}
             </Text>
             <Text variant="caption" tabular>
-              Set {state.setIndex + 1} · exercise {state.exerciseIndex + 1} of{" "}
-              {state.exercises.length}
+              {t("home.hero.setProgress", {
+                set: state.setIndex + 1,
+                exercise: state.exerciseIndex + 1,
+                total: state.exercises.length,
+              })}
             </Text>
           </Stack>
           <Stack gap="md">
             <Button
               size="lg"
-              label="Resume"
+              label={t("common.resume")}
               icon={icons.play}
               onPress={() => router.push("/(app)/session")}
             />
             <Button
-              label="Discard session"
+              label={t("home.hero.discard")}
               variant="tertiary"
               size="sm"
               onPress={() => confirmDiscardSession(state, onChanged)}
@@ -150,9 +163,9 @@ function HeroCard({
   const count = session.exercise_count ?? 0;
   const pill =
     card.kind === "scheduled" ? (
-      <Pill label="Scheduled today" tone="accent" solid />
+      <Pill label={t("home.hero.scheduledToday")} tone="accent" solid />
     ) : (
-      <Pill label="Up next" tone="neutral" />
+      <Pill label={t("home.hero.upNext")} tone="neutral" />
     );
 
   return (
@@ -166,21 +179,21 @@ function HeroCard({
           <Text variant="bodySecondary" numberOfLines={1}>
             {session.program_name}
             {count > 0
-              ? ` · ${count} exercise${count === 1 ? "" : "s"}`
+              ? ` · ${t("home.hero.exerciseCount", { count })}`
               : ""}
           </Text>
         </Stack>
         <Stack gap="md">
           <Button
             size="lg"
-            label="Start session"
+            label={t("home.hero.startSession")}
             icon={icons.play}
             onPress={() => {
               void openSession(session.id, session.program_id);
             }}
           />
           <Button
-            label="Choose another session"
+            label={t("home.hero.chooseAnother")}
             variant="tertiary"
             size="sm"
             onPress={() => router.push("/(app)/calendar")}

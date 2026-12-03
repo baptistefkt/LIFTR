@@ -4,6 +4,7 @@ import { IconButton } from "@/components/icon-button";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { Icon, icons } from "@/components/icon";
+import { useT } from "@/providers/i18n-provider";
 import { colors, spacing } from "@/theme";
 
 export type MoreMenuAction = {
@@ -22,14 +23,16 @@ type Props = {
  * Header overflow menu (⋯). Uses the app Sheet so it works in Expo Go —
  * native `@expo/ui` menus need a custom/dev client.
  */
-export function MoreMenu({ actions, label = "More" }: Props) {
+export function MoreMenu({ actions, label }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
+  const resolvedLabel = label ?? t("common.more");
 
   return (
     <>
       <IconButton
         icon={icons.more}
-        label={label}
+        label={resolvedLabel}
         variant="filled"
         onPress={() => setOpen(true)}
       />

@@ -1,4 +1,5 @@
 import { getDb } from "@/db/client";
+import { getLocale } from "@/i18n";
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -127,7 +128,7 @@ export async function listWeeklyVolume(
     buckets.set(week, (buckets.get(week) ?? 0) + volume);
   }
 
-  const formatter = new Intl.DateTimeFormat(undefined, {
+  const formatter = new Intl.DateTimeFormat(getLocale(), {
     month: "short",
     day: "numeric",
   });
@@ -182,7 +183,7 @@ export async function listExerciseLoadTrend(
     limit,
   );
 
-  const formatter = new Intl.DateTimeFormat(undefined, {
+  const formatter = new Intl.DateTimeFormat(getLocale(), {
     month: "short",
     day: "numeric",
   });
@@ -247,7 +248,9 @@ export async function listWeekActivity(): Promise<WeekDayActivity[]> {
     rangeStart,
   );
   const trained = new Set(rows.map((row) => startOfLocalDay(row.started_at)));
-  const formatter = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+  const formatter = new Intl.DateTimeFormat(getLocale(), {
+    weekday: "narrow",
+  });
 
   return Array.from({ length: 7 }, (_, index) => {
     const dayStart = rangeStart + index * DAY_MS;

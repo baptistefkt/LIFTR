@@ -12,8 +12,10 @@ import {
   updateRecommendationStatus,
   type Recommendation,
 } from "@/db/repositories";
+import { useT } from "@/providers/i18n-provider";
 
 export default function PreStartScreen() {
+  const t = useT();
   const { sessionId, programId } = useLocalSearchParams<{
     sessionId: string;
     programId?: string;
@@ -58,7 +60,7 @@ export default function PreStartScreen() {
           <>
             <Button
               size="lg"
-              label="Accept all and start"
+              label={t("preStart.acceptAll")}
               loading={accepting}
               onPress={async () => {
                 setAccepting(true);
@@ -73,7 +75,7 @@ export default function PreStartScreen() {
               }}
             />
             <Button
-              label="Start without changes"
+              label={t("preStart.startWithout")}
               variant="tertiary"
               onPress={start}
             />
@@ -86,11 +88,8 @@ export default function PreStartScreen() {
       ) : (
         <Stack gap="md">
           <Stack gap="xxs">
-            <Text variant="title">Before you start</Text>
-            <Text variant="bodySecondary">
-              Suggested changes for this session. Starting without them keeps
-              your current targets.
-            </Text>
+            <Text variant="title">{t("preStart.title")}</Text>
+            <Text variant="bodySecondary">{t("preStart.body")}</Text>
           </Stack>
           <RecommendationList items={recs} onChanged={load} />
         </Stack>

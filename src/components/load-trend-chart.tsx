@@ -6,6 +6,8 @@ import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import type { LoadTrendPoint } from "@/db/repositories";
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 import { colors, spacing, typography } from "@/theme";
 
 type ExerciseOption = {
@@ -26,6 +28,7 @@ export function LoadTrendChart({
   onSelect,
   points,
 }: Props) {
+  const t = useT();
   const { width } = useWindowDimensions();
 
   if (exercises.length === 0) {
@@ -33,8 +36,8 @@ export function LoadTrendChart({
       <Card>
         <EmptyState
           icon={icons.dumbbell}
-          title="No load trends yet"
-          body="Log weighted sets and trends will show up here."
+          title={t("progress.loadEmptyTitle")}
+          body={t("progress.loadEmptyBody")}
         />
       </Card>
     );
@@ -49,7 +52,7 @@ export function LoadTrendChart({
   return (
     <Card>
       <View style={styles.wrap}>
-        <Text variant="caption">Heaviest set per session · kg</Text>
+        <Text variant="caption">{t("progress.loadCaption")}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -58,7 +61,7 @@ export function LoadTrendChart({
           {exercises.map((exercise) => (
             <Chip
               key={exercise.exercise_id}
-              label={exercise.exercise_name}
+              label={exerciseDisplayName(exercise.exercise_name)}
               selected={exercise.exercise_id === selectedId}
               onPress={() => onSelect(exercise.exercise_id)}
               maxWidth={180}
@@ -68,7 +71,7 @@ export function LoadTrendChart({
 
         {points.length < 2 ? (
           <Text variant="bodySecondary" style={styles.emptyTrend}>
-            Need at least two sessions of this lift to draw a trend.
+            {t("progress.loadNeedTwo")}
           </Text>
         ) : (
           <LineChart

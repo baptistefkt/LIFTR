@@ -5,6 +5,7 @@ import { Card } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import type { WeeklyVolumePoint } from "@/db/repositories";
+import { useT } from "@/providers/i18n-provider";
 import { colors, spacing, typography } from "@/theme";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function VolumeChart({ data }: Props) {
+  const t = useT();
   const { width } = useWindowDimensions();
   const hasData = data.some((point) => point.volume > 0);
 
@@ -20,8 +22,8 @@ export function VolumeChart({ data }: Props) {
       <Card>
         <EmptyState
           icon={icons.chart}
-          title="No volume yet"
-          body="Complete a few workouts to unlock weekly training volume."
+          title={t("progress.volumeEmptyTitle")}
+          body={t("progress.volumeEmptyBody")}
         />
       </Card>
     );
@@ -51,7 +53,7 @@ export function VolumeChart({ data }: Props) {
     <Card>
       <View style={styles.wrap}>
         <Text variant="caption" style={styles.heading}>
-          Weekly volume · kg × reps
+          {t("progress.volumeHeading")}
         </Text>
         <BarChart
           data={barData}

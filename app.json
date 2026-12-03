@@ -30,7 +30,15 @@
       "expo-router",
       "expo-sqlite",
       "expo-secure-store",
-      "expo-localization",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "fr"],
+            "android": ["en", "fr"]
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {

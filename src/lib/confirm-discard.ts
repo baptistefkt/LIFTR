@@ -5,19 +5,19 @@ import {
   pauseSession,
   type ActiveSetState,
 } from "@/domain/session/runtime";
+import { t } from "@/i18n";
 
 /** Discard confirm — used from Home when clearing an unfinished occurrence. */
 export function confirmDiscardSession(state: ActiveSetState, onDone: () => void) {
   showDialog({
-    title: "Discard this session?",
-    message:
-      "This drops today’s progress and any sets logged so far. Your session template stays intact.",
+    title: t("dialog.discardTitle"),
+    message: t("dialog.discardMessage"),
     icon: icons.warning,
     iconTone: "warning",
     actions: [
-      { label: "Keep training", variant: "primary" },
+      { label: t("dialog.keepTraining"), variant: "primary" },
       {
-        label: "Discard session",
+        label: t("dialog.discardSession"),
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(onDone);
@@ -33,19 +33,18 @@ export function confirmUnfinishedSession(
   options: { onResume: () => void; onDeleted: () => void },
 ) {
   showDialog({
-    title: "Unfinished session",
-    message:
-      "Pick up where you left off, or discard today’s progress. Your session template stays intact.",
+    title: t("dialog.unfinishedTitle"),
+    message: t("dialog.unfinishedMessage"),
     icon: icons.timer,
     iconTone: "warning",
     actions: [
       {
-        label: "Resume",
+        label: t("common.resume"),
         variant: "primary",
         onPress: options.onResume,
       },
       {
-        label: "Discard session",
+        label: t("dialog.discardSession"),
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(options.onDeleted);
@@ -64,22 +63,21 @@ export function confirmLeaveSession(
   onLeft: () => void,
 ) {
   showDialog({
-    title: "Leave session?",
-    message:
-      "Quit to resume later from Home, or discard today’s progress. Your session template stays intact.",
+    title: t("dialog.leaveTitle"),
+    message: t("dialog.leaveMessage"),
     icon: icons.timer,
     iconTone: "warning",
     actions: [
-      { label: "Keep training", variant: "primary" },
+      { label: t("dialog.keepTraining"), variant: "primary" },
       {
-        label: "Quit for now",
+        label: t("dialog.quitForNow"),
         variant: "secondary",
         onPress: () => {
           void pauseSession(state).then(onLeft);
         },
       },
       {
-        label: "Discard session",
+        label: t("dialog.discardSession"),
         variant: "destructive",
         onPress: () => {
           void deleteSession(state).then(onLeft);

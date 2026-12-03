@@ -13,6 +13,8 @@ import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
 import { colors } from "@/theme";
+import { I18nProvider } from "@/providers/i18n-provider";
+import { t } from "@/i18n";
 
 const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
 
@@ -81,7 +83,7 @@ export function AppProviders({ children }: Props) {
         if (!cancelled) setReady(true);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to init local DB");
+          setError(e instanceof Error ? e.message : t("errors.initDb"));
         }
       }
     })();
@@ -93,7 +95,7 @@ export function AppProviders({ children }: Props) {
   if (!convexUrl || !client) {
     return (
       <Screen>
-        <Text>Missing EXPO_PUBLIC_CONVEX_URL. Run `npx convex dev`.</Text>
+        <Text>{t("errors.missingConvexUrl")}</Text>
       </Screen>
     );
   }
@@ -126,8 +128,10 @@ export function AppProviders({ children }: Props) {
         isAuthenticated: api.auth.isAuthenticated,
       }}
     >
-      <SyncWhenSignedIn client={client} />
-      {children}
+      <I18nProvider>
+        <SyncWhenSignedIn client={client} />
+        {children}
+      </I18nProvider>
     </ConvexAuthProvider>
   );
 }

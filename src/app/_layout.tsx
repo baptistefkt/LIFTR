@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "@/providers/app-providers";
 import { DialogHost } from "@/components/dialog-host";
 import { stackScreenOptions } from "@/theme/navigation";
+import { t } from "@/i18n";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -45,11 +46,11 @@ export default function RootLayout() {
           <Stack.Screen name="(app)" options={{ headerShown: false }} />
           <Stack.Screen
             name="validate-email"
-            options={{ title: "Validate email" }}
+            options={{ title: t("nav.validateEmail") }}
           />
           <Stack.Screen
             name="reset-password"
-            options={{ title: "Reset password" }}
+            options={{ title: t("nav.resetPassword") }}
           />
         </Stack>
         <DialogHost />

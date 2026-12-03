@@ -4,6 +4,8 @@ import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import { formatPrescription, formatRest } from "@/lib/format";
 import type { WorkoutExercise } from "@/db/repositories";
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
@@ -17,6 +19,10 @@ type Props = {
  * Intentionally flatter than program/session cards.
  */
 export function ExerciseCard({ index, item, onPress }: Props) {
+  const t = useT();
+  const name = item.exercise_name
+    ? exerciseDisplayName(item.exercise_name)
+    : t("common.exercise");
   const metrics = [
     formatPrescription(item),
     formatRest(item.rest_sec),
@@ -26,7 +32,7 @@ export function ExerciseCard({ index, item, onPress }: Props) {
     <Card
       tone="default"
       onPress={onPress}
-      accessibilityLabel={`Edit ${item.exercise_name ?? "exercise"}`}
+      accessibilityLabel={t("exerciseCard.editA11y", { name })}
       style={styles.card}
     >
       <View style={styles.top}>
@@ -35,7 +41,7 @@ export function ExerciseCard({ index, item, onPress }: Props) {
         </View>
         <View style={styles.copy}>
           <Text style={styles.title} numberOfLines={1}>
-            {item.exercise_name ?? "Exercise"}
+            {name}
           </Text>
         </View>
         <Icon name={icons.chevronRight} size={14} tone="muted" />

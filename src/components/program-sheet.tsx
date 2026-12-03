@@ -6,9 +6,10 @@ import { Button } from "@/components/button";
 import { Sheet } from "@/components/sheet";
 import { SegmentedControl } from "@/components/segmented-control";
 import {
-  SCHEDULE_MODE_OPTIONS,
+  scheduleModeOptions,
   type ScheduleMode,
 } from "@/lib/schedule-mode";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   visible: boolean;
@@ -57,6 +58,7 @@ function ProgramFormBody({
   onSubmit,
   onCancel,
 }: Omit<Props, "visible">) {
+  const t = useT();
   const [name, setName] = useState(initialName);
   const [scheduleMode, setScheduleMode] =
     useState<ScheduleMode>(initialScheduleMode);
@@ -82,8 +84,8 @@ function ProgramFormBody({
     <Stack gap="md">
       <Text variant="title">{title}</Text>
       <TextField
-        label="Program name"
-        placeholder="Push Pull Legs"
+        label={t("programSheet.name")}
+        placeholder={t("programSheet.placeholder")}
         value={name}
         onChangeText={setName}
         autoFocus
@@ -94,16 +96,16 @@ function ProgramFormBody({
         }}
       />
       <Stack gap="xs">
-        <Text variant="label">Scheduling</Text>
+        <Text variant="label">{t("programSheet.scheduling")}</Text>
         <SegmentedControl
-          options={SCHEDULE_MODE_OPTIONS}
+          options={scheduleModeOptions()}
           value={scheduleMode}
           onChange={setScheduleMode}
         />
         <Text variant="bodySecondary">
           {scheduleMode === "weekly"
-            ? "Assign weekdays to each session. Home shows what’s due today."
-            : "Sessions cycle in order. Home shows what’s up next."}
+            ? t("programSheet.weeklyHint")
+            : t("programSheet.rotationHint")}
         </Text>
       </Stack>
       <Button
@@ -115,7 +117,11 @@ function ProgramFormBody({
           void submit();
         }}
       />
-      <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+      <Button
+        label={t("common.cancel")}
+        variant="tertiary"
+        onPress={onCancel}
+      />
     </Stack>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/button";
 import { Sheet } from "@/components/sheet";
 import { WeekdayPicker } from "@/components/weekday-picker";
 import type { ScheduleMode } from "@/lib/schedule-mode";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   visible: boolean;
@@ -58,6 +59,7 @@ function SessionFormBody({
   onSubmit,
   onCancel,
 }: Omit<Props, "visible">) {
+  const t = useT();
   const [name, setName] = useState(initialName);
   const [weekdays, setWeekdays] = useState<number[]>(initialWeekdays);
   const [saving, setSaving] = useState(false);
@@ -87,8 +89,8 @@ function SessionFormBody({
     <Stack gap="md">
       <Text variant="title">{title}</Text>
       <TextField
-        label="Session name"
-        placeholder="Push"
+        label={t("sessionSheet.name")}
+        placeholder={t("sessionSheet.placeholder")}
         value={name}
         onChangeText={setName}
         autoFocus
@@ -100,16 +102,12 @@ function SessionFormBody({
       />
       {weekly ? (
         <Stack gap="xs">
-          <Text variant="label">Schedule</Text>
-          <Text variant="bodySecondary">
-            Home shows this session on these days.
-          </Text>
+          <Text variant="label">{t("sessionSheet.schedule")}</Text>
+          <Text variant="bodySecondary">{t("sessionSheet.weeklyHint")}</Text>
           <WeekdayPicker value={weekdays} onChange={setWeekdays} />
         </Stack>
       ) : (
-        <Text variant="bodySecondary">
-          This program uses rotation. Session order decides what’s up next.
-        </Text>
+        <Text variant="bodySecondary">{t("sessionSheet.rotationHint")}</Text>
       )}
       <Button
         size="lg"
@@ -120,7 +118,7 @@ function SessionFormBody({
           void submit();
         }}
       />
-      <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+      <Button label={t("common.cancel")} variant="tertiary" onPress={onCancel} />
     </Stack>
   );
 }

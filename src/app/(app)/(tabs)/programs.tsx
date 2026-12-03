@@ -16,9 +16,11 @@ import {
   listProgramSummaries,
   type ProgramSummary,
 } from "@/db/repositories";
+import { useT } from "@/providers/i18n-provider";
 import { sectionGap } from "@/theme";
 
 export default function ProgramsScreen() {
+  const t = useT();
   const [programs, setPrograms] = useState<ProgramSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [ready, setReady] = useState(false);
@@ -51,20 +53,20 @@ export default function ProgramsScreen() {
         footer={
           <Button
             size="lg"
-            label="New program"
+            label={t("programs.new")}
             icon={icons.plus}
             onPress={() => setCreating(true)}
           />
         }
       >
-        <ScreenHeader title="Programs" />
+        <ScreenHeader title={t("programs.title")} />
         {!ready ? (
           <SkeletonRows count={3} />
         ) : programs.length === 0 ? (
           <EmptyState
             icon={icons.program}
-            title="No programs yet"
-            body="A program groups the sessions you repeat, like Push, Pull and Legs."
+            title={t("programs.emptyTitle")}
+            body={t("programs.emptyBody")}
           />
         ) : (
           <FadeIn>
@@ -72,7 +74,7 @@ export default function ProgramsScreen() {
               {active.length > 0 ? (
                 <Stack gap="sm">
                   {archived.length > 0 ? (
-                    <SectionHeader title="Active" />
+                    <SectionHeader title={t("programs.active")} />
                   ) : null}
                   {active.map((program) => (
                     <ProgramCard
@@ -94,7 +96,7 @@ export default function ProgramsScreen() {
 
               {archived.length > 0 ? (
                 <Stack gap="sm">
-                  <SectionHeader title="Inactive" />
+                  <SectionHeader title={t("programs.inactive")} />
                   {archived.map((program) => (
                     <ProgramCard
                       key={program.id}
@@ -119,8 +121,8 @@ export default function ProgramsScreen() {
 
       <ProgramSheet
         visible={creating}
-        title="New program"
-        submitLabel="Create program"
+        title={t("programs.new")}
+        submitLabel={t("programs.create")}
         onCancel={() => setCreating(false)}
         onSubmit={async ({ name, scheduleMode }) => {
           const id = await createProgram(name, scheduleMode);

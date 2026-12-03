@@ -4,21 +4,21 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { Wordmark } from "@/components/wordmark";
+import { useT } from "@/providers/i18n-provider";
 
 export default function CheckEmailScreen() {
+  const t = useT();
   return (
     <Screen safe>
       <Stack gap="lg">
         <Wordmark />
         <Stack gap="xs">
-          <Text variant="title">Email confirmation is off</Text>
-          <Text variant="bodySecondary">
-            Sign in with the email and password you used to create the account.
-          </Text>
+          <Text variant="title">{t("auth.checkEmailTitle")}</Text>
+          <Text variant="bodySecondary">{t("auth.checkEmailBody")}</Text>
         </Stack>
         <Button
           size="lg"
-          label="Back to sign in"
+          label={t("auth.backToSignIn")}
           onPress={() => router.replace("/(auth)/sign-in")}
         />
       </Stack>

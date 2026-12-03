@@ -9,6 +9,7 @@ import {
   normalizeScheduleMode,
   type ScheduleMode,
 } from "@/lib/schedule-mode";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
@@ -33,26 +34,35 @@ export function ProgramCard({
   active = true,
   onPress,
 }: Props) {
+  const t = useT();
   const preview =
     sessionNames.length === 0
-      ? "No sessions yet"
+      ? t("programCard.noSessions")
       : sessionNames.length <= 3
         ? sessionNames.join(" · ")
-        : `${sessionNames.slice(0, 3).join(" · ")} +${sessionNames.length - 3}`;
+        : `${sessionNames.slice(0, 3).join(" · ")} ${t("programCard.moreSessions", { count: sessionNames.length - 3 })}`;
   const mode = normalizeScheduleMode(scheduleMode);
   const weekdaysLabel = formatWeekdaysShort(weekdays);
   const scheduleLabel =
-    mode === "weekly" ? (weekdaysLabel ?? "Weekly") : "Rotation";
+    mode === "weekly"
+      ? (weekdaysLabel ?? t("schedule.weekly"))
+      : t("schedule.rotation");
   const trainedLabel =
     lastCompletedAt != null
-      ? `Last trained ${formatRelativeDay(lastCompletedAt)}`
-      : "Not trained yet";
+      ? t("programCard.lastTrained", {
+          when: formatRelativeDay(lastCompletedAt),
+        })
+      : t("programCard.notTrained");
 
   return (
     <Card
       tone={active ? "raised" : "default"}
       onPress={onPress}
-      accessibilityLabel={`${active ? "Active" : "Inactive"} program ${name}`}
+      accessibilityLabel={
+        active
+          ? t("programCard.a11yActive", { name })
+          : t("programCard.a11yInactive", { name })
+      }
       style={[styles.card, !active && styles.cardInactive]}
     >
       <View style={styles.header}>
@@ -78,8 +88,8 @@ export function ProgramCard({
         <Pill
           label={
             exerciseCount === 0
-              ? "No exercises"
-              : `${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"}`
+              ? t("programCard.noExercises")
+              : t("programCard.exerciseCount", { count: exerciseCount })
           }
         />
         <Pill

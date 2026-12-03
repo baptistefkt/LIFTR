@@ -30,10 +30,12 @@ import {
 } from "@/db/repositories";
 import type { ActiveSetState } from "@/domain/session/runtime";
 import { sectionGap, spacing } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 const RECENT_COUNT = 3;
 
 export default function HomeScreen() {
+  const t = useT();
   const [ready, setReady] = useState(false);
   const [hero, setHero] = useState<HomeHeroCard[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -79,17 +81,18 @@ export default function HomeScreen() {
               <Card
                 tone="accent"
                 onPress={() => router.push("/(app)/(tabs)/progress")}
-                accessibilityLabel={`${pendingCount} suggestions ready`}
+                accessibilityLabel={t("home.suggestionsReady", {
+                  count: pendingCount,
+                })}
               >
                 <View style={styles.callout}>
                   <IconWell icon={icons.sparkles} tone="accent" />
                   <View style={styles.flex}>
                     <Text>
-                      {pendingCount} suggestion
-                      {pendingCount === 1 ? "" : "s"} ready
+                      {t("home.suggestionsReady", { count: pendingCount })}
                     </Text>
                     <Text variant="caption">
-                      Review before you change a target
+                      {t("home.suggestionsCaption")}
                     </Text>
                   </View>
                   <Icon name={icons.chevronRight} size={14} tone="muted" />
@@ -99,7 +102,7 @@ export default function HomeScreen() {
 
             {week.length > 0 ? (
               <Stack gap="sm">
-                <SectionHeader title="Last 7 days" />
+                <SectionHeader title={t("home.last7Days")} />
                 <Card>
                   <WeekActivity days={week} />
                 </Card>
@@ -108,8 +111,10 @@ export default function HomeScreen() {
 
             <Stack gap="sm">
               <SectionHeader
-                title="Recent"
-                actionLabel={recent.length > 0 ? "See all" : undefined}
+                title={t("home.recent")}
+                actionLabel={
+                  recent.length > 0 ? t("common.seeAll") : undefined
+                }
                 onAction={() =>
                   router.push({
                     pathname: "/(app)/(tabs)/progress",
@@ -120,7 +125,7 @@ export default function HomeScreen() {
               {recent.length === 0 ? (
                 <Card>
                   <Text variant="bodySecondary">
-                    Your sessions will show up here after you train.
+                    {t("home.recentEmpty")}
                   </Text>
                 </Card>
               ) : (

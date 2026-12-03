@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/text";
+import { useT } from "@/providers/i18n-provider";
 import { colors } from "@/theme";
 
 type Props = {
@@ -32,6 +33,7 @@ export function RestRing({
   paused = false,
   size = 240,
 }: Props) {
+  const t = useT();
   const radius = (size - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   const progress = useSharedValue(0);
@@ -83,11 +85,11 @@ export function RestRing({
         />
       </Svg>
       <View style={styles.center} accessibilityRole="timer">
-        <Text variant="eyebrow">Rest</Text>
+        <Text variant="eyebrow">{t("session.rest")}</Text>
         <Text variant="display" tabular>
           {remainingSec}
         </Text>
-        <Text variant="caption">seconds</Text>
+        <Text variant="caption">{t("session.secondsUnit")}</Text>
       </View>
     </View>
   );

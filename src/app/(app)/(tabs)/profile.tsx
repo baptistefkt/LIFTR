@@ -15,14 +15,12 @@ import { ListGroup, ListRow } from "@/components/list-row";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
 import { getSyncQueueCount } from "@/domain/sync/queue";
-import {
-  goalLabel,
-  hasTrainingProfileData,
-  levelLabel,
-} from "@/domain/athlete-profile";
+import { hasTrainingProfileData } from "@/domain/athlete-profile";
 import { colors, radius, sectionGap, spacing, typography } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 export default function ProfileScreen() {
+  const t = useT();
   const user = useQuery(api.users.currentUser);
   const profile = useQuery(api.athleteProfiles.mine);
   const { signOut } = useAuthActions();
@@ -46,37 +44,41 @@ export default function ProfileScreen() {
   const hasData = hasTrainingProfileData(profile);
 
   const trainingSubtitle = (() => {
-    if (!hasData || !profile) return "Goals, experience, and availability";
+    if (!hasData || !profile) return t("profile.trainingSubtitleEmpty");
     const parts: string[] = [];
-    if (profile.level) parts.push(levelLabel(profile.level));
-    if (profile.primaryGoal) parts.push(goalLabel(profile.primaryGoal));
-    return parts.length > 0 ? parts.join(" · ") : "Tap to review or edit";
+    if (profile.level) parts.push(t(`athleteProfile.level.${profile.level}`));
+    if (profile.primaryGoal) {
+      parts.push(t(`athleteProfile.goal.${profile.primaryGoal}`));
+    }
+    return parts.length > 0
+      ? parts.join(" · ")
+      : t("profile.trainingSubtitleReview");
   })();
 
   const confirmSignOut = () => {
     showDialog({
-      title: "Sign out?",
+      title: t("profile.signOutConfirmTitle"),
       message:
         queueCount > 0
-          ? "Some changes are still waiting to sync. They stay on this phone and sync after you sign back in."
-          : "You can sign back in any time.",
+          ? t("profile.signOutConfirmPending")
+          : t("profile.signOutConfirmOk"),
       icon: icons.signOut,
       actions: [
         {
-          label: "Sign out",
+          label: t("profile.signOut"),
           variant: "destructive",
           onPress: () => {
             void signOut();
           },
         },
-        { label: "Cancel", variant: "tertiary" },
+        { label: t("common.cancel"), variant: "tertiary" },
       ],
     });
   };
 
   return (
     <Screen safeTop>
-      <ScreenHeader title="Profile" />
+      <ScreenHeader title={t("profile.title")} />
       <Stack style={styles.sections}>
         <Card>
           <View style={styles.identity}>
@@ -85,16 +87,18 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.identityCopy}>
               <Text variant="heading" numberOfLines={1}>
-                {user === undefined ? "Loading…" : (email ?? "Signed in")}
+                {user === undefined
+                  ? t("common.loading")
+                  : (email ?? t("profile.signedIn"))}
               </Text>
-              <Text variant="caption">Account</Text>
+              <Text variant="caption">{t("profile.account")}</Text>
             </View>
           </View>
         </Card>
 
         <ListGroup>
           <ListRow
-            title="Training profile"
+            title={t("profile.trainingProfile")}
             subtitle={trainingSubtitle}
             icon={icons.dumbbell}
             onPress={() =>
@@ -102,8 +106,8 @@ export default function ProfileScreen() {
             }
           />
           <ListRow
-            title="App settings"
-            subtitle="Sounds, haptics, language, and units"
+            title={t("profile.appSettings")}
+            subtitle={t("profile.appSettingsSubtitle")}
             icon={icons.globe}
             onPress={() => router.push("/(app)/app-settings" as Href)}
             last
@@ -111,14 +115,16 @@ export default function ProfileScreen() {
         </ListGroup>
 
         <Stack gap="xs">
-          <Text variant="eyebrow">Sync</Text>
+          <Text variant="eyebrow">{t("profile.sync")}</Text>
           <ListGroup>
             <ListRow
-              title={synced ? "Up to date" : "Waiting to sync"}
+              title={
+                synced ? t("profile.syncUpToDate") : t("profile.syncWaiting")
+              }
               subtitle={
                 synced
-                  ? "Your training syncs across devices"
-                  : `${queueCount} change${queueCount === 1 ? "" : "s"} saved on this phone`
+                  ? t("profile.syncSubtitleOk")
+                  : t("profile.syncSubtitlePending", { count: queueCount })
               }
               icon={synced ? icons.cloudDone : icons.cloud}
               iconTone={synced ? "accent" : "warning"}
@@ -130,7 +136,7 @@ export default function ProfileScreen() {
 
         <Stack gap="sm" style={styles.footer}>
           <Button
-            label="Sign out"
+            label={t("profile.signOut")}
             variant="destructive"
             icon={icons.signOut}
             onPress={confirmSignOut}

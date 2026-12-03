@@ -1,6 +1,7 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import { LIBRARY_EXERCISES } from "@/data/library";
+import { t } from "@/i18n";
 import { enqueueSync } from "@/domain/sync/queue";
 import {
   endOfLocalDay,
@@ -766,7 +767,7 @@ export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
     cards.push({
       kind: "resume",
       state: active,
-      sessionName: session?.name ?? "Session in progress",
+      sessionName: session?.name ?? t("home.hero.sessionInProgress"),
       programName: program?.name ?? null,
     });
     seenSessionIds.add(active.sessionId);

@@ -19,6 +19,7 @@ import {
   initialWindowMetrics,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useT } from "@/providers/i18n-provider";
 import { colors, motion, radius, spacing } from "@/theme";
 
 type Props = {
@@ -47,6 +48,7 @@ export function Sheet({
   children,
   size = "half",
 }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
@@ -108,7 +110,7 @@ export function Sheet({
           pointerEvents="box-none"
         >
           <Pressable
-            accessibilityLabel="Dismiss"
+            accessibilityLabel={t("common.dismiss")}
             style={styles.backdrop}
             onPress={onDismiss}
           />

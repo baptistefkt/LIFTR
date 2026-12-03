@@ -15,8 +15,11 @@ import { TextLink } from "@/components/text-link";
 import { Wordmark } from "@/components/wordmark";
 import { icons } from "@/components/icon";
 import { spacing } from "@/theme";
+import { t } from "@/i18n";
+import { useT } from "@/providers/i18n-provider";
 
 export default function SignInScreen() {
+  const translate = useT();
   const { isAuthenticated } = useConvexAuth();
   const profile = useQuery(
     api.athleteProfiles.mine,
@@ -50,14 +53,12 @@ export default function SignInScreen() {
     <Screen safe style={styles.content}>
       <View style={styles.brand}>
         <Wordmark />
-        <Text variant="bodySecondary">
-          Your quiet training companion. Train offline, sync when you are back.
-        </Text>
+        <Text variant="bodySecondary">{translate("auth.tagline")}</Text>
       </View>
 
       <Stack gap="md">
         <TextField
-          label="Email"
+          label={translate("auth.email")}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -68,7 +69,7 @@ export default function SignInScreen() {
           onChangeText={setEmail}
         />
         <TextField
-          label="Password"
+          label={translate("auth.password")}
           secureTextEntry={!showPassword}
           autoComplete="current-password"
           textContentType="password"
@@ -82,7 +83,11 @@ export default function SignInScreen() {
           trailing={
             <IconButton
               icon={showPassword ? icons.eyeOff : icons.eye}
-              label={showPassword ? "Hide password" : "Show password"}
+              label={
+                showPassword
+                  ? translate("auth.hidePassword")
+                  : translate("auth.showPassword")
+              }
               tone="default"
               size={18}
               onPress={() => setShowPassword((value) => !value)}
@@ -94,7 +99,7 @@ export default function SignInScreen() {
       <Stack gap="xs">
         <Button
           size="lg"
-          label="Sign in"
+          label={translate("auth.signIn")}
           loading={pending}
           disabled={!email.trim() || !password}
           onPress={() => {
@@ -103,8 +108,8 @@ export default function SignInScreen() {
         />
         <TextLink
           href="/(auth)/sign-up"
-          prefix="New to LIFTR?"
-          label="Create account"
+          prefix={translate("auth.newToLiftr")}
+          label={translate("auth.createAccount")}
         />
       </Stack>
     </Screen>
@@ -114,13 +119,13 @@ export default function SignInScreen() {
 function mapSignInError(userError: { error: string; retryAfterMs?: number }) {
   switch (userError.error) {
     case "USER_NOT_FOUND":
-      return "No account exists with that email.";
+      return t("auth.error.userNotFound");
     case "INVALID_CREDENTIALS":
-      return "Incorrect email or password.";
+      return t("auth.error.invalidCredentials");
     case "RATE_LIMITED":
-      return `Too many attempts. Try again soon.`;
+      return t("auth.error.rateLimited");
     default:
-      return "Something went wrong. Please try again.";
+      return t("auth.error.generic");
   }
 }
 

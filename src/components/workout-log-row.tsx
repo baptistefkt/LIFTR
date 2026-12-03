@@ -5,6 +5,7 @@ import {
   formatWorkoutLength,
   workoutStatusLabel,
 } from "@/lib/format";
+import { useT } from "@/providers/i18n-provider";
 
 type Log = {
   id: string;
@@ -23,13 +24,14 @@ type Props = {
 
 /** One completed or unfinished workout in a history list. */
 export function WorkoutLogRow({ log, last, onPressUnfinished }: Props) {
+  const t = useT();
   const completed = log.status === "completed";
   const unfinished = log.status === "in_progress";
   const when = formatWhen(log.started_at);
 
   return (
     <ListRow
-      title={log.session_name ?? "Workout"}
+      title={log.session_name ?? t("common.workout")}
       subtitle={completed ? when : `${workoutStatusLabel(log.status)} · ${when}`}
       icon={completed ? icons.checkmark : unfinished ? icons.timer : icons.pending}
       iconTone={unfinished ? "warning" : "neutral"}

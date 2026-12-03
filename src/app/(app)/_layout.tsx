@@ -5,8 +5,10 @@ import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
 import { needsOnboarding, ONBOARDING_HREF } from "@/lib/onboarding-gate";
 import { stackScreenOptions } from "@/theme/navigation";
+import { useT } from "@/providers/i18n-provider";
 
 export default function AppLayout() {
+  const t = useT();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const profile = useQuery(
     api.athleteProfiles.mine,
@@ -32,11 +34,14 @@ export default function AppLayout() {
   return (
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="calendar" options={{ title: "Choose a session" }} />
+      <Stack.Screen
+        name="calendar"
+        options={{ title: t("nav.chooseSession") }}
+      />
       <Stack.Screen
         name="session"
         options={{
-          title: "Session",
+          title: t("nav.session"),
           presentation: "fullScreenModal",
           headerShown: false,
           gestureEnabled: false,
@@ -44,16 +49,19 @@ export default function AppLayout() {
       />
       <Stack.Screen
         name="pre-start"
-        options={{ title: "Suggestions", presentation: "modal" }}
+        options={{ title: t("nav.suggestions"), presentation: "modal" }}
       />
       <Stack.Screen name="program/[id]" options={{ title: "" }} />
       <Stack.Screen name="session-edit/[id]" options={{ title: "" }} />
       <Stack.Screen
         name="exercise-library"
-        options={{ title: "Add exercise" }}
+        options={{ title: t("nav.addExercise") }}
       />
       <Stack.Screen name="training-profile" options={{ headerShown: false }} />
-      <Stack.Screen name="app-settings" options={{ title: "App settings" }} />
+      <Stack.Screen
+        name="app-settings"
+        options={{ title: t("nav.appSettings") }}
+      />
     </Stack>
   );
 }

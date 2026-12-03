@@ -1,18 +1,19 @@
 import type { WorkoutExercise } from "@/db/repositories";
+import { getLocale, t } from "@/i18n";
 
 export function workoutStatusLabel(status: string) {
   switch (status) {
     case "completed":
-      return "Completed";
+      return t("format.statusCompleted");
     case "in_progress":
-      return "Unfinished";
+      return t("format.statusInProgress");
     default:
       return status;
   }
 }
 
 export function formatWhen(timestamp: number) {
-  return new Date(timestamp).toLocaleString(undefined, {
+  return new Date(timestamp).toLocaleString(getLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -27,8 +28,8 @@ export function formatWorkoutLength(
 ) {
   if (!completedAt) return undefined;
   const minutes = Math.round((completedAt - startedAt) / 60000);
-  if (minutes < 1) return "<1 min";
-  return `${minutes} min`;
+  if (minutes < 1) return t("format.lessThanOneMin");
+  return t("format.minutes", { count: minutes });
 }
 
 /** "3 × 8 reps · 40 kg" or "3 × 30s" — the work prescription of an exercise. */
@@ -38,30 +39,44 @@ export function formatPrescription(
     "tracking_mode" | "sets" | "target_reps" | "target_duration_sec" | "load_kg"
   >,
 ) {
-  const load = item.load_kg ? ` · ${item.load_kg} kg` : "";
+  const load = item.load_kg
+    ? t("format.loadSuffix", { load: item.load_kg })
+    : "";
   if (item.tracking_mode === "reps") {
-    return `${item.sets} × ${item.target_reps ?? "?"} reps${load}`;
+    return (
+      t("format.prescriptionReps", {
+        sets: item.sets,
+        reps: item.target_reps ?? "?",
+      }) + load
+    );
   }
-  return `${item.sets} × ${item.target_duration_sec ?? "?"}s${load}`;
+  return (
+    t("format.prescriptionDuration", {
+      sets: item.sets,
+      sec: item.target_duration_sec ?? "?",
+    }) + load
+  );
 }
 
 /** "90s rest" / "No rest". */
 export function formatRest(restSec: number) {
-  return restSec > 0 ? `${restSec}s rest` : "No rest";
+  return restSec > 0
+    ? t("format.rest", { sec: restSec })
+    : t("format.noRest");
 }
 
 /** "Good morning" / "Good afternoon" / "Good evening". */
 export function greeting(date = new Date()) {
   const hour = date.getHours();
-  if (hour < 5) return "Good evening";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 5) return t("format.greetingEvening");
+  if (hour < 12) return t("format.greetingMorning");
+  if (hour < 18) return t("format.greetingAfternoon");
+  return t("format.greetingEvening");
 }
 
-/** "Tuesday, 1 December" in the device locale. */
+/** "Tuesday, 1 December" in the app locale. */
 export function formatToday(date = new Date()) {
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(getLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -77,10 +92,10 @@ export function formatRelativeDay(timestamp: number, now = Date.now()) {
   const dayDiff = Math.round(
     (startToday.getTime() - startThen.getTime()) / (24 * 60 * 60 * 1000),
   );
-  if (dayDiff <= 0) return "Today";
-  if (dayDiff === 1) return "Yesterday";
-  if (dayDiff < 7) return `${dayDiff} days ago`;
-  return new Date(timestamp).toLocaleDateString(undefined, {
+  if (dayDiff <= 0) return t("format.relativeToday");
+  if (dayDiff === 1) return t("format.relativeYesterday");
+  if (dayDiff < 7) return t("format.relativeDaysAgo", { count: dayDiff });
+  return new Date(timestamp).toLocaleDateString(getLocale(), {
     day: "numeric",
     month: "short",
   });
@@ -89,10 +104,10 @@ export function formatRelativeDay(timestamp: number, now = Date.now()) {
 /** "42 min" / "1 h 05" for a duration in milliseconds. */
 export function formatDuration(ms: number) {
   const minutes = Math.max(0, Math.round(ms / 60000));
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return t("format.minutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = String(minutes % 60).padStart(2, "0");
-  return `${hours} h ${rest}`;
+  return t("format.durationHours", { hours, minutes: rest });
 }
 
 /** Per-set target: "8 reps · 40 kg" or "30s". */
@@ -102,9 +117,15 @@ export function formatTarget(
     "tracking_mode" | "target_reps" | "target_duration_sec" | "load_kg"
   >,
 ) {
-  const load = item.load_kg ? ` · ${item.load_kg} kg` : "";
+  const load = item.load_kg
+    ? t("format.loadSuffix", { load: item.load_kg })
+    : "";
   if (item.tracking_mode === "reps") {
-    return `${item.target_reps ?? "?"} reps${load}`;
+    return t("format.targetReps", { reps: item.target_reps ?? "?" }) + load;
   }
-  return `${item.target_duration_sec ?? "?"}s${load}`;
+  return (
+    t("format.targetDuration", {
+      sec: item.target_duration_sec ?? "?",
+    }) + load
+  );
 }

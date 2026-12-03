@@ -16,8 +16,11 @@ import { TextLink } from "@/components/text-link";
 import { Wordmark } from "@/components/wordmark";
 import { icons } from "@/components/icon";
 import { spacing } from "@/theme";
+import { t } from "@/i18n";
+import { useT } from "@/providers/i18n-provider";
 
 export default function SignUpScreen() {
+  const translate = useT();
   const { isAuthenticated } = useConvexAuth();
   const profile = useQuery(
     api.athleteProfiles.mine,
@@ -37,7 +40,7 @@ export default function SignUpScreen() {
     setEmailError(null);
     setPasswordError(null);
     if (!isEmail(address)) {
-      setEmailError("Enter a valid email address.");
+      setEmailError(t("auth.error.invalidEmail"));
       return;
     }
     const result = await signUp({ username: address, password });
@@ -60,15 +63,13 @@ export default function SignUpScreen() {
     <Screen safe style={styles.content}>
       <View style={styles.brand}>
         <Wordmark />
-        <Text variant="title">Create your account</Text>
-        <Text variant="bodySecondary">
-          Use your email and a password. You can sign in right away.
-        </Text>
+        <Text variant="title">{translate("auth.signUpTitle")}</Text>
+        <Text variant="bodySecondary">{translate("auth.signUpBody")}</Text>
       </View>
 
       <Stack gap="md">
         <TextField
-          label="Email"
+          label={translate("auth.email")}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -80,7 +81,7 @@ export default function SignUpScreen() {
           error={emailError}
         />
         <TextField
-          label="Password"
+          label={translate("auth.password")}
           secureTextEntry={!showPassword}
           autoComplete="new-password"
           textContentType="newPassword"
@@ -90,12 +91,18 @@ export default function SignUpScreen() {
           onSubmitEditing={() => {
             void submit();
           }}
-          hint={`At least ${DEFAULT_MIN_PASSWORD_LENGTH} characters.`}
+          hint={translate("auth.passwordHint", {
+            count: DEFAULT_MIN_PASSWORD_LENGTH,
+          })}
           error={passwordError}
           trailing={
             <IconButton
               icon={showPassword ? icons.eyeOff : icons.eye}
-              label={showPassword ? "Hide password" : "Show password"}
+              label={
+                showPassword
+                  ? translate("auth.hidePassword")
+                  : translate("auth.showPassword")
+              }
               tone="default"
               size={18}
               onPress={() => setShowPassword((value) => !value)}
@@ -107,7 +114,7 @@ export default function SignUpScreen() {
       <Stack gap="xs">
         <Button
           size="lg"
-          label="Create account"
+          label={translate("auth.createAccount")}
           loading={pending}
           disabled={!email.trim() || !password}
           onPress={() => {
@@ -116,8 +123,8 @@ export default function SignUpScreen() {
         />
         <TextLink
           href="/(auth)/sign-in"
-          prefix="Already have an account?"
-          label="Sign in"
+          prefix={translate("auth.alreadyHaveAccount")}
+          label={translate("auth.signIn")}
           replace
         />
       </Stack>
@@ -135,26 +142,28 @@ function mapSignUpError(userError: {
 }): { field: "email" | "password"; message: string } {
   switch (userError.error) {
     case "USERNAME_TAKEN":
-      return { field: "email", message: "That email is already registered." };
+      return { field: "email", message: t("auth.error.emailTaken") };
     case "PASSWORD_TOO_SHORT":
       return {
         field: "password",
-        message: `Password must be at least ${userError.minimumLength} characters.`,
+        message: t("auth.error.passwordTooShort", {
+          count: userError.minimumLength,
+        }),
       };
     case "PASSWORD_TOO_COMMON":
       return {
         field: "password",
-        message: "This password is too common. Choose another.",
+        message: t("auth.error.passwordTooCommon"),
       };
     case "USERNAME_HAS_INVALID_CHARACTERS":
     case "USERNAME_HAS_SURROUNDING_WHITESPACE":
     case "USERNAME_TOO_LONG":
     case "USERNAME_TOO_SHORT":
-      return { field: "email", message: "Enter a valid email address." };
+      return { field: "email", message: t("auth.error.invalidEmail") };
     default:
       return {
         field: "password",
-        message: "Something went wrong. Please try again.",
+        message: t("auth.error.generic"),
       };
   }
 }

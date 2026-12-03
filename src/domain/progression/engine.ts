@@ -108,12 +108,12 @@ export async function runProgressionEngine(workoutLogId: string) {
         field = "loadKg";
         current = we.load_kg;
         proposed = roundLoad(we.load_kg + 2.5);
-        reason = "Hit targets on recent sessions — gradual load increase.";
+        reason = "load_increase";
       } else if (we.tracking_mode === "reps" && we.target_reps != null) {
         field = "targetReps";
         current = we.target_reps;
         proposed = we.target_reps + 1;
-        reason = "Hit rep targets consistently — add one rep.";
+        reason = "add_rep";
       } else if (
         we.tracking_mode === "duration" &&
         we.target_duration_sec != null
@@ -121,14 +121,14 @@ export async function runProgressionEngine(workoutLogId: string) {
         field = "targetDurationSec";
         current = we.target_duration_sec;
         proposed = we.target_duration_sec + 5;
-        reason = "Exceeded duration targets repeatedly — add 5 seconds.";
+        reason = "add_duration";
       }
     } else if (avgDelta <= -1) {
       if (we.tracking_mode === "reps" && we.load_kg != null && we.load_kg > 0) {
         field = "loadKg";
         current = we.load_kg;
         proposed = Math.max(0, roundLoad(we.load_kg - 2.5));
-        reason = "Missed reps — consider a slight load reduction.";
+        reason = "load_reduction";
       }
     }
 

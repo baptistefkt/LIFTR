@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
   Pressable,
@@ -47,19 +47,18 @@ import {
   startSession,
   type ActiveSetState,
 } from "@/domain/session/runtime";
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 
-const FEELS = [
-  { value: "Easy", label: "Easy" },
-  { value: "Solid", label: "Solid" },
-  { value: "Hard", label: "Hard" },
-] as const;
+const FEEL_VALUES = ["Easy", "Solid", "Hard"] as const;
 
-type Feel = (typeof FEELS)[number]["value"];
+type Feel = (typeof FEEL_VALUES)[number];
 
 /** How far the reps stepper may stray from the plan, in either direction. */
 const MAX_REPS_DELTA = 5;
 
 export default function SessionScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{
     sessionId?: string;
     programId?: string;
@@ -80,6 +79,16 @@ export default function SessionScreen() {
   const busy = useRef(false);
   const restEnding = useRef(false);
   const lastRestEnd = useRef<number | null>(null);
+
+  const feels = useMemo(
+    () =>
+      [
+        { value: "Easy" as const, label: t("session.feelEasy") },
+        { value: "Solid" as const, label: t("session.feelSolid") },
+        { value: "Hard" as const, label: t("session.feelHard") },
+      ] as const,
+    [t],
+  );
 
   useEffect(() => {
     activateKeepAwakeAsync("liftr-session");
@@ -121,21 +130,23 @@ export default function SessionScreen() {
           return;
         }
         if (!params.sessionId) {
-          setError("Missing session");
+          setError(t("session.missing"));
           return;
         }
         const started = await startSession(params.sessionId, params.programId);
         if (!cancelled) setState(started);
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Could not start session");
+          setError(
+            e instanceof Error ? e.message : t("session.startFailed"),
+          );
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [params.sessionId, params.programId]);
+  }, [params.sessionId, params.programId, t]);
 
   useEffect(() => {
     if (!state || state.phase !== "rest" || state.restEndsAt == null) {
@@ -208,7 +219,7 @@ export default function SessionScreen() {
       <Screen safe>
         <Stack gap="md">
           <Text style={styles.danger}>{error}</Text>
-          <Button label="Close" onPress={() => router.back()} />
+          <Button label={t("common.close")} onPress={() => router.back()} />
         </Stack>
       </Screen>
     );
@@ -230,7 +241,7 @@ export default function SessionScreen() {
     const finish = async (withReview: boolean) => {
       if (busy.current) return;
       if (withReview && pain && !painExerciseId) {
-        setReviewError("Choose the exercise that hurt.");
+        setReviewError(t("session.choosePainExercise"));
         return;
       }
       busy.current = true;
@@ -248,7 +259,7 @@ export default function SessionScreen() {
         }
         router.replace("/(app)/(tabs)/home");
       } catch {
-        setReviewError("Could not save the session. Try again.");
+        setReviewError(t("session.saveFailed"));
       } finally {
         busy.current = false;
       }
@@ -261,13 +272,13 @@ export default function SessionScreen() {
           <>
             <Button
               size="lg"
-              label="Save & finish"
+              label={t("session.saveFinish")}
               onPress={() => {
                 void finish(true);
               }}
             />
             <Button
-              label="Skip review"
+              label={t("session.skipReview")}
               variant="tertiary"
               onPress={() => {
                 void finish(false);
@@ -279,37 +290,40 @@ export default function SessionScreen() {
         <Stack gap="lg">
           <Stack gap="xs" style={styles.reviewHeader}>
             <IconWell icon={icons.checkmark} tone="accent" size={56} round />
-            <Text variant="eyebrow">Session complete</Text>
-            <Text variant="largeTitle">Nice work</Text>
+            <Text variant="eyebrow">{t("session.completeEyebrow")}</Text>
+            <Text variant="largeTitle">{t("session.niceWork")}</Text>
           </Stack>
 
           <StatSummary
             items={[
               {
-                label: "Time",
+                label: t("session.statTime"),
                 value: formatDuration(
                   (state.finishedAt ?? clock) - state.startedAt,
                 ),
               },
-              { label: "Exercises", value: state.exercises.length },
               {
-                label: "Sets",
+                label: t("session.statExercises"),
+                value: state.exercises.length,
+              },
+              {
+                label: t("session.statSets"),
                 value: state.exercises.reduce((sum, e) => sum + e.sets, 0),
               },
             ]}
           />
           {state.hadSkip ? (
             <Pill
-              label="Some sets were skipped"
+              label={t("session.someSkipped")}
               tone="warning"
               icon={icons.skip}
             />
           ) : null}
 
           <Stack gap="xs">
-            <Text variant="heading">How did it feel?</Text>
+            <Text variant="heading">{t("session.howDidItFeel")}</Text>
             <SegmentedControl
-              options={FEELS}
+              options={[...feels]}
               value={feel}
               onChange={(value) =>
                 setFeel((cur) => (cur === value ? null : value))
@@ -318,10 +332,10 @@ export default function SessionScreen() {
           </Stack>
 
           <TextField
-            label="Comment (optional)"
+            label={t("session.comment")}
             value={comment}
             onChangeText={setComment}
-            placeholder="Anything worth remembering?"
+            placeholder={t("session.commentPlaceholder")}
             multiline
           />
 
@@ -329,13 +343,11 @@ export default function SessionScreen() {
             <View style={styles.painRow}>
               <IconWell icon={icons.warning} tone="warning" />
               <View style={styles.flex}>
-                <Text>Something hurt</Text>
-                <Text variant="caption">
-                  We will not push this exercise next time.
-                </Text>
+                <Text>{t("session.somethingHurt")}</Text>
+                <Text variant="caption">{t("session.painCaption")}</Text>
               </View>
               <Switch
-                accessibilityLabel="Flag pain"
+                accessibilityLabel={t("session.flagPain")}
                 value={pain}
                 onValueChange={(value) => {
                   setPain(value);
@@ -351,12 +363,15 @@ export default function SessionScreen() {
             </View>
             {pain ? (
               <View style={styles.painChoices}>
-                <Text variant="label">Which exercise?</Text>
+                <Text variant="label">{t("session.whichExercise")}</Text>
                 <View style={styles.chipWrap}>
                   {state.exercises.map((exercise) => (
                     <Chip
                       key={exercise.id}
-                      label={exercise.exercise_name ?? "Exercise"}
+                      label={displayName(
+                        exercise.exercise_name,
+                        t("common.exercise"),
+                      )}
                       selected={painExerciseId === exercise.exercise_id}
                       onPress={() => setPainExerciseId(exercise.exercise_id)}
                     />
@@ -368,7 +383,7 @@ export default function SessionScreen() {
 
           {state.hadSkip ? (
             <TextField
-              label="Why did you skip?"
+              label={t("session.whySkip")}
               value={skipReason}
               onChangeText={setSkipReason}
             />
@@ -395,6 +410,7 @@ export default function SessionScreen() {
     elapsedSec != null && durationTarget > 0 && elapsedSec > durationTarget;
   const plannedReps = current.target_reps ?? 0;
   const reps = Math.max(0, plannedReps + repsDelta);
+  const currentName = displayName(current.exercise_name, t("common.exercise"));
 
   return (
     <>
@@ -403,17 +419,20 @@ export default function SessionScreen() {
           <View style={styles.topBar}>
             <IconButton
               icon={icons.list}
-              label="Session list"
+              label={t("session.list")}
               variant="filled"
               onPress={() => setListOpen(true)}
             />
             <Text variant="label" tabular>
-              Exercise {state.exerciseIndex + 1} of {state.exercises.length}
+              {t("session.exerciseOf", {
+                current: state.exerciseIndex + 1,
+                total: state.exercises.length,
+              })}
             </Text>
             <View style={styles.topActions}>
               <IconButton
                 icon={icons.pause}
-                label="Pause session"
+                label={t("session.pause")}
                 variant="filled"
                 onPress={() => {
                   void run(() => pauseSession(state));
@@ -421,7 +440,7 @@ export default function SessionScreen() {
               />
               <IconButton
                 icon={icons.close}
-                label="Leave session"
+                label={t("session.leave")}
                 variant="filled"
                 tone="default"
                 onPress={() =>
@@ -439,15 +458,15 @@ export default function SessionScreen() {
           <>
             <View style={styles.center}>
               <IconWell icon={icons.pause} tone="accent" size={56} round />
-              <Text variant="eyebrow">Paused</Text>
+              <Text variant="eyebrow">{t("session.paused")}</Text>
               <Text variant="display" tabular>
                 {formatDuration(clock - state.startedAt)}
               </Text>
-              <Text variant="bodySecondary">Timers are on hold</Text>
+              <Text variant="bodySecondary">{t("session.timersOnHold")}</Text>
             </View>
             <Button
               size="lg"
-              label="Resume"
+              label={t("common.resume")}
               icon={icons.play}
               style={styles.done}
               onPress={() => {
@@ -467,13 +486,16 @@ export default function SessionScreen() {
                 />
                 <Card tone="raised" style={styles.upNext}>
                   <Stack gap="xxs">
-                    <Text variant="eyebrow">Up next</Text>
+                    <Text variant="eyebrow">{t("session.upNext")}</Text>
                     <Text variant="heading" numberOfLines={1}>
-                      {current.exercise_name}
+                      {currentName}
                     </Text>
                     <Text variant="bodySecondary" tabular>
-                      Set {state.setIndex + 1} of {current.sets} ·{" "}
-                      {formatTarget(current)}
+                      {t("session.setOf", {
+                        current: state.setIndex + 1,
+                        total: current.sets,
+                      })}{" "}
+                      · {formatTarget(current)}
                     </Text>
                   </Stack>
                 </Card>
@@ -481,14 +503,17 @@ export default function SessionScreen() {
             ) : (
               <View style={styles.center}>
                 <Text variant="eyebrow">
-                  Set {state.setIndex + 1} of {current.sets}
+                  {t("session.setOf", {
+                    current: state.setIndex + 1,
+                    total: current.sets,
+                  })}
                 </Text>
                 <Text
                   variant="headline"
                   style={styles.centerText}
                   numberOfLines={2}
                 >
-                  {current.exercise_name}
+                  {currentName}
                 </Text>
 
                 {isDuration ? (
@@ -499,7 +524,9 @@ export default function SessionScreen() {
                         : durationRemaining}
                     </Text>
                     <Text variant="bodySecondary">
-                      {durationOver ? "seconds over target" : "seconds left"}
+                      {durationOver
+                        ? t("session.secondsOver")
+                        : t("session.secondsLeft")}
                     </Text>
                   </View>
                 ) : (
@@ -508,8 +535,10 @@ export default function SessionScreen() {
                       {reps}
                     </Text>
                     <Text variant="bodySecondary">
-                      {reps === 1 ? "rep" : "reps"}
-                      {repsDelta !== 0 ? ` · planned ${plannedReps}` : ""}
+                      {t("session.rep", { count: reps })}
+                      {repsDelta !== 0
+                        ? ` · ${t("session.plannedReps", { count: plannedReps })}`
+                        : ""}
                     </Text>
                   </View>
                 )}
@@ -525,11 +554,13 @@ export default function SessionScreen() {
                   <View style={styles.stepperWrap}>
                     <Stepper
                       variant="inline"
-                      label="Reps"
+                      label={t("session.reps")}
                       value={reps}
                       min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
                       max={plannedReps + MAX_REPS_DELTA}
-                      format={(value) => `${value} reps`}
+                      format={(value) =>
+                        t("session.repsFormat", { count: value })
+                      }
                       onChange={(value) => setRepsDelta(value - plannedReps)}
                     />
                   </View>
@@ -543,13 +574,13 @@ export default function SessionScreen() {
                 <>
                   <Button
                     size="lg"
-                    label="Skip rest"
+                    label={t("session.skipRest")}
                     onPress={() => {
                       void run(() => endRest(state));
                     }}
                   />
                   <Button
-                    label="Add 15 seconds"
+                    label={t("session.add15s")}
                     variant="secondary"
                     onPress={() => {
                       void run(() => extendRest(state, 15));
@@ -560,7 +591,7 @@ export default function SessionScreen() {
                 <>
                   <Button
                     size="lg"
-                    label="Done"
+                    label={t("common.done")}
                     icon={icons.checkmark}
                     style={styles.done}
                     onPress={() => {
@@ -578,18 +609,18 @@ export default function SessionScreen() {
                     }}
                   />
                   <Button
-                    label="Skip…"
+                    label={t("session.skipEllipsis")}
                     variant="tertiary"
                     size="sm"
                     style={styles.skip}
                     haptic={false}
                     onPress={() => {
                       showDialog({
-                        title: "Skip",
+                        title: t("session.skipTitle"),
                         icon: icons.skip,
                         actions: [
                           {
-                            label: "Skip this set",
+                            label: t("session.skipSet"),
                             variant: "secondary",
                             onPress: () => {
                               void run(() =>
@@ -598,13 +629,13 @@ export default function SessionScreen() {
                             },
                           },
                           {
-                            label: "Skip this exercise",
+                            label: t("session.skipExercise"),
                             variant: "destructive",
                             onPress: () => {
                               void run(() => skipExercise(state));
                             },
                           },
-                          { label: "Cancel", variant: "tertiary" },
+                          { label: t("common.cancel"), variant: "tertiary" },
                         ],
                       });
                     }}
@@ -613,7 +644,7 @@ export default function SessionScreen() {
               )}
               {!isRest ? (
                 <Text variant="caption" style={styles.centerText}>
-                  Next: {upcomingLabel(state)}
+                  {t("session.next", { label: upcomingLabel(state, t) })}
                 </Text>
               ) : null}
             </Stack>
@@ -622,7 +653,7 @@ export default function SessionScreen() {
       </Screen>
 
       <Sheet visible={listOpen} onDismiss={() => setListOpen(false)}>
-        <Text variant="title">This session</Text>
+        <Text variant="title">{t("session.thisSession")}</Text>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -632,6 +663,10 @@ export default function SessionScreen() {
             {state.exercises.map((exercise, index) => {
               const done = index < state.exerciseIndex;
               const now_ = index === state.exerciseIndex;
+              const name = displayName(
+                exercise.exercise_name,
+                t("common.exercise"),
+              );
               return (
                 <Pressable
                   key={exercise.id}
@@ -639,20 +674,25 @@ export default function SessionScreen() {
                   disabled={index <= state.exerciseIndex}
                   onPress={() => {
                     showDialog({
-                      title: "Skip ahead?",
-                      message: `Remaining sets before ${exercise.exercise_name ?? "that exercise"} will be marked skipped.`,
+                      title: t("session.skipAheadTitle"),
+                      message: t("session.skipAheadMessage", {
+                        name: displayName(
+                          exercise.exercise_name,
+                          t("common.thatExercise"),
+                        ),
+                      }),
                       icon: icons.skip,
                       iconTone: "warning",
                       actions: [
                         {
-                          label: "Skip ahead",
+                          label: t("session.skipAhead"),
                           variant: "destructive",
                           onPress: () => {
                             setListOpen(false);
                             void run(() => jumpToExercise(state, index));
                           },
                         },
-                        { label: "Cancel", variant: "tertiary" },
+                        { label: t("common.cancel"), variant: "tertiary" },
                       ],
                     });
                   }}
@@ -671,7 +711,7 @@ export default function SessionScreen() {
                       numberOfLines={1}
                       style={done ? styles.doneText : undefined}
                     >
-                      {exercise.exercise_name}
+                      {name}
                     </Text>
                     <Text variant="caption" numberOfLines={1}>
                       {formatPrescription(exercise)}
@@ -679,7 +719,7 @@ export default function SessionScreen() {
                   </View>
                   {now_ ? (
                     <View style={{ alignSelf: "center" }}>
-                      <Pill label="Now" tone="accent" />
+                      <Pill label={t("session.now")} tone="accent" />
                     </View>
                   ) : null}
                   {!done && !now_ ? (
@@ -695,11 +735,20 @@ export default function SessionScreen() {
   );
 }
 
+function displayName(name: string | null | undefined, fallback: string) {
+  if (!name) return fallback;
+  return exerciseDisplayName(name, "library");
+}
+
 function SetDots({ total, done }: { total: number; done: number }) {
+  const t = useT();
   return (
     <View
       style={styles.dots}
-      accessibilityLabel={`Set ${done + 1} of ${total}`}
+      accessibilityLabel={t("session.setA11y", {
+        current: done + 1,
+        total,
+      })}
     >
       {Array.from({ length: total }, (_, index) => (
         <View
@@ -724,13 +773,21 @@ function exerciseSegments(state: ActiveSetState) {
   });
 }
 
-function upcomingLabel(state: ActiveSetState) {
+function upcomingLabel(
+  state: ActiveSetState,
+  t: (scope: string, options?: Record<string, unknown>) => string,
+) {
   const current = state.exercises[state.exerciseIndex];
-  if (!current) return "Finish";
+  if (!current) return t("session.finish");
   if (state.setIndex + 1 < current.sets) {
-    return `${current.exercise_name ?? "This exercise"} · set ${state.setIndex + 2}`;
+    return t("session.nextSet", {
+      name: displayName(current.exercise_name, t("common.thisExercise")),
+      set: state.setIndex + 2,
+    });
   }
-  return state.exercises[state.exerciseIndex + 1]?.exercise_name ?? "Finish";
+  const next = state.exercises[state.exerciseIndex + 1];
+  if (!next) return t("session.finish");
+  return displayName(next.exercise_name, t("session.finish"));
 }
 
 const styles = StyleSheet.create({

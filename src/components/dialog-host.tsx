@@ -10,11 +10,10 @@ import {
   subscribeDialog,
   type DialogAction,
 } from "@/lib/dialog";
+import { t } from "@/i18n";
 import { colors, radius, spacing } from "@/theme";
 
 const MODAL_CLOSE_MS = 350;
-
-const DEFAULT_ACTIONS: DialogAction[] = [{ label: "Got it", variant: "primary" }];
 
 /** Renders the dialog requested through `showDialog`. Mount once at the root. */
 export function DialogHost() {
@@ -30,7 +29,10 @@ export function DialogHost() {
     if (current?.onDismiss) setTimeout(current.onDismiss, MODAL_CLOSE_MS);
   };
 
-  const actions = dialog?.actions ?? DEFAULT_ACTIONS;
+  const defaultActions: DialogAction[] = [
+    { label: t("common.gotIt"), variant: "primary" },
+  ];
+  const actions = dialog?.actions ?? defaultActions;
   // A filled red button only makes sense when destructive *is* the main choice
   // ("Delete? Delete / Cancel"). Next to a safe primary action it drops to red
   // text, so the dialog reads: recommended (filled) > alternative > discard.
@@ -49,7 +51,7 @@ export function DialogHost() {
     >
       <View style={styles.root}>
         <Pressable
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t("common.dismiss")}
           style={styles.backdrop}
           onPress={dismiss}
         />

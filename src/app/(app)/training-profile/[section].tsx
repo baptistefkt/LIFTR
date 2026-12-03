@@ -14,12 +14,14 @@ import { LimitationsStep } from "@/components/onboarding/limitations-step";
 import { MeasurementsStep } from "@/components/onboarding/measurements-step";
 import {
   parseTrainingProfileSection,
-  TRAINING_PROFILE_SECTION_TITLES,
+  trainingProfileSectionTitle,
   type TrainingGoal,
   type TrainingLevel,
   type TrainingProfileSection,
 } from "@/domain/athlete-profile";
 import { spacing } from "@/theme";
+import { t } from "@/i18n";
+import { useT } from "@/providers/i18n-provider";
 
 const DEFAULT_SESSIONS = 3;
 
@@ -68,7 +70,7 @@ export default function TrainingProfileSectionScreen() {
     return (
       <>
         <Stack.Screen
-          options={{ title: TRAINING_PROFILE_SECTION_TITLES[section] }}
+          options={{ title: trainingProfileSectionTitle(section) }}
         />
         <Screen>
           <SkeletonRows count={4} />
@@ -113,6 +115,7 @@ function TrainingProfileSectionEditor({
   units: "metric" | "imperial";
   onboardingStatus: "pending" | "skipped" | "completed";
 }) {
+  const translate = useT();
   const saveStep = useMutation(api.athleteProfiles.saveStep);
   const completeOnboarding = useMutation(
     api.athleteProfiles.completeOnboarding,
@@ -157,7 +160,7 @@ function TrainingProfileSectionEditor({
         !draft.primaryGoal &&
         (draft.customGoal.trim() || draft.secondaryGoals.length > 0)
       ) {
-        setPrimaryError("Pick a primary goal, or clear secondary/custom goals.");
+        setPrimaryError(t("trainingProfile.primaryRequiredEdit"));
         return;
       }
     }
@@ -213,13 +216,13 @@ function TrainingProfileSectionEditor({
   return (
     <>
       <Stack.Screen
-        options={{ title: TRAINING_PROFILE_SECTION_TITLES[section] }}
+        options={{ title: trainingProfileSectionTitle(section) }}
       />
       <Screen
         footer={
           <Button
             size="lg"
-            label="Save"
+            label={translate("common.save")}
             loading={busy}
             onPress={() => {
               void save();
@@ -274,7 +277,7 @@ function TrainingProfileSectionEditor({
               }
               onWeightKgChange={(weightKg) => seedMeasurements({ weightKg })}
               onHeightCmChange={(heightCm) => seedMeasurements({ heightCm })}
-              hint="Change a value to include it in your saved profile."
+              hint={translate("trainingProfile.measurementsHintEdit")}
             />
           ) : null}
         </UIStack>

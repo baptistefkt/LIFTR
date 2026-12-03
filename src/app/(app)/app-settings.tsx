@@ -20,26 +20,16 @@ import {
 import { setHapticsEnabledCache } from "@/lib/haptics";
 import { setTimerSoundEnabledCache } from "@/lib/timer-sound";
 import { sectionGap, spacing } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
+import type { AppLocale } from "@/i18n";
 
 const LOCALE_OPTIONS = [
-  { value: "en", label: "English" },
-  { value: "fr", label: "Français" },
-] as const;
-
-type Locale = (typeof LOCALE_OPTIONS)[number]["value"];
-
-const UNITS_OPTIONS = [
-  { value: "metric", label: "Kilograms" },
-  { value: "imperial", label: "Pounds" },
-] as const;
-
-function localeLabel(locale: Locale): string {
-  return (
-    LOCALE_OPTIONS.find((option) => option.value === locale)?.label ?? locale
-  );
-}
+  { value: "en" as const, labelKey: "settings.localeEn" },
+  { value: "fr" as const, labelKey: "settings.localeFr" },
+];
 
 export default function AppSettingsScreen() {
+  const t = useT();
   const user = useQuery(api.users.currentUser);
   const updatePreferences = useMutation(api.users.updatePreferences);
   const [timerSound, setTimerSound] = useState(true);
@@ -62,21 +52,29 @@ export default function AppSettingsScreen() {
     }, []),
   );
 
-  const locale = user?.locale ?? "en";
+  const locale = (user?.locale ?? "en") as AppLocale;
   const units = user?.units ?? "metric";
+
+  const unitsOptions = [
+    { value: "metric" as const, label: t("settings.unitsMetric") },
+    { value: "imperial" as const, label: t("settings.unitsImperial") },
+  ];
+
+  const localeLabel = (value: AppLocale) =>
+    t(value === "fr" ? "settings.localeFr" : "settings.localeEn");
 
   return (
     <Screen>
       <Stack style={styles.sections}>
         <ListGroup>
           <ListRow
-            title="Sounds"
-            subtitle="App audio feedback, including timer beeps"
+            title={t("settings.sounds")}
+            subtitle={t("settings.soundsSubtitle")}
             icon={icons.speaker}
             showChevron={false}
             right={
               <ThemedSwitch
-                accessibilityLabel="Sounds"
+                accessibilityLabel={t("settings.sounds")}
                 value={timerSound}
                 onValueChange={(value) => {
                   setTimerSound(value);
@@ -87,13 +85,13 @@ export default function AppSettingsScreen() {
             }
           />
           <ListRow
-            title="Haptic feedback"
-            subtitle="Vibration on taps, timers, and actions"
+            title={t("settings.haptics")}
+            subtitle={t("settings.hapticsSubtitle")}
             icon={icons.haptics}
             showChevron={false}
             right={
               <ThemedSwitch
-                accessibilityLabel="Haptic feedback"
+                accessibilityLabel={t("settings.haptics")}
                 value={haptics}
                 onValueChange={(value) => {
                   setHaptics(value);
@@ -104,7 +102,7 @@ export default function AppSettingsScreen() {
             }
           />
           <ListRow
-            title="Language"
+            title={t("settings.language")}
             icon={icons.globe}
             right={localeLabel(locale)}
             onPress={() => setLanguageOpen(true)}
@@ -113,9 +111,9 @@ export default function AppSettingsScreen() {
         </ListGroup>
 
         <Stack gap="xs">
-          <Text variant="eyebrow">Units</Text>
+          <Text variant="eyebrow">{t("settings.units")}</Text>
           <SegmentedControl
-            options={UNITS_OPTIONS}
+            options={unitsOptions}
             value={units}
             onChange={(value) => {
               void updatePreferences({ units: value });
@@ -130,14 +128,14 @@ export default function AppSettingsScreen() {
         size="fit"
       >
         <Stack gap="md" style={styles.sheetBody}>
-          <Text variant="title">Language</Text>
+          <Text variant="title">{t("settings.language")}</Text>
           <ListGroup>
             {LOCALE_OPTIONS.map((option, index) => {
               const selected = option.value === locale;
               return (
                 <ListRow
                   key={option.value}
-                  title={option.label}
+                  title={t(option.labelKey)}
                   showChevron={false}
                   right={
                     selected ? (

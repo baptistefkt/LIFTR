@@ -42,13 +42,11 @@ import {
   type WorkoutExercise,
 } from "@/db/repositories";
 import { spacing } from "@/theme";
-
-const TRACKING_MODES = [
-  { value: "reps", label: "Reps" },
-  { value: "duration", label: "Duration" },
-] as const;
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 
 export default function SessionEditScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [sessionName, setSessionName] = useState("");
   const [weekdays, setWeekdays] = useState<number[]>([]);
@@ -62,6 +60,18 @@ export default function SessionEditScreen() {
   const [draft, setDraft] = useState<WorkoutExercise[]>([]);
   const [dragging, setDragging] = useState(false);
   const [ready, setReady] = useState(false);
+
+  const trackingModes = useMemo(
+    () =>
+      [
+        { value: "reps" as const, label: t("sessionEdit.trackingReps") },
+        {
+          value: "duration" as const,
+          label: t("sessionEdit.trackingDuration"),
+        },
+      ] as const,
+    [t],
+  );
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -131,10 +141,10 @@ export default function SessionEditScreen() {
     () =>
       draft.map((item) => ({
         id: item.id,
-        title: item.exercise_name ?? "Exercise",
+        title: displayExerciseName(item.exercise_name, t),
         subtitle: formatPrescription(item),
       })),
-    [draft],
+    [draft, t],
   );
 
   function startReordering() {
@@ -181,7 +191,7 @@ export default function SessionEditScreen() {
   const schedulePill =
     scheduleMode === "weekly"
       ? {
-          label: weekdaysLabel ?? "Needs schedule",
+          label: weekdaysLabel ?? t("sessionEdit.needsSchedule"),
           tone: (weekdaysLabel ? "accent" : "warning") as
             | "accent"
             | "warning",
@@ -191,14 +201,15 @@ export default function SessionEditScreen() {
 
   const confirmDeleteSession = () => {
     showDialog({
-      title: `Delete ${sessionName || "this session"}?`,
-      message:
-        "This session and its exercises are removed. Past logs stay in history.",
+      title: t("sessionEdit.deleteTitle", {
+        name: sessionName || t("common.thisSession"),
+      }),
+      message: t("sessionEdit.deleteMessage"),
       icon: icons.trash,
       iconTone: "danger",
       actions: [
         {
-          label: "Delete session",
+          label: t("sessionEdit.delete"),
           variant: "destructive",
           onPress: () => {
             if (!id) return;
@@ -207,7 +218,7 @@ export default function SessionEditScreen() {
             });
           },
         },
-        { label: "Cancel", variant: "tertiary" },
+        { label: t("common.cancel"), variant: "tertiary" },
       ],
     });
   };
@@ -222,9 +233,13 @@ export default function SessionEditScreen() {
           // exercises steps back to secondary. An empty session can only add.
           reordering ? (
             <>
-              <Button size="lg" label="Save order" onPress={() => void saveOrder()} />
               <Button
-                label="Cancel"
+                size="lg"
+                label={t("sessionEdit.saveOrder")}
+                onPress={() => void saveOrder()}
+              />
+              <Button
+                label={t("common.cancel")}
                 variant="tertiary"
                 onPress={cancelReordering}
               />
@@ -233,14 +248,14 @@ export default function SessionEditScreen() {
             <>
               <Button
                 size="lg"
-                label="Start session"
+                label={t("sessionEdit.start")}
                 icon={icons.play}
                 onPress={() => {
                   if (id && programId) void openSession(id, programId);
                 }}
               />
               <Button
-                label="Add exercise"
+                label={t("sessionEdit.addExercise")}
                 variant="secondary"
                 icon={icons.plus}
                 onPress={openLibrary}
@@ -249,7 +264,7 @@ export default function SessionEditScreen() {
           ) : (
             <Button
               size="lg"
-              label="Add exercise"
+              label={t("sessionEdit.addExercise")}
               icon={icons.plus}
               onPress={openLibrary}
             />
@@ -257,15 +272,15 @@ export default function SessionEditScreen() {
         }
       >
         <ScreenHeader
-          title={sessionName || "Session"}
+          title={sessionName || t("common.session")}
           subtitle={
             ready ? (
               <View style={styles.meta}>
                 <Pill
                   label={
                     items.length === 0
-                      ? "No exercises"
-                      : `${items.length} exercise${items.length === 1 ? "" : "s"}`
+                      ? t("sessionEdit.noExercises")
+                      : t("sessionEdit.exerciseCount", { count: items.length })
                   }
                 />
                 {schedulePill ? (
@@ -276,16 +291,16 @@ export default function SessionEditScreen() {
           }
           right={
             <MoreMenu
-              label="Session options"
+              label={t("sessionEdit.options")}
               actions={[
                 {
                   id: "edit",
-                  title: "Edit session",
+                  title: t("sessionEdit.edit"),
                   onPress: () => setEditingSession(true),
                 },
                 {
                   id: "delete",
-                  title: "Delete session",
+                  title: t("sessionEdit.delete"),
                   destructive: true,
                   onPress: confirmDeleteSession,
                 },
@@ -298,25 +313,25 @@ export default function SessionEditScreen() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={icons.dumbbell}
-            title="No exercises yet"
-            body="Pick exercises from the library, then set the load, reps and rest."
+            title={t("sessionEdit.emptyTitle")}
+            body={t("sessionEdit.emptyBody")}
           />
         ) : (
           <FadeIn>
             <Stack gap="sm">
               <SectionHeader
-                title="Exercises"
+                title={t("sessionEdit.exercises")}
                 actionLabel={
-                  items.length > 1 && !reordering ? "Reorder" : undefined
+                  items.length > 1 && !reordering
+                    ? t("common.reorder")
+                    : undefined
                 }
                 actionIcon={icons.reorder}
                 onAction={startReordering}
               />
               {reordering ? (
                 <>
-                  <Text variant="caption">
-                    Hold the handle and drag a row to move it.
-                  </Text>
+                  <Text variant="caption">{t("sessionEdit.reorderHint")}</Text>
                   <ReorderList
                     items={reorderItems}
                     onReorder={applyDrop}
@@ -340,8 +355,8 @@ export default function SessionEditScreen() {
 
       <SessionSheet
         visible={editingSession}
-        title="Edit session"
-        submitLabel="Save"
+        title={t("sessionEdit.edit")}
+        submitLabel={t("common.save")}
         scheduleMode={scheduleMode}
         initialName={sessionName}
         initialWeekdays={weekdays}
@@ -362,36 +377,36 @@ export default function SessionEditScreen() {
         {editing ? (
           <>
             <Stack gap="xxs">
-              <Text variant="eyebrow">Edit exercise</Text>
+              <Text variant="eyebrow">{t("sessionEdit.editExercise")}</Text>
               <Text variant="title" numberOfLines={2}>
-                {editing.exercise_name ?? "Exercise"}
+                {displayExerciseName(editing.exercise_name, t)}
               </Text>
             </Stack>
             <Stack gap="xs">
-              <Text variant="label">Tracked by</Text>
+              <Text variant="label">{t("sessionEdit.trackedBy")}</Text>
               <SegmentedControl
-                options={TRACKING_MODES}
+                options={[...trackingModes]}
                 value={editing.tracking_mode}
                 onChange={(trackingMode) => save(editing, { trackingMode })}
               />
             </Stack>
             <View style={styles.grid}>
               <Stepper
-                label="Sets"
+                label={t("sessionEdit.sets")}
                 value={editing.sets}
                 min={1}
                 onChange={(sets) => save(editing, { sets })}
               />
               {editing.tracking_mode === "reps" ? (
                 <Stepper
-                  label="Reps"
+                  label={t("sessionEdit.trackingReps")}
                   value={editing.target_reps ?? 8}
                   min={1}
                   onChange={(targetReps) => save(editing, { targetReps })}
                 />
               ) : (
                 <Stepper
-                  label="Seconds"
+                  label={t("sessionEdit.seconds")}
                   value={editing.target_duration_sec ?? 30}
                   min={5}
                   step={5}
@@ -403,15 +418,17 @@ export default function SessionEditScreen() {
             </View>
             <View style={styles.grid}>
               <Stepper
-                label="Load (kg)"
+                label={t("sessionEdit.loadKg")}
                 value={editing.load_kg ?? 0}
                 min={0}
                 step={2.5}
-                format={(value) => (value === 0 ? "None" : String(value))}
+                format={(value) =>
+                  value === 0 ? t("common.none") : String(value)
+                }
                 onChange={(loadKg) => save(editing, { loadKg })}
               />
               <Stepper
-                label="Rest (sec)"
+                label={t("sessionEdit.restSec")}
                 value={editing.rest_sec}
                 min={0}
                 step={15}
@@ -419,31 +436,37 @@ export default function SessionEditScreen() {
               />
             </View>
             <Button
-              label="Done"
+              label={t("common.done")}
               variant="secondary"
               onPress={() => setEditingId(null)}
             />
             <Button
-              label="Remove from session"
+              label={t("sessionEdit.removeFromSession")}
               variant="destructive"
               size="sm"
               onPress={() => {
                 const target = editing;
                 setEditingId(null);
                 showDialog({
-                  title: `Remove ${target.exercise_name ?? "this exercise"}?`,
-                  message: "It leaves this session. Past logs stay in history.",
+                  title: t("sessionEdit.removeTitle", {
+                    name: displayExerciseName(
+                      target.exercise_name,
+                      t,
+                      "thisExercise",
+                    ),
+                  }),
+                  message: t("sessionEdit.removeMessage"),
                   icon: icons.trash,
                   iconTone: "danger",
                   actions: [
                     {
-                      label: "Remove",
+                      label: t("common.remove"),
                       variant: "destructive",
                       onPress: () => {
                         void deleteWorkoutExercise(target.id).then(reload);
                       },
                     },
-                    { label: "Cancel", variant: "tertiary" },
+                    { label: t("common.cancel"), variant: "tertiary" },
                   ],
                 });
               }}
@@ -453,6 +476,15 @@ export default function SessionEditScreen() {
       </Sheet>
     </>
   );
+}
+
+function displayExerciseName(
+  name: string | null | undefined,
+  t: (scope: string) => string,
+  fallbackKey: "exercise" | "thisExercise" = "exercise",
+) {
+  if (!name) return t(`common.${fallbackKey}`);
+  return exerciseDisplayName(name, "library");
 }
 
 const styles = StyleSheet.create({

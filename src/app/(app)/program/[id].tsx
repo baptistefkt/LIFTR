@@ -33,8 +33,10 @@ import {
   type Program,
   type SessionSummary,
 } from "@/db/repositories";
+import { useT } from "@/providers/i18n-provider";
 
 export default function ProgramDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [program, setProgram] = useState<Program | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -58,7 +60,7 @@ export default function ProgramDetailScreen() {
     }, [reload]),
   );
 
-  const name = program?.name ?? "Program";
+  const name = program?.name ?? t("common.program");
   const isActive = program?.status === "active";
   const scheduleMode = normalizeScheduleMode(program?.schedule_mode);
   const weekdaysUnion = useMemo(() => {
@@ -75,14 +77,13 @@ export default function ProgramDetailScreen() {
 
   const confirmDeleteProgram = () => {
     showDialog({
-      title: `Delete ${name}?`,
-      message:
-        "All sessions in it are removed. Past workout logs stay in history.",
+      title: t("programDetail.deleteTitle", { name }),
+      message: t("programDetail.deleteMessage"),
       icon: icons.trash,
       iconTone: "danger",
       actions: [
         {
-          label: "Delete program",
+          label: t("programDetail.deleteAction"),
           variant: "destructive",
           onPress: () => {
             if (!id) return;
@@ -91,7 +92,7 @@ export default function ProgramDetailScreen() {
             });
           },
         },
-        { label: "Cancel", variant: "tertiary" },
+        { label: t("common.cancel"), variant: "tertiary" },
       ],
     });
   };
@@ -100,46 +101,44 @@ export default function ProgramDetailScreen() {
     if (!id) return;
     if (scheduleMode === "weekly") {
       showDialog({
-        title: "Switch to rotation?",
-        message:
-          "Weekday schedules on every session will be cleared. Home will show the next session by order.",
+        title: t("programDetail.switchRotationTitle"),
+        message: t("programDetail.switchRotationMessage"),
         icon: icons.program,
         actions: [
           {
-            label: "Use rotation",
+            label: t("programDetail.useRotation"),
             onPress: () => {
               void updateProgramScheduleMode(id, "rotation").then(reload);
             },
           },
-          { label: "Cancel", variant: "tertiary" },
+          { label: t("common.cancel"), variant: "tertiary" },
         ],
       });
       return;
     }
     showDialog({
-      title: "Switch to weekly schedule?",
-      message:
-        "Assign weekdays to each session. Home will only show sessions due today until days are set.",
+      title: t("programDetail.switchWeeklyTitle"),
+      message: t("programDetail.switchWeeklyMessage"),
       icon: icons.program,
       actions: [
         {
-          label: "Use weekly schedule",
+          label: t("programDetail.useWeekly"),
           onPress: () => {
             void updateProgramScheduleMode(id, "weekly").then(reload);
           },
         },
-        { label: "Cancel", variant: "tertiary" },
+        { label: t("common.cancel"), variant: "tertiary" },
       ],
     });
   };
 
   const subtitle = ready
     ? [
-        isActive ? "Active" : "Inactive",
+        isActive ? t("common.active") : t("common.inactive"),
         weekdaysUnion
           ? `${scheduleModeLabel(scheduleMode)} · ${weekdaysUnion}`
           : scheduleModeLabel(scheduleMode),
-        `${sessions.length} session${sessions.length === 1 ? "" : "s"}`,
+        t("programDetail.sessions", { count: sessions.length }),
       ].join(" · ")
     : undefined;
 
@@ -150,7 +149,7 @@ export default function ProgramDetailScreen() {
         footer={
           <Button
             size="lg"
-            label="Add session"
+            label={t("programDetail.addSession")}
             icon={icons.plus}
             onPress={() => setCreating(true)}
           />
@@ -161,19 +160,21 @@ export default function ProgramDetailScreen() {
           subtitle={subtitle}
           right={
             <MoreMenu
-              label="Program options"
+              label={t("programDetail.options")}
               actions={[
                 {
                   id: "toggle-mode",
                   title:
                     scheduleMode === "weekly"
-                      ? "Use rotation"
-                      : "Use weekly schedule",
+                      ? t("programDetail.useRotation")
+                      : t("programDetail.useWeekly"),
                   onPress: confirmSwitchMode,
                 },
                 {
                   id: "toggle-active",
-                  title: isActive ? "Deactivate program" : "Activate program",
+                  title: isActive
+                    ? t("programDetail.deactivate")
+                    : t("programDetail.activate"),
                   onPress: () => {
                     if (!id) return;
                     void setProgramStatus(
@@ -184,7 +185,7 @@ export default function ProgramDetailScreen() {
                 },
                 {
                   id: "delete",
-                  title: "Delete program",
+                  title: t("programDetail.deleteAction"),
                   destructive: true,
                   onPress: confirmDeleteProgram,
                 },
@@ -197,8 +198,8 @@ export default function ProgramDetailScreen() {
         ) : sessions.length === 0 ? (
           <EmptyState
             icon={icons.list}
-            title="No sessions yet"
-            body="Add the days you want to repeat, like Push or Legs."
+            title={t("programDetail.emptyTitle")}
+            body={t("programDetail.emptyBody")}
           />
         ) : (
           <FadeIn>
@@ -208,7 +209,7 @@ export default function ProgramDetailScreen() {
                 const daysLabel = formatWeekdaysShort(days);
                 const scheduleLabel =
                   scheduleMode === "weekly"
-                    ? (daysLabel ?? "Needs schedule")
+                    ? (daysLabel ?? t("sessionEdit.needsSchedule"))
                     : null;
                 const scheduleTone =
                   scheduleMode === "weekly" && !daysLabel
@@ -242,8 +243,8 @@ export default function ProgramDetailScreen() {
 
       <SessionSheet
         visible={creating}
-        title="New session"
-        submitLabel="Add session"
+        title={t("programDetail.newSession")}
+        submitLabel={t("programDetail.addSession")}
         scheduleMode={scheduleMode}
         onCancel={() => setCreating(false)}
         onSubmit={async ({ name: sessionName, weekdays }) => {

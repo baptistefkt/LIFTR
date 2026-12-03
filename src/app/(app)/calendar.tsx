@@ -18,6 +18,7 @@ import {
   listSessionSummaries,
 } from "@/db/repositories";
 import { normalizeScheduleMode } from "@/lib/schedule-mode";
+import { useT } from "@/providers/i18n-provider";
 import { sectionGap } from "@/theme";
 
 type SessionRow = {
@@ -36,6 +37,7 @@ type ProgramGroup = {
 };
 
 export default function CalendarScreen() {
+  const t = useT();
   const [ready, setReady] = useState(false);
   const [groups, setGroups] = useState<ProgramGroup[]>([]);
   const [nextId, setNextId] = useState<string | null>(null);
@@ -89,18 +91,15 @@ export default function CalendarScreen() {
       ) : groups.length === 0 ? (
         <EmptyState
           icon={icons.list}
-          title="No sessions yet"
-          body="Create a program first, then add sessions you can start from here."
-          actionLabel="Go to Programs"
+          title={t("calendar.emptyTitle")}
+          body={t("calendar.emptyBody")}
+          actionLabel={t("calendar.goToPrograms")}
           onAction={() => router.push("/(app)/(tabs)/programs")}
         />
       ) : (
         <FadeIn>
           <Stack style={{ gap: sectionGap }}>
-            <Text variant="bodySecondary">
-              Start any session from an active program, not only the one that is
-              next.
-            </Text>
+            <Text variant="bodySecondary">{t("calendar.intro")}</Text>
             {groups.map((group) => (
               <Stack key={group.programId} gap="sm">
                 <SectionHeader title={group.programName} />
@@ -113,20 +112,25 @@ export default function CalendarScreen() {
                         title={row.title}
                         subtitle={
                           row.exerciseCount === 0
-                            ? "No exercises yet"
-                            : `${row.exerciseCount} exercise${row.exerciseCount === 1 ? "" : "s"}`
+                            ? t("calendar.noExercises")
+                            : t("calendar.exerciseCount", {
+                                count: row.exerciseCount,
+                              })
                         }
                         icon={icons.play}
                         iconTone={isNext ? "accent" : "neutral"}
                         right={
                           isNext ? (
-                            <Pill label="Next up" tone="accent" />
+                            <Pill label={t("calendar.nextUp")} tone="accent" />
                           ) : row.weekdaysLabel ? (
                             <Pill label={row.weekdaysLabel} />
                           ) : group.scheduleMode === "rotation" ? (
-                            <Pill label="Rotation" />
+                            <Pill label={t("schedule.rotation")} />
                           ) : (
-                            <Pill label="Needs schedule" tone="warning" />
+                            <Pill
+                              label={t("calendar.needsSchedule")}
+                              tone="warning"
+                            />
                           )
                         }
                         showChevron={false}

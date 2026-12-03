@@ -4,6 +4,7 @@ import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { Button } from "@/components/button";
 import { Sheet } from "@/components/sheet";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   visible: boolean;
@@ -47,6 +48,7 @@ function NameFormBody({
   onSubmit,
   onCancel,
 }: Omit<Props, "visible">) {
+  const t = useT();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -85,7 +87,7 @@ function NameFormBody({
           void submit();
         }}
       />
-      <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+      <Button label={t("common.cancel")} variant="tertiary" onPress={onCancel} />
     </Stack>
   );
 }

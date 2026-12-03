@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
-import { WEEKDAY_LABELS_SHORT, type WeekdayIndex } from "@/lib/weekdays";
+import { weekdayShortLabel, type WeekdayIndex } from "@/lib/weekdays";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
 };
 
 export function WeekdayPicker({ value, onChange }: Props) {
+  const t = useT();
+  void t; // ensure re-render on locale change
   const selected = new Set(value);
 
   function toggle(day: WeekdayIndex) {
@@ -20,12 +23,12 @@ export function WeekdayPicker({ value, onChange }: Props) {
 
   return (
     <View style={styles.row} accessibilityRole="summary">
-      {WEEKDAY_LABELS_SHORT.map((label, index) => {
-        const day = index as WeekdayIndex;
+      {([0, 1, 2, 3, 4, 5, 6] as WeekdayIndex[]).map((day) => {
+        const label = weekdayShortLabel(day);
         const on = selected.has(day);
         return (
           <Pressable
-            key={label}
+            key={day}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={label}

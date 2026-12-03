@@ -1,6 +1,7 @@
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Stepper } from "@/components/stepper";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   birthYear: number | null;
@@ -43,8 +44,9 @@ export function MeasurementsStep({
   onBirthYearChange,
   onWeightKgChange,
   onHeightCmChange,
-  hint = "Change any value to save measurements. Skip this step to leave them blank.",
+  hint,
 }: Props) {
+  const t = useT();
   const imperial = units === "imperial";
   const weightDisplay = weightKg == null ? null : imperial ? kgToLb(weightKg) : weightKg;
   const heightDisplay =
@@ -53,15 +55,12 @@ export function MeasurementsStep({
   return (
     <Stack gap="md">
       <Stack gap="xxs">
-        <Text variant="title">Optional measurements</Text>
-        <Text variant="bodySecondary">
-          All optional. Stored in metric for consistency; display follows your
-          unit preference.
-        </Text>
+        <Text variant="title">{t("onboarding.measurementsTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.measurementsBody")}</Text>
       </Stack>
 
       <Stepper
-        label="Birth year"
+        label={t("onboarding.birthYear")}
         value={birthYear ?? DEFAULT_BIRTH_YEAR}
         onChange={(year) => onBirthYearChange(year)}
         min={1920}
@@ -70,7 +69,7 @@ export function MeasurementsStep({
       />
 
       <Stepper
-        label={imperial ? "Weight (lb)" : "Weight (kg)"}
+        label={imperial ? t("onboarding.weightLb") : t("onboarding.weightKg")}
         value={
           weightDisplay ??
           (imperial ? kgToLb(DEFAULT_WEIGHT_KG) : DEFAULT_WEIGHT_KG)
@@ -86,7 +85,7 @@ export function MeasurementsStep({
       />
 
       <Stepper
-        label={imperial ? "Height (in)" : "Height (cm)"}
+        label={imperial ? t("onboarding.heightIn") : t("onboarding.heightCm")}
         value={
           heightDisplay ??
           (imperial ? cmToIn(DEFAULT_HEIGHT_CM) : DEFAULT_HEIGHT_CM)
@@ -99,7 +98,9 @@ export function MeasurementsStep({
         variant="tile"
       />
 
-      <Text variant="caption">{hint}</Text>
+      <Text variant="caption">
+        {hint ?? t("onboarding.measurementsHint")}
+      </Text>
     </Stack>
   );
 }

@@ -3,10 +3,13 @@ import * as Haptics from "@/lib/haptics";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import {
+  levelDescription,
+  levelLabel,
   TRAINING_LEVEL_OPTIONS,
   type TrainingLevel,
 } from "@/domain/athlete-profile";
 import { colors, radius, spacing, typography } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   value: TrainingLevel | null;
@@ -14,13 +17,12 @@ type Props = {
 };
 
 export function ExperienceStep({ value, onChange }: Props) {
+  const t = useT();
   return (
     <Stack gap="md">
       <Stack gap="xxs">
-        <Text variant="title">Your experience</Text>
-        <Text variant="bodySecondary">
-          Pick the level that best matches how you train today.
-        </Text>
+        <Text variant="title">{t("onboarding.experienceTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.experienceBody")}</Text>
       </Stack>
       <Stack gap="sm">
         {TRAINING_LEVEL_OPTIONS.map((option) => {
@@ -37,13 +39,13 @@ export function ExperienceStep({ value, onChange }: Props) {
               style={[styles.card, selected && styles.cardSelected]}
             >
               <Text style={[styles.label, selected && styles.labelSelected]}>
-                {option.label}
+                {levelLabel(option.value)}
               </Text>
               <Text
                 variant="caption"
                 style={selected ? styles.descSelected : undefined}
               >
-                {option.description}
+                {levelDescription(option.value)}
               </Text>
             </Pressable>
           );

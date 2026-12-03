@@ -3,19 +3,18 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Wordmark } from "@/components/wordmark";
 import { spacing } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 export function WelcomeStep() {
+  const t = useT();
   return (
     <Stack gap="lg">
       <View style={styles.brand}>
         <Wordmark />
       </View>
       <Stack gap="sm">
-        <Text variant="largeTitle">Build your training profile</Text>
-        <Text variant="bodySecondary">
-          A few optional questions help LIFTR tailor progression later. You can
-          skip any step — or the whole flow — and finish from Profile anytime.
-        </Text>
+        <Text variant="largeTitle">{t("onboarding.welcomeTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.welcomeBody")}</Text>
       </Stack>
     </Stack>
   );

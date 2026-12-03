@@ -4,6 +4,7 @@ import { Icon, icons } from "@/components/icon";
 import { IconButton } from "@/components/icon-button";
 import { Pill } from "@/components/pill";
 import { Text } from "@/components/text";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
@@ -28,10 +29,11 @@ export function SessionCard({
   onPress,
   onStart,
 }: Props) {
+  const t = useT();
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`Session ${name}`}
+      accessibilityLabel={t("sessionCard.a11y", { name })}
       style={styles.card}
     >
       <View style={styles.row}>
@@ -46,8 +48,8 @@ export function SessionCard({
             <Pill
               label={
                 exerciseCount === 0
-                  ? "No exercises"
-                  : `${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"}`
+                  ? t("sessionEdit.noExercises")
+                  : t("sessionEdit.exerciseCount", { count: exerciseCount })
               }
             />
             {scheduleLabel ? (
@@ -58,7 +60,7 @@ export function SessionCard({
         {onStart ? (
           <IconButton
             icon={icons.play}
-            label={`Start ${name}`}
+            label={t("sessionCard.startA11y", { name })}
             variant="accent"
             size={16}
             onPress={onStart}

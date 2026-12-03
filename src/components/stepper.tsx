@@ -3,6 +3,7 @@ import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, touchTarget, typography } from "@/theme";
 
 type Props = {
@@ -29,6 +30,7 @@ export function Stepper({
   variant = "tile",
   style,
 }: Props) {
+  const t = useT();
   const display = format ? format(value) : String(value);
   const canDecrease = value > min;
   const canIncrease = max == null || value < max;
@@ -41,7 +43,7 @@ export function Stepper({
   const control = (
     <View style={styles.control}>
       <StepButton
-        label={`Decrease ${label}`}
+        label={t("common.decreaseA11y", { label })}
         icon="minus"
         disabled={!canDecrease}
         onPress={() => change(Math.max(min, value - step))}
@@ -50,7 +52,7 @@ export function Stepper({
         {display}
       </Text>
       <StepButton
-        label={`Increase ${label}`}
+        label={t("common.increaseA11y", { label })}
         icon="plus"
         disabled={!canIncrease}
         onPress={() => change(max == null ? value + step : Math.min(max, value + step))}

@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 export const TRAINING_LEVELS = [
   "beginner",
   "intermediate",
@@ -18,36 +20,11 @@ export type TrainingGoal = (typeof TRAINING_GOALS)[number];
 
 export const TRAINING_LEVEL_OPTIONS: {
   value: TrainingLevel;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "beginner",
-    label: "Beginner",
-    description: "New to structured training or returning after a long break",
-  },
-  {
-    value: "intermediate",
-    label: "Intermediate",
-    description: "Comfortable with the basics and training consistently",
-  },
-  {
-    value: "advanced",
-    label: "Advanced",
-    description: "Years of progressive training with solid technique",
-  },
-];
+}[] = TRAINING_LEVELS.map((value) => ({ value }));
 
 export const TRAINING_GOAL_OPTIONS: {
   value: TrainingGoal;
-  label: string;
-}[] = [
-  { value: "hypertrophy", label: "Hypertrophy" },
-  { value: "strength", label: "Strength" },
-  { value: "endurance", label: "Muscular endurance" },
-  { value: "fat_loss", label: "Fat loss" },
-  { value: "general_fitness", label: "General fitness" },
-];
+}[] = TRAINING_GOALS.map((value) => ({ value }));
 
 export const ONBOARDING_STEPS = [
   "welcome",
@@ -70,16 +47,11 @@ export const TRAINING_PROFILE_SECTIONS = [
 
 export type TrainingProfileSection = (typeof TRAINING_PROFILE_SECTIONS)[number];
 
-export const TRAINING_PROFILE_SECTION_TITLES: Record<
-  TrainingProfileSection,
-  string
-> = {
-  experience: "Experience",
-  goals: "Goals",
-  availability: "Availability",
-  limitations: "Limitations",
-  measurements: "Measurements",
-};
+export function trainingProfileSectionTitle(
+  section: TrainingProfileSection,
+): string {
+  return t(`trainingProfile.${section}`);
+}
 
 export function parseTrainingProfileSection(
   value: string | string[] | undefined,
@@ -98,17 +70,15 @@ export function parseTrainingProfileSection(
 }
 
 export function goalLabel(goal: TrainingGoal): string {
-  return (
-    TRAINING_GOAL_OPTIONS.find((option) => option.value === goal)?.label ??
-    goal
-  );
+  return t(`athleteProfile.goal.${goal}`);
 }
 
 export function levelLabel(level: TrainingLevel): string {
-  return (
-    TRAINING_LEVEL_OPTIONS.find((option) => option.value === level)?.label ??
-    level
-  );
+  return t(`athleteProfile.level.${level}`);
+}
+
+export function levelDescription(level: TrainingLevel): string {
+  return t(`athleteProfile.level.${level}Desc`);
 }
 
 /** True when at least one athletic field has been saved (wizard no longer needed). */

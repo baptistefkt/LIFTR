@@ -1,5 +1,8 @@
+import { t } from "@/i18n";
+
 /** Monday-first weekday index: 0=Mon … 6=Sun. */
 
+/** @deprecated Prefer weekdayShortLabel — kept for non-reactive call sites. */
 export const WEEKDAY_LABELS_SHORT = [
   "Mon",
   "Tue",
@@ -10,6 +13,7 @@ export const WEEKDAY_LABELS_SHORT = [
   "Sun",
 ] as const;
 
+/** @deprecated Prefer weekdayLabel — kept for non-reactive call sites. */
 export const WEEKDAY_LABELS = [
   "Monday",
   "Tuesday",
@@ -19,6 +23,14 @@ export const WEEKDAY_LABELS = [
   "Saturday",
   "Sunday",
 ] as const;
+
+export function weekdayShortLabel(day: number): string {
+  return t(`weekdays.short.${day}`);
+}
+
+export function weekdayLabel(day: number): string {
+  return t(`weekdays.full.${day}`);
+}
 
 export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -68,5 +80,5 @@ export function serializeWeekdays(days: number[]): string | null {
 export function formatWeekdaysShort(days: number[]): string | null {
   const normalized = parseWeekdays(JSON.stringify(days));
   if (normalized.length === 0) return null;
-  return normalized.map((d) => WEEKDAY_LABELS_SHORT[d]).join(", ");
+  return normalized.map((d) => weekdayShortLabel(d)).join(", ");
 }

@@ -3,21 +3,20 @@ import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
+import { useT } from "@/providers/i18n-provider";
 
 export default function ValidateEmailScreen() {
+  const t = useT();
   return (
     <Screen>
       <Stack gap="lg">
         <Stack gap="xs">
-          <Text variant="title">Email confirmation</Text>
-          <Text variant="bodySecondary">
-            Confirming an email is not required yet. Sign in with your email and
-            password.
-          </Text>
+          <Text variant="title">{t("auth.validateTitle")}</Text>
+          <Text variant="bodySecondary">{t("auth.validateBody")}</Text>
         </Stack>
         <Button
           size="lg"
-          label="Back to sign in"
+          label={t("auth.backToSignIn")}
           onPress={() => router.replace("/(auth)/sign-in")}
         />
       </Stack>

@@ -24,33 +24,47 @@ import {
   type Exercise,
 } from "@/db/repositories";
 import { colors, radius, spacing, typography } from "@/theme";
+import {
+  equipmentDisplayName,
+  exerciseDisplayName,
+  muscleDisplayName,
+} from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 
 type Mode = "reps" | "duration";
 
-const MODES = [
-  { value: "reps", label: "Reps" },
-  { value: "duration", label: "Duration" },
-] as const;
-
 /** Quick filters mapped to library `equipment` values. */
 const EQUIPMENT_FILTERS = [
-  { value: "dumbbell", label: "Dumbbell" },
-  { value: "barbell", label: "Barbell" },
-  { value: "bodyweight", label: "Bodyweight" },
-  { value: "cable", label: "Cable" },
-  { value: "kettlebell", label: "Kettlebell" },
-  { value: "machine", label: "Machine" },
+  "dumbbell",
+  "barbell",
+  "bodyweight",
+  "cable",
+  "kettlebell",
+  "machine",
 ] as const;
 
-type EquipmentFilter = (typeof EQUIPMENT_FILTERS)[number]["value"];
+type EquipmentFilter = (typeof EQUIPMENT_FILTERS)[number];
 
 export default function ExerciseLibraryScreen() {
+  const t = useT();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [query, setQuery] = useState("");
   const [equipment, setEquipment] = useState<EquipmentFilter | null>(null);
   const [added, setAdded] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
+
+  const modes = useMemo(
+    () =>
+      [
+        { value: "reps" as const, label: t("sessionEdit.trackingReps") },
+        {
+          value: "duration" as const,
+          label: t("sessionEdit.trackingDuration"),
+        },
+      ] as const,
+    [t],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -67,16 +81,26 @@ export default function ExerciseLibraryScreen() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const queryTokens = needle
-      ? needle.split(/[^a-z0-9]+/).filter(Boolean)
+      ? needle.split(/[^a-z0-9àâäéèêëïîôùûüç]+/i).filter(Boolean)
       : [];
 
     const matched = exercises.filter((exercise) => {
       if (equipment && exercise.equipment !== equipment) return false;
       if (queryTokens.length === 0) return true;
+      const displayName = exerciseDisplayName(exercise.name, exercise.origin);
+      const muscleLabels = parseMuscleGroups(exercise.muscle_groups).map(
+        muscleDisplayName,
+      );
+      const equipmentLabel = exercise.equipment
+        ? equipmentDisplayName(exercise.equipment)
+        : "";
       const haystack = [
         exercise.name,
+        displayName,
         exercise.equipment,
+        equipmentLabel,
         exercise.muscle_groups,
+        ...muscleLabels,
       ]
         .filter(Boolean)
         .join(" ")
@@ -119,10 +143,10 @@ export default function ExerciseLibraryScreen() {
       <View style={styles.flex}>
         <Text numberOfLines={1}>
           {query.trim()
-            ? `Create “${query.trim()}”`
-            : "Create custom exercise"}
+            ? t("library.createNamed", { name: query.trim() })
+            : t("library.createCustom")}
         </Text>
-        <Text variant="caption">Not in the library? Add your own.</Text>
+        <Text variant="caption">{t("library.createHint")}</Text>
       </View>
     </PressableScale>
   );
@@ -137,7 +161,11 @@ export default function ExerciseLibraryScreen() {
         footer={
           <Button
             size="lg"
-            label={totalAdded > 0 ? `Done · ${totalAdded} added` : "Done"}
+            label={
+              totalAdded > 0
+                ? t("library.doneAdded", { count: totalAdded })
+                : t("library.done")
+            }
             variant={totalAdded > 0 ? "primary" : "secondary"}
             onPress={() => router.back()}
           />
@@ -153,10 +181,10 @@ export default function ExerciseLibraryScreen() {
           ListHeaderComponent={
             <View style={styles.header}>
               <TextField
-                label="Search"
+                label={t("library.search")}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Name, muscle or equipment"
+                placeholder={t("library.searchPlaceholder")}
                 autoCapitalize="none"
                 autoCorrect={false}
                 clearButtonMode="while-editing"
@@ -169,12 +197,12 @@ export default function ExerciseLibraryScreen() {
               >
                 {EQUIPMENT_FILTERS.map((filter) => (
                   <Chip
-                    key={filter.value}
-                    label={filter.label}
-                    selected={equipment === filter.value}
+                    key={filter}
+                    label={equipmentDisplayName(filter)}
+                    selected={equipment === filter}
                     onPress={() =>
                       setEquipment((current) =>
-                        current === filter.value ? null : filter.value,
+                        current === filter ? null : filter,
                       )
                     }
                   />
@@ -182,7 +210,7 @@ export default function ExerciseLibraryScreen() {
               </ScrollView>
               {query.trim() ? createRow : null}
               <Text variant="caption" style={styles.count}>
-                {filtered.length} exercise{filtered.length === 1 ? "" : "s"}
+                {t("library.count", { count: filtered.length })}
               </Text>
             </View>
           }
@@ -194,24 +222,23 @@ export default function ExerciseLibraryScreen() {
           ListEmptyComponent={
             <EmptyState
               icon={icons.search}
-              title="No matches"
-              body="Try another name, muscle group, or piece of equipment."
+              title={t("library.noMatchesTitle")}
+              body={t("library.noMatchesBody")}
             />
           }
           renderItem={({ item, index }) => {
             const count = added[item.id] ?? 0;
+            const name = exerciseDisplayName(item.name, item.origin);
             return (
               <ListRow
-                title={item.name}
-                subtitle={exerciseSubtitle(item)}
-                right={
-                  <AddBadge count={count} />
-                }
+                title={name}
+                subtitle={exerciseSubtitle(item, t)}
+                right={<AddBadge count={count} />}
                 showChevron={false}
                 onPress={() => {
                   void addExercise(item);
                 }}
-                accessibilityLabel={`Add ${item.name}`}
+                accessibilityLabel={t("library.addA11y", { name })}
                 last={index === filtered.length - 1}
               />
             );
@@ -222,6 +249,7 @@ export default function ExerciseLibraryScreen() {
       <CreateExerciseSheet
         visible={creating}
         initialName={query.trim()}
+        modes={modes}
         onCancel={() => setCreating(false)}
         onCreate={async (name, mode) => {
           const exerciseId = await createCustomExercise(name, mode);
@@ -234,26 +262,32 @@ export default function ExerciseLibraryScreen() {
   );
 }
 
-function exerciseSubtitle(item: Exercise) {
-  const parts: string[] = [];
-  if (item.origin === "custom") parts.push("Custom");
-  else if (item.equipment) parts.push(capitalize(item.equipment));
-  if (item.tracking_mode === "duration") parts.push("Timed");
-  if (item.muscle_groups) {
-    try {
-      const groups = JSON.parse(item.muscle_groups) as unknown;
-      if (Array.isArray(groups) && groups.length > 0) {
-        parts.push(groups.slice(0, 2).map(String).join(", "));
-      }
-    } catch {
-      // Malformed muscle list — skip it.
+function parseMuscleGroups(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const groups = JSON.parse(raw) as unknown;
+    if (Array.isArray(groups) && groups.length > 0) {
+      return groups.map(String);
     }
+  } catch {
+    // Malformed muscle list — skip it.
   }
-  return parts.join(" · ");
+  return [];
 }
 
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
+function exerciseSubtitle(
+  item: Exercise,
+  t: (scope: string, options?: Record<string, unknown>) => string,
+) {
+  const parts: string[] = [];
+  if (item.origin === "custom") parts.push(t("common.custom"));
+  else if (item.equipment) parts.push(equipmentDisplayName(item.equipment));
+  if (item.tracking_mode === "duration") parts.push(t("common.timed"));
+  const muscles = parseMuscleGroups(item.muscle_groups)
+    .slice(0, 2)
+    .map(muscleDisplayName);
+  if (muscles.length > 0) parts.push(muscles.join(", "));
+  return parts.join(" · ");
 }
 
 function AddBadge({ count }: { count: number }) {
@@ -277,11 +311,13 @@ function AddBadge({ count }: { count: number }) {
 function CreateExerciseSheet({
   visible,
   initialName,
+  modes,
   onCancel,
   onCreate,
 }: {
   visible: boolean;
   initialName: string;
+  modes: readonly { value: Mode; label: string }[];
   onCancel: () => void;
   onCreate: (name: string, mode: Mode) => Promise<void>;
 }) {
@@ -289,6 +325,7 @@ function CreateExerciseSheet({
     <Sheet visible={visible} onDismiss={onCancel} size="full">
       <CreateExerciseBody
         initialName={initialName}
+        modes={modes}
         onCancel={onCancel}
         onCreate={onCreate}
       />
@@ -298,35 +335,38 @@ function CreateExerciseSheet({
 
 function CreateExerciseBody({
   initialName,
+  modes,
   onCancel,
   onCreate,
 }: {
   initialName: string;
+  modes: readonly { value: Mode; label: string }[];
   onCancel: () => void;
   onCreate: (name: string, mode: Mode) => Promise<void>;
 }) {
+  const t = useT();
   const [name, setName] = useState(initialName);
   const [mode, setMode] = useState<Mode>("reps");
   const [saving, setSaving] = useState(false);
 
   return (
     <Stack gap="md">
-      <Text variant="title">Custom exercise</Text>
+      <Text variant="title">{t("library.customTitle")}</Text>
       <TextField
-        label="Exercise name"
+        label={t("library.exerciseName")}
         value={name}
         onChangeText={setName}
         autoFocus
         autoCorrect={false}
-        placeholder="Cable fly"
+        placeholder={t("library.placeholder")}
       />
       <Stack gap="xs">
-        <Text variant="label">Tracked by</Text>
-        <SegmentedControl options={MODES} value={mode} onChange={setMode} />
+        <Text variant="label">{t("library.trackedBy")}</Text>
+        <SegmentedControl options={[...modes]} value={mode} onChange={setMode} />
       </Stack>
       <Button
         size="lg"
-        label="Create and add"
+        label={t("library.createAndAdd")}
         loading={saving}
         disabled={!name.trim()}
         onPress={async () => {
@@ -339,7 +379,7 @@ function CreateExerciseBody({
           }
         }}
       />
-      <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+      <Button label={t("common.cancel")} variant="tertiary" onPress={onCancel} />
     </Stack>
   );
 }

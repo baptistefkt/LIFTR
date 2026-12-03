@@ -4,10 +4,12 @@ import { Text } from "@/components/text";
 import { Chip } from "@/components/chip";
 import { TextField } from "@/components/text-field";
 import {
+  goalLabel,
   TRAINING_GOAL_OPTIONS,
   type TrainingGoal,
 } from "@/domain/athlete-profile";
 import { colors, spacing } from "@/theme";
+import { useT } from "@/providers/i18n-provider";
 
 type Props = {
   primary: TrainingGoal | null;
@@ -28,6 +30,8 @@ export function GoalsStep({
   onCustomGoalChange,
   primaryError,
 }: Props) {
+  const t = useT();
+
   function toggleSecondary(goal: TrainingGoal) {
     if (goal === primary) return;
     if (secondary.includes(goal)) {
@@ -47,19 +51,17 @@ export function GoalsStep({
   return (
     <Stack gap="md">
       <Stack gap="xxs">
-        <Text variant="title">Training goals</Text>
-        <Text variant="bodySecondary">
-          Choose one primary goal. Add secondary goals if they also matter.
-        </Text>
+        <Text variant="title">{t("onboarding.goalsTitle")}</Text>
+        <Text variant="bodySecondary">{t("onboarding.goalsBody")}</Text>
       </Stack>
 
       <Stack gap="xs">
-        <Text variant="eyebrow">Primary</Text>
+        <Text variant="eyebrow">{t("onboarding.primary")}</Text>
         <View style={styles.chips}>
           {TRAINING_GOAL_OPTIONS.map((option) => (
             <Chip
               key={option.value}
-              label={option.label}
+              label={goalLabel(option.value)}
               selected={primary === option.value}
               onPress={() => selectPrimary(option.value)}
             />
@@ -73,13 +75,13 @@ export function GoalsStep({
       </Stack>
 
       <Stack gap="xs">
-        <Text variant="eyebrow">Secondary</Text>
+        <Text variant="eyebrow">{t("onboarding.secondary")}</Text>
         <View style={styles.chips}>
           {TRAINING_GOAL_OPTIONS.filter((option) => option.value !== primary).map(
             (option) => (
               <Chip
                 key={option.value}
-                label={option.label}
+                label={goalLabel(option.value)}
                 selected={secondary.includes(option.value)}
                 onPress={() => toggleSecondary(option.value)}
               />
@@ -89,10 +91,10 @@ export function GoalsStep({
       </Stack>
 
       <TextField
-        label="Custom goal (optional)"
+        label={t("onboarding.customGoal")}
         value={customGoal}
         onChangeText={onCustomGoalChange}
-        placeholder="e.g. Compete in a local meet"
+        placeholder={t("onboarding.customGoalPlaceholder")}
         maxLength={80}
       />
     </Stack>

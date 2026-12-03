@@ -12,18 +12,13 @@ import {
   updateRecommendationStatus,
   type Recommendation,
 } from "@/db/repositories";
+import { exerciseDisplayName, progressionReasonText } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
   items: Recommendation[];
   onChanged: () => Promise<void> | void;
-};
-
-const FIELD_LABEL: Record<Recommendation["field"], string> = {
-  loadKg: "Load",
-  targetReps: "Reps",
-  targetDurationSec: "Duration",
-  sets: "Sets",
 };
 
 function unit(field: Recommendation["field"]) {
@@ -38,7 +33,21 @@ function formatNumber(value: number) {
     : String(Math.round(value * 10) / 10);
 }
 
+function fieldLabelKey(field: Recommendation["field"]) {
+  switch (field) {
+    case "loadKg":
+      return "recommendations.fieldLoadKg";
+    case "targetReps":
+      return "recommendations.fieldTargetReps";
+    case "targetDurationSec":
+      return "recommendations.fieldTargetDurationSec";
+    case "sets":
+      return "recommendations.fieldSets";
+  }
+}
+
 export function RecommendationList({ items, onChanged }: Props) {
+  const t = useT();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,17 +86,20 @@ export function RecommendationList({ items, onChanged }: Props) {
                 <IconWell icon={icons.sparkles} tone="accent" />
                 <View style={styles.headerCopy}>
                   <Text style={styles.exercise} numberOfLines={1}>
-                    {rec.exercise_name ?? "Exercise"}
+                    {rec.exercise_name
+                      ? exerciseDisplayName(rec.exercise_name)
+                      : t("common.exercise")}
                   </Text>
                   <Text variant="caption" numberOfLines={2}>
-                    {FIELD_LABEL[rec.field]} · {rec.reason}
+                    {t(fieldLabelKey(rec.field))} ·{" "}
+                    {progressionReasonText(rec.reason)}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.diff}>
                 <View style={styles.diffBlock}>
-                  <Text variant="caption">Current</Text>
+                  <Text variant="caption">{t("recommendations.current")}</Text>
                   <Text style={[styles.diffValue, styles.current]} tabular>
                     {formatNumber(rec.current_value)}
                     {suffix}
@@ -95,7 +107,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                 </View>
                 <Icon name={icons.arrowRight} size={16} tone="muted" />
                 <View style={styles.diffBlock}>
-                  <Text variant="caption">Suggested</Text>
+                  <Text variant="caption">{t("recommendations.suggested")}</Text>
                   <Text style={[styles.diffValue, styles.proposed]} tabular>
                     {formatNumber(rec.proposed_value)}
                     {suffix}
@@ -106,7 +118,7 @@ export function RecommendationList({ items, onChanged }: Props) {
               {editingId === rec.id ? (
                 <Stack gap="sm">
                   <TextField
-                    label="New value"
+                    label={t("recommendations.newValue")}
                     keyboardType="decimal-pad"
                     value={draft}
                     onChangeText={setDraft}
@@ -116,7 +128,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                   <View style={styles.actions}>
                     <Button
                       style={styles.action}
-                      label="Save"
+                      label={t("common.save")}
                       loading={saving}
                       onPress={() => {
                         const value = Number(draft);
@@ -125,7 +137,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                           Number.isNaN(value) ||
                           value < 0
                         ) {
-                          setError("Enter a number that is zero or greater.");
+                          setError(t("recommendations.invalidNumber"));
                           return;
                         }
                         void apply(rec.id, "edited", value);
@@ -134,7 +146,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                     <Button
                       style={styles.action}
                       variant="tertiary"
-                      label="Cancel"
+                      label={t("common.cancel")}
                       onPress={() => {
                         setEditingId(null);
                         setError(null);
@@ -146,7 +158,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                 <View style={styles.actions}>
                   <Button
                     style={styles.action}
-                    label="Accept"
+                    label={t("recommendations.accept")}
                     disabled={saving}
                     onPress={() => {
                       void apply(rec.id, "accepted");
@@ -155,7 +167,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                   <Button
                     style={styles.action}
                     variant="secondary"
-                    label="Edit"
+                    label={t("recommendations.edit")}
                     disabled={saving}
                     onPress={() => {
                       setEditingId(rec.id);
@@ -166,7 +178,7 @@ export function RecommendationList({ items, onChanged }: Props) {
                   <Button
                     style={styles.action}
                     variant="tertiary"
-                    label="Reject"
+                    label={t("recommendations.reject")}
                     disabled={saving}
                     onPress={() => {
                       void apply(rec.id, "rejected");

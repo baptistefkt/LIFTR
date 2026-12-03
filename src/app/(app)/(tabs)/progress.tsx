@@ -37,16 +37,14 @@ import {
   type WeeklyVolumePoint,
 } from "@/db/repositories";
 import type { ActiveSetState } from "@/domain/session/runtime";
+import { exerciseDisplayName } from "@/i18n/display";
+import { useT } from "@/providers/i18n-provider";
 import { sectionGap } from "@/theme";
 
 type Tab = "overview" | "history";
 
-const TABS = [
-  { value: "overview", label: "Overview" },
-  { value: "history", label: "History" },
-] as const;
-
 export default function ProgressScreen() {
+  const t = useT();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(tabParam === "history" ? "history" : "overview");
   const [ready, setReady] = useState(false);
@@ -66,6 +64,11 @@ export default function ProgressScreen() {
   selectedExerciseIdRef.current = selectedExerciseId;
   const [trend, setTrend] = useState<LoadTrendPoint[]>([]);
   const [records, setRecords] = useState<PersonalRecord[]>([]);
+
+  const tabs = [
+    { value: "overview" as const, label: t("progress.tabOverview") },
+    { value: "history" as const, label: t("progress.tabHistory") },
+  ];
 
   const reload = useCallback(async () => {
     const [nextRecs, nextLogs, nextSnapshot, nextVolume, nextExercises, nextRecords] =
@@ -119,7 +122,7 @@ export default function ProgressScreen() {
 
   return (
     <Screen safeTop>
-      <ScreenHeader title="Progress" />
+      <ScreenHeader title={t("progress.title")} />
       {!ready || !snapshot ? (
         <SkeletonRows count={4} />
       ) : (
@@ -127,30 +130,30 @@ export default function ProgressScreen() {
           <Stack style={styles.sections}>
             <StatSummary
               items={[
-                { label: "This week", value: snapshot.sessionsThisWeek },
-                { label: "Day streak", value: snapshot.streakDays },
-                { label: "Records", value: records.length },
+                { label: t("progress.statThisWeek"), value: snapshot.sessionsThisWeek },
+                { label: t("progress.statDayStreak"), value: snapshot.streakDays },
+                { label: t("progress.statRecords"), value: records.length },
               ]}
             />
 
             {recs.length > 0 ? (
               <Stack gap="sm">
-                <SectionHeader title="Suggestions" />
+                <SectionHeader title={t("progress.suggestions")} />
                 <RecommendationList items={recs} onChanged={reload} />
               </Stack>
             ) : null}
 
-            <SegmentedControl options={TABS} value={tab} onChange={setTab} />
+            <SegmentedControl options={tabs} value={tab} onChange={setTab} />
 
             {tab === "overview" ? (
               <>
                 <Stack gap="sm">
-                  <SectionHeader title="Volume" />
+                  <SectionHeader title={t("progress.volume")} />
                   <VolumeChart data={volume} />
                 </Stack>
 
                 <Stack gap="sm">
-                  <SectionHeader title="Strength" />
+                  <SectionHeader title={t("progress.strength")} />
                   <LoadTrendChart
                     exercises={exercises}
                     selectedId={selectedExerciseId}
@@ -165,13 +168,13 @@ export default function ProgressScreen() {
             ) : (
               <>
                 <Stack gap="sm">
-                  <SectionHeader title="Records" />
+                  <SectionHeader title={t("progress.records")} />
                   {records.length === 0 ? (
                     <Card>
                       <EmptyState
                         icon={icons.trophy}
-                        title="No records yet"
-                        body="Lift a heavier set and it will land here."
+                        title={t("progress.recordsEmptyTitle")}
+                        body={t("progress.recordsEmptyBody")}
                       />
                     </Card>
                   ) : (
@@ -179,12 +182,12 @@ export default function ProgressScreen() {
                       {records.map((record, index) => (
                         <ListRow
                           key={record.exerciseId}
-                          title={record.exerciseName}
+                          title={exerciseDisplayName(record.exerciseName)}
                           subtitle={formatWhen(record.at)}
                           icon={icons.trophy}
                           right={
                             <View style={styles.record}>
-                              <Pill label="PR" tone="accent" />
+                              <Pill label={t("common.pr")} tone="accent" />
                               <Text variant="label" tabular>
                                 {record.loadKg} kg
                               </Text>
@@ -199,13 +202,13 @@ export default function ProgressScreen() {
                 </Stack>
 
                 <Stack gap="sm">
-                  <SectionHeader title="Workouts" />
+                  <SectionHeader title={t("progress.workouts")} />
                   {logs.length === 0 ? (
                     <Card>
                       <EmptyState
                         icon={icons.clock}
-                        title="No workouts yet"
-                        body="Finish a session and your history will appear here."
+                        title={t("progress.workoutsEmptyTitle")}
+                        body={t("progress.workoutsEmptyBody")}
                       />
                     </Card>
                   ) : (
