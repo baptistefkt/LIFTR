@@ -463,6 +463,48 @@ export async function updateWorkoutExercise(
   });
 }
 
+/** Persists a new exercise order for a session. Only rows that moved are written. */
+export async function reorderWorkoutExercises(
+  sessionId: string,
+  orderedIds: string[],
+) {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    const rows = await db.getAllAsync<WorkoutExercise>(
+      "SELECT * FROM workout_exercises WHERE session_id = ?",
+      sessionId,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const now = Date.now();
+    for (let index = 0; index < orderedIds.length; index += 1) {
+      const row = byId.get(orderedIds[index]!);
+      if (!row || row.sort_order === index) continue;
+      await db.runAsync(
+        "UPDATE workout_exercises SET sort_order = ?, updated_at = ?, dirty = 1 WHERE id = ?",
+        index,
+        now,
+        row.id,
+      );
+      await enqueueSync({
+        entityType: "workoutExercise",
+        entityLocalId: row.id,
+        operation: "upsert",
+        payload: {
+          sessionLocalId: row.session_id,
+          exerciseLocalId: row.exercise_id,
+          sortOrder: index,
+          trackingMode: row.tracking_mode,
+          sets: row.sets,
+          targetReps: row.target_reps ?? null,
+          targetDurationSec: row.target_duration_sec ?? null,
+          loadKg: row.load_kg ?? null,
+          restSec: row.rest_sec,
+        },
+      });
+    }
+  });
+}
+
 export async function deleteWorkoutExercise(id: string) {
   const db = await getDb();
   await db.runAsync("DELETE FROM workout_exercises WHERE id = ?", id);

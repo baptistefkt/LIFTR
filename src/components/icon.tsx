@@ -47,6 +47,9 @@ export function Icon({ name, size = 20, tone = "default", color }: Props) {
 /** Shared icon name pairs used across the app. Prefer outline glyphs. */
 export const icons = {
   chevronRight: { ios: "chevron.right", android: "chevron_right" },
+  reorder: { ios: "arrow.up.arrow.down", android: "swap_vert" },
+  dragHandle: { ios: "line.3.horizontal", android: "drag_handle" },
+  chevronUp: { ios: "chevron.up", android: "keyboard_arrow_up" },
   chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down" },
   arrowRight: { ios: "arrow.right", android: "arrow_forward" },
   plus: { ios: "plus", android: "add" },

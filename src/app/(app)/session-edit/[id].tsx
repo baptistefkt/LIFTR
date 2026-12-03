@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
   Stack as RouterStack,
@@ -20,17 +20,22 @@ import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
+import { openSession } from "@/lib/open-session";
 import { defaultPrescription } from "@/lib/exercise-defaults";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import { MoreMenu } from "@/components/more-menu";
 import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
+import { ReorderList } from "@/components/reorder-list";
+import { formatPrescription } from "@/lib/format";
 import { SessionSheet } from "@/components/session-sheet";
 import {
   deleteSessionTemplate,
   deleteWorkoutExercise,
+  getProgram,
   getSession,
   listWorkoutExercises,
+  reorderWorkoutExercises,
   updateSession,
   updateWorkoutExercise,
   type WorkoutExercise,
@@ -46,9 +51,14 @@ export default function SessionEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [sessionName, setSessionName] = useState("");
   const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [programId, setProgramId] = useState<string | null>(null);
+  const [programActive, setProgramActive] = useState(false);
   const [items, setItems] = useState<WorkoutExercise[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingSession, setEditingSession] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [draft, setDraft] = useState<WorkoutExercise[]>([]);
+  const [dragging, setDragging] = useState(false);
   const [ready, setReady] = useState(false);
 
   const reload = useCallback(async () => {
@@ -58,6 +68,9 @@ export default function SessionEditScreen() {
       listWorkoutExercises(id),
     ]);
     if (session) {
+      const program = await getProgram(session.program_id);
+      setProgramId(session.program_id);
+      setProgramActive(program?.status === "active");
       setSessionName(session.name);
       setWeekdays(parseWeekdays(session.schedule_weekdays));
     }
@@ -111,6 +124,49 @@ export default function SessionEditScreen() {
     void updateWorkoutExercise(item.id, next);
   }
 
+  const reorderItems = useMemo(
+    () =>
+      draft.map((item) => ({
+        id: item.id,
+        title: item.exercise_name ?? "Exercise",
+        subtitle: formatPrescription(item),
+      })),
+    [draft],
+  );
+
+  function startReordering() {
+    setDraft(items);
+    setReordering(true);
+  }
+
+  function cancelReordering() {
+    setReordering(false);
+    setDragging(false);
+  }
+
+  async function saveOrder() {
+    if (!id) return;
+    const changed = draft.some((item, index) => item.id !== items[index]?.id);
+    setItems(draft);
+    setReordering(false);
+    if (changed) {
+      await reorderWorkoutExercises(
+        id,
+        draft.map((item) => item.id),
+      );
+    }
+  }
+
+  function applyDrop(orderedIds: string[]) {
+    setDraft((current) => {
+      const byId = new Map(current.map((item) => [item.id, item]));
+      const next = orderedIds
+        .map((itemId) => byId.get(itemId))
+        .filter((item): item is WorkoutExercise => item != null);
+      return next.length === current.length ? next : current;
+    });
+  }
+
   const openLibrary = () =>
     router.push({
       pathname: "/(app)/exercise-library",
@@ -119,6 +175,7 @@ export default function SessionEditScreen() {
 
   const editing = items.find((item) => item.id === editingId) ?? null;
   const weekdaysLabel = formatWeekdaysShort(weekdays);
+  const canStart = ready && !reordering && programActive && items.length > 0 && programId != null;
 
   const confirmDeleteSession = () => {
     showDialog({
@@ -147,13 +204,44 @@ export default function SessionEditScreen() {
     <>
       <RouterStack.Screen options={{ title: "" }} />
       <Screen
+        scrollEnabled={!dragging}
         footer={
-          <Button
-            size="lg"
-            label="Add exercise"
-            icon={icons.plus}
-            onPress={openLibrary}
-          />
+          // Training is the goal of a filled-in session, so it leads; adding
+          // exercises steps back to secondary. An empty session can only add.
+          reordering ? (
+            <>
+              <Button size="lg" label="Save order" onPress={() => void saveOrder()} />
+              <Button
+                label="Cancel"
+                variant="tertiary"
+                onPress={cancelReordering}
+              />
+            </>
+          ) : canStart ? (
+            <>
+              <Button
+                size="lg"
+                label="Start session"
+                icon={icons.play}
+                onPress={() => {
+                  if (id && programId) void openSession(id, programId);
+                }}
+              />
+              <Button
+                label="Add exercise"
+                variant="secondary"
+                icon={icons.plus}
+                onPress={openLibrary}
+              />
+            </>
+          ) : (
+            <Button
+              size="lg"
+              label="Add exercise"
+              icon={icons.plus}
+              onPress={openLibrary}
+            />
+          )
         }
       >
         <ScreenHeader
@@ -206,15 +294,35 @@ export default function SessionEditScreen() {
         ) : (
           <FadeIn>
             <Stack gap="sm">
-              <SectionHeader title="Exercises" />
-              {items.map((item, index) => (
-                <ExerciseCard
-                  key={item.id}
-                  index={index}
-                  item={item}
-                  onPress={() => setEditingId(item.id)}
-                />
-              ))}
+              <SectionHeader
+                title="Exercises"
+                actionLabel={
+                  items.length > 1 && !reordering ? "Reorder" : undefined
+                }
+                actionIcon={icons.reorder}
+                onAction={startReordering}
+              />
+              {reordering ? (
+                <>
+                  <Text variant="caption">
+                    Hold the handle and drag a row to move it.
+                  </Text>
+                  <ReorderList
+                    items={reorderItems}
+                    onReorder={applyDrop}
+                    onDragActiveChange={setDragging}
+                  />
+                </>
+              ) : (
+                items.map((item, index) => (
+                  <ExerciseCard
+                    key={item.id}
+                    index={index}
+                    item={item}
+                    onPress={() => setEditingId(item.id)}
+                  />
+                ))
+              )}
             </Stack>
           </FadeIn>
         )}

@@ -16,6 +16,8 @@ import { colors, spacing } from "@/theme";
 type Props = {
   children: ReactNode;
   scroll?: boolean;
+  /** Freeze scrolling temporarily, e.g. while dragging a row. */
+  scrollEnabled?: boolean;
   padded?: boolean;
   /** Pad for the notch and home indicator when there is no navigation header. */
   safe?: boolean;
@@ -32,6 +34,7 @@ type Props = {
 export function Screen({
   children,
   scroll = true,
+  scrollEnabled = true,
   padded = true,
   safe = false,
   safeTop = false,
@@ -59,6 +62,7 @@ export function Screen({
     <ScrollView
       contentInsetAdjustmentBehavior={safe ? "never" : "automatic"}
       automaticallyAdjustKeyboardInsets
+      scrollEnabled={scrollEnabled}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       style={styles.flex}

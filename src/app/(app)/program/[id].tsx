@@ -17,6 +17,7 @@ import { SessionSheet } from "@/components/session-sheet";
 import { Stack } from "@/components/stack";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
+import { openSession } from "@/lib/open-session";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
   createSession,
@@ -145,6 +146,13 @@ export default function ProgramDetailScreen() {
                   )}
                   onPress={() =>
                     router.push(`/(app)/session-edit/${session.id}`)
+                  }
+                  onStart={
+                    isActive && session.exercise_count > 0
+                      ? () => {
+                          void openSession(session.id, session.program_id);
+                        }
+                      : undefined
                   }
                 />
               ))}

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Card } from "@/components/card";
 import { Icon, icons } from "@/components/icon";
+import { IconButton } from "@/components/icon-button";
 import { Pill } from "@/components/pill";
 import { Text } from "@/components/text";
 import { colors, radius, spacing, typography } from "@/theme";
@@ -11,6 +12,8 @@ type Props = {
   exerciseCount: number;
   weekdaysLabel?: string | null;
   onPress: () => void;
+  /** Shows a play button that starts this session without opening it. */
+  onStart?: () => void;
 };
 
 /** Session tile with a square index badge — reads as a workout day, not a program. */
@@ -20,6 +23,7 @@ export function SessionCard({
   exerciseCount,
   weekdaysLabel,
   onPress,
+  onStart,
 }: Props) {
   return (
     <Card
@@ -50,7 +54,17 @@ export function SessionCard({
             )}
           </View>
         </View>
-        <Icon name={icons.chevronRight} size={14} tone="muted" />
+        {onStart ? (
+          <IconButton
+            icon={icons.play}
+            label={`Start ${name}`}
+            variant="accent"
+            size={16}
+            onPress={onStart}
+          />
+        ) : (
+          <Icon name={icons.chevronRight} size={14} tone="muted" />
+        )}
       </View>
     </Card>
   );

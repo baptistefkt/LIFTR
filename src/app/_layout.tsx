@@ -10,6 +10,7 @@ import {
   Manrope_700Bold,
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "@/providers/app-providers";
 import { DialogHost } from "@/components/dialog-host";
 import { stackScreenOptions } from "@/theme/navigation";
@@ -34,22 +35,24 @@ export default function RootLayout() {
   if (!fontsReady) return null;
 
   return (
-    <AppProviders>
-      <StatusBar style="light" />
-      <Stack screenOptions={stackScreenOptions}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(app)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="validate-email"
-          options={{ title: "Validate email" }}
-        />
-        <Stack.Screen
-          name="reset-password"
-          options={{ title: "Reset password" }}
-        />
-      </Stack>
-      <DialogHost />
-    </AppProviders>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppProviders>
+        <StatusBar style="light" />
+        <Stack screenOptions={stackScreenOptions}>
+          <Stack.Screen name="index" options={{ headerShown: false }} />
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(app)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="validate-email"
+            options={{ title: "Validate email" }}
+          />
+          <Stack.Screen
+            name="reset-password"
+            options={{ title: "Reset password" }}
+          />
+        </Stack>
+        <DialogHost />
+      </AppProviders>
+    </GestureHandlerRootView>
   );
 }
