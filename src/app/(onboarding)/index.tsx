@@ -1,0 +1,318 @@
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { Screen } from "@/components/screen";
+import { Stack } from "@/components/stack";
+import { Text } from "@/components/text";
+import { Button } from "@/components/button";
+import { SegmentedProgress } from "@/components/segmented-progress";
+import { SkeletonRows } from "@/components/skeleton";
+import { WelcomeStep } from "@/components/onboarding/welcome-step";
+import { ExperienceStep } from "@/components/onboarding/experience-step";
+import { GoalsStep } from "@/components/onboarding/goals-step";
+import { AvailabilityStep } from "@/components/onboarding/availability-step";
+import { LimitationsStep } from "@/components/onboarding/limitations-step";
+import { MeasurementsStep } from "@/components/onboarding/measurements-step";
+import {
+  ONBOARDING_STEPS,
+  type TrainingGoal,
+  type TrainingLevel,
+} from "@/domain/athlete-profile";
+import { HOME_HREF } from "@/lib/onboarding-gate";
+import { colors, spacing, typography } from "@/theme";
+
+const DEFAULT_SESSIONS = 3;
+
+type ProfileSnapshot = {
+  onboardingStatus: "pending" | "skipped" | "completed";
+  level: TrainingLevel | null;
+  primaryGoal: TrainingGoal | null;
+  secondaryGoals: TrainingGoal[];
+  customGoal: string | null;
+  availableWeekdays: number[];
+  sessionsPerWeek: number | null;
+  limitations: string | null;
+  birthYear: number | null;
+  weightKg: number | null;
+  heightCm: number | null;
+};
+
+export default function OnboardingScreen() {
+  const profile = useQuery(api.athleteProfiles.mine);
+  const user = useQuery(api.users.currentUser);
+
+  if (profile === undefined || profile === null || user === undefined || user === null) {
+    return (
+      <Screen safe>
+        <SkeletonRows count={4} />
+      </Screen>
+    );
+  }
+
+  return <OnboardingWizard initial={profile} units={user.units} />;
+}
+
+function OnboardingWizard({
+  initial,
+  units,
+}: {
+  initial: ProfileSnapshot;
+  units: "metric" | "imperial";
+}) {
+  const saveStep = useMutation(api.athleteProfiles.saveStep);
+  const skipOnboarding = useMutation(api.athleteProfiles.skipOnboarding);
+  const completeOnboarding = useMutation(api.athleteProfiles.completeOnboarding);
+
+  const [stepIndex, setStepIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [primaryError, setPrimaryError] = useState<string | null>(null);
+
+  const [level, setLevel] = useState<TrainingLevel | null>(initial.level);
+  const [primaryGoal, setPrimaryGoal] = useState<TrainingGoal | null>(
+    initial.primaryGoal,
+  );
+  const [secondaryGoals, setSecondaryGoals] = useState<TrainingGoal[]>(
+    initial.secondaryGoals,
+  );
+  const [customGoal, setCustomGoal] = useState(initial.customGoal ?? "");
+  const [weekdays, setWeekdays] = useState<number[]>(initial.availableWeekdays);
+  const [sessionsPerWeek, setSessionsPerWeek] = useState(
+    initial.sessionsPerWeek ?? DEFAULT_SESSIONS,
+  );
+  const [limitations, setLimitations] = useState(initial.limitations ?? "");
+  const [birthYear, setBirthYear] = useState<number | null>(initial.birthYear);
+  const [weightKg, setWeightKg] = useState<number | null>(initial.weightKg);
+  const [heightCm, setHeightCm] = useState<number | null>(initial.heightCm);
+  const [measureTouched, setMeasureTouched] = useState(
+    initial.birthYear != null ||
+      initial.weightKg != null ||
+      initial.heightCm != null,
+  );
+
+  const step = ONBOARDING_STEPS[stepIndex] ?? "welcome";
+  const isLast = stepIndex === ONBOARDING_STEPS.length - 1;
+  const progress = useMemo(
+    () =>
+      ONBOARDING_STEPS.map((_, index) =>
+        index < stepIndex ? 1 : index === stepIndex ? 0.35 : 0,
+      ),
+    [stepIndex],
+  );
+
+  function seedMeasurements(patch: {
+    birthYear?: number | null;
+    weightKg?: number | null;
+    heightCm?: number | null;
+  }) {
+    setMeasureTouched(true);
+    setBirthYear((current) =>
+      patch.birthYear !== undefined ? patch.birthYear : (current ?? 1995),
+    );
+    setWeightKg((current) =>
+      patch.weightKg !== undefined ? patch.weightKg : (current ?? 75),
+    );
+    setHeightCm((current) =>
+      patch.heightCm !== undefined ? patch.heightCm : (current ?? 175),
+    );
+  }
+
+  async function goHomeAfter(action: () => Promise<null>) {
+    setBusy(true);
+    try {
+      await action();
+      router.replace(HOME_HREF);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function persistCurrentStep() {
+    switch (step) {
+      case "welcome":
+        return;
+      case "experience":
+        if (level) await saveStep({ level });
+        return;
+      case "goals":
+        if (!primaryGoal) {
+          setPrimaryError("Pick a primary goal to continue, or skip this step.");
+          throw new Error("PRIMARY_GOAL_REQUIRED");
+        }
+        setPrimaryError(null);
+        await saveStep({
+          primaryGoal,
+          secondaryGoals,
+          customGoal: customGoal.trim() || undefined,
+        });
+        return;
+      case "availability":
+        await saveStep({
+          availableWeekdays: weekdays,
+          sessionsPerWeek,
+        });
+        return;
+      case "limitations":
+        if (limitations.trim()) {
+          await saveStep({ limitations: limitations.trim() });
+        }
+        return;
+      case "measurements":
+        if (!measureTouched) return;
+        await saveStep({
+          ...(birthYear != null ? { birthYear } : {}),
+          ...(weightKg != null ? { weightKg } : {}),
+          ...(heightCm != null ? { heightCm } : {}),
+        });
+        return;
+    }
+  }
+
+  async function onContinue() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await persistCurrentStep();
+      if (isLast) {
+        await completeOnboarding();
+        router.replace(HOME_HREF);
+        return;
+      }
+      setStepIndex((i) => i + 1);
+    } catch (error) {
+      if (error instanceof Error && error.message === "PRIMARY_GOAL_REQUIRED") {
+        return;
+      }
+      throw error;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onSkipStep() {
+    if (busy || step === "welcome") return;
+    setPrimaryError(null);
+    if (isLast) {
+      void goHomeAfter(() => completeOnboarding());
+      return;
+    }
+    setStepIndex((i) => i + 1);
+  }
+
+  function onSkipForNow() {
+    void goHomeAfter(() => skipOnboarding());
+  }
+
+  return (
+    <Screen
+      safe
+      footer={
+        <Stack gap="sm">
+          <Button
+            size="lg"
+            label={
+              isLast ? "Finish" : step === "welcome" ? "Get started" : "Continue"
+            }
+            loading={busy}
+            onPress={() => {
+              void onContinue();
+            }}
+          />
+          {step !== "welcome" ? (
+            <Button
+              label={isLast ? "Skip and finish" : "Skip"}
+              variant="tertiary"
+              disabled={busy}
+              onPress={onSkipStep}
+            />
+          ) : null}
+          {initial.onboardingStatus === "pending" ? (
+            <Pressable
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={onSkipForNow}
+              hitSlop={8}
+              style={styles.skipForNow}
+            >
+              <Text variant="bodySecondary" style={styles.skipForNowLabel}>
+                Skip for now
+              </Text>
+            </Pressable>
+          ) : null}
+        </Stack>
+      }
+    >
+      <Stack gap="lg">
+        <View style={styles.progressWrap}>
+          <SegmentedProgress segments={progress} />
+          <Text variant="caption" style={styles.stepLabel}>
+            Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
+          </Text>
+        </View>
+
+        {step === "welcome" ? <WelcomeStep /> : null}
+        {step === "experience" ? (
+          <ExperienceStep value={level} onChange={setLevel} />
+        ) : null}
+        {step === "goals" ? (
+          <GoalsStep
+            primary={primaryGoal}
+            secondary={secondaryGoals}
+            customGoal={customGoal}
+            onPrimaryChange={setPrimaryGoal}
+            onSecondaryChange={setSecondaryGoals}
+            onCustomGoalChange={setCustomGoal}
+            primaryError={primaryError}
+          />
+        ) : null}
+        {step === "availability" ? (
+          <AvailabilityStep
+            weekdays={weekdays}
+            sessionsPerWeek={sessionsPerWeek}
+            onWeekdaysChange={setWeekdays}
+            onSessionsChange={setSessionsPerWeek}
+          />
+        ) : null}
+        {step === "limitations" ? (
+          <LimitationsStep value={limitations} onChange={setLimitations} />
+        ) : null}
+        {step === "measurements" ? (
+          <MeasurementsStep
+            birthYear={birthYear}
+            weightKg={weightKg}
+            heightCm={heightCm}
+            units={units}
+            onBirthYearChange={(year) => {
+              seedMeasurements({ birthYear: year });
+            }}
+            onWeightKgChange={(kg) => {
+              seedMeasurements({ weightKg: kg });
+            }}
+            onHeightCmChange={(cm) => {
+              seedMeasurements({ heightCm: cm });
+            }}
+          />
+        ) : null}
+      </Stack>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  progressWrap: {
+    gap: spacing.sm,
+  },
+  stepLabel: {
+    textAlign: "right",
+  },
+  skipForNow: {
+    alignItems: "center",
+    paddingVertical: spacing.xs,
+  },
+  skipForNowLabel: {
+    textAlign: "center",
+    fontFamily: typography.family.medium,
+    color: colors.textMuted,
+  },
+});

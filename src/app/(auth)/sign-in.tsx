@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Redirect } from "expo-router";
-import { useConvexAuth, useMutation } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useSignInWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
 import { api } from "../../../convex/_generated/api";
+import { postAuthHref } from "@/lib/onboarding-gate";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
@@ -17,6 +18,10 @@ import { spacing } from "@/theme";
 
 export default function SignInScreen() {
   const { isAuthenticated } = useConvexAuth();
+  const profile = useQuery(
+    api.athleteProfiles.mine,
+    isAuthenticated ? {} : "skip",
+  );
   const { signIn, pending } = useSignInWithUsernamePassword(api.auth);
   const rememberEmail = useMutation(api.users.rememberEmail);
   const [email, setEmail] = useState("");
@@ -37,7 +42,8 @@ export default function SignInScreen() {
   }
 
   if (isAuthenticated) {
-    return <Redirect href="/(app)/(tabs)/home" />;
+    if (profile === undefined) return null;
+    return <Redirect href={postAuthHref(profile?.onboardingStatus)} />;
   }
 
   return (

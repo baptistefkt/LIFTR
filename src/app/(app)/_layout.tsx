@@ -1,13 +1,19 @@
 import { Redirect, Stack } from "expo-router";
-import { useConvexAuth } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
+import { needsOnboarding, ONBOARDING_HREF } from "@/lib/onboarding-gate";
 import { stackScreenOptions } from "@/theme/navigation";
 
 export default function AppLayout() {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const profile = useQuery(
+    api.athleteProfiles.mine,
+    isAuthenticated ? {} : "skip",
+  );
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && profile === undefined)) {
     return (
       <Screen safe>
         <SkeletonRows count={3} />
@@ -17,6 +23,10 @@ export default function AppLayout() {
 
   if (!isAuthenticated) {
     return <Redirect href="/(auth)/sign-in" />;
+  }
+
+  if (needsOnboarding(profile?.onboardingStatus)) {
+    return <Redirect href={ONBOARDING_HREF} />;
   }
 
   return (
@@ -42,6 +52,8 @@ export default function AppLayout() {
         name="exercise-library"
         options={{ title: "Add exercise" }}
       />
+      <Stack.Screen name="training-profile" options={{ headerShown: false }} />
+      <Stack.Screen name="app-settings" options={{ title: "App settings" }} />
     </Stack>
   );
 }

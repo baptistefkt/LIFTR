@@ -7,6 +7,7 @@ import { getDb } from "@/db/client";
 import { seedLibraryExercises } from "@/db/repositories";
 import { flushSyncQueue } from "@/domain/sync/queue";
 import { hydrateFromServer } from "@/domain/sync/hydrate";
+import { initHaptics } from "@/lib/haptics";
 import { initTimerSounds } from "@/lib/timer-sound";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
@@ -74,6 +75,7 @@ export function AppProviders({ children }: Props) {
       try {
         await getDb();
         await seedLibraryExercises();
+        await initHaptics();
         // Decode countdown samples at launch; play() must stay sync later.
         await initTimerSounds();
         if (!cancelled) setReady(true);

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Text } from "@/components/text";
 import { colors, radius, typography } from "@/theme";
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   selected: {
-    backgroundColor: colors.text,
+    backgroundColor: colors.accent,
   },
   label: {
     fontFamily: typography.family.semibold,
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   selectedLabel: {
-    color: colors.bg,
+    color: colors.accentText,
   },
 });

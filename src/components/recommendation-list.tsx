@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Stack } from "@/components/stack";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";

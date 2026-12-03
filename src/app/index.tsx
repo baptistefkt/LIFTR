@@ -1,12 +1,18 @@
 import { Redirect } from "expo-router";
-import { useConvexAuth } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
+import { postAuthHref } from "@/lib/onboarding-gate";
 
 export default function Index() {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const profile = useQuery(
+    api.athleteProfiles.mine,
+    isAuthenticated ? {} : "skip",
+  );
 
-  if (isLoading) {
+  if (isLoading || (isAuthenticated && profile === undefined)) {
     return (
       <Screen>
         <SkeletonRows count={3} />
@@ -15,7 +21,7 @@ export default function Index() {
   }
 
   if (isAuthenticated) {
-    return <Redirect href="/(app)/(tabs)/home" />;
+    return <Redirect href={postAuthHref(profile?.onboardingStatus)} />;
   }
 
   return <Redirect href="/(auth)/sign-in" />;

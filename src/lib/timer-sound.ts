@@ -6,7 +6,7 @@
  * Expo Go has no native module → beeps no-op safely.
  */
 import { Platform, TurboModuleRegistry, Vibration } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { getTimerSoundEnabled } from "@/lib/preferences";
 
 type GainNodeLike = {
@@ -187,6 +187,7 @@ export function setTimerSoundEnabledCache(value: boolean) {
 }
 
 function hapticForMark(mark: number) {
+  if (!Haptics.areHapticsEnabled()) return;
   // Pixel / Android 15: short one-shots and 2-step impact waveforms are often
   // dropped. Notification / 4-step patterns still play.
   if (mark === 0) {

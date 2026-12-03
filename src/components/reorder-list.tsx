@@ -11,7 +11,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import { colors, radius, spacing } from "@/theme";

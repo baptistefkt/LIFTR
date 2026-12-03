@@ -41,6 +41,7 @@ export default function RootLayout() {
         <Stack screenOptions={stackScreenOptions}>
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
           <Stack.Screen name="(app)" options={{ headerShown: false }} />
           <Stack.Screen
             name="validate-email"

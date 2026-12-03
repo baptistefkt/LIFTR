@@ -14,11 +14,18 @@ export const createUser = internalMutation({
   handler: async (ctx) => {
     // Username/email is attached after createUser by the auth method
     // (setUsername) and synced via onSignIn / rememberEmail.
-    return await ctx.db.insert("users", {
+    const now = Date.now();
+    const userId = await ctx.db.insert("users", {
       locale: "en",
       units: "metric",
-      createdAt: Date.now(),
+      createdAt: now,
     });
+    await ctx.db.insert("athleteProfiles", {
+      userId,
+      onboardingStatus: "pending",
+      updatedAt: now,
+    });
+    return userId;
   },
 });
 
@@ -111,5 +118,28 @@ export const currentUser = query({
       locale: user.locale ?? "en",
       units: user.units ?? "metric",
     };
+  },
+});
+
+export const updatePreferences = mutation({
+  args: {
+    locale: v.optional(v.union(v.literal("en"), v.literal("fr"))),
+    units: v.optional(v.union(v.literal("metric"), v.literal("imperial"))),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (userId === null) {
+      throw new Error("NOT_AUTHENTICATED");
+    }
+    const patch: {
+      locale?: "en" | "fr";
+      units?: "metric" | "imperial";
+    } = {};
+    if (args.locale !== undefined) patch.locale = args.locale;
+    if (args.units !== undefined) patch.units = args.units;
+    if (Object.keys(patch).length === 0) return null;
+    await ctx.db.patch(userId, patch);
+    return null;
   },
 });

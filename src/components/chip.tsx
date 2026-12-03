@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import * as Haptics from "expo-haptics";
+import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Text } from "@/components/text";
 import { colors, radius, spacing, typography } from "@/theme";

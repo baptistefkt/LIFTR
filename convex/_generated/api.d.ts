@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as athleteProfiles from "../athleteProfiles.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as hydrate from "../hydrate.js";
@@ -21,6 +22,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  athleteProfiles: typeof athleteProfiles;
   auth: typeof auth;
   crons: typeof crons;
   hydrate: typeof hydrate;

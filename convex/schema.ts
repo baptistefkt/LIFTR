@@ -9,6 +9,50 @@ export default defineSchema({
     createdAt: v.optional(v.number()),
   }).index("by_email", ["email"]),
 
+  athleteProfiles: defineTable({
+    userId: v.id("users"),
+    onboardingStatus: v.union(
+      v.literal("pending"),
+      v.literal("skipped"),
+      v.literal("completed"),
+    ),
+    level: v.optional(
+      v.union(
+        v.literal("beginner"),
+        v.literal("intermediate"),
+        v.literal("advanced"),
+      ),
+    ),
+    primaryGoal: v.optional(
+      v.union(
+        v.literal("hypertrophy"),
+        v.literal("strength"),
+        v.literal("endurance"),
+        v.literal("fat_loss"),
+        v.literal("general_fitness"),
+      ),
+    ),
+    secondaryGoals: v.optional(
+      v.array(
+        v.union(
+          v.literal("hypertrophy"),
+          v.literal("strength"),
+          v.literal("endurance"),
+          v.literal("fat_loss"),
+          v.literal("general_fitness"),
+        ),
+      ),
+    ),
+    customGoal: v.optional(v.string()),
+    availableWeekdays: v.optional(v.array(v.number())),
+    sessionsPerWeek: v.optional(v.number()),
+    limitations: v.optional(v.string()),
+    birthYear: v.optional(v.number()),
+    weightKg: v.optional(v.number()),
+    heightCm: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
   programs: defineTable({
     userId: v.id("users"),
     localId: v.string(),
