@@ -10,7 +10,9 @@ type Props = {
   index: number;
   name: string;
   exerciseCount: number;
-  weekdaysLabel?: string | null;
+  /** Weekly day label, "Needs schedule", or null for rotation programs. */
+  scheduleLabel?: string | null;
+  scheduleTone?: "accent" | "neutral" | "warning" | "danger";
   onPress: () => void;
   /** Shows a play button that starts this session without opening it. */
   onStart?: () => void;
@@ -21,7 +23,8 @@ export function SessionCard({
   index,
   name,
   exerciseCount,
-  weekdaysLabel,
+  scheduleLabel,
+  scheduleTone = "accent",
   onPress,
   onStart,
 }: Props) {
@@ -47,11 +50,9 @@ export function SessionCard({
                   : `${exerciseCount} exercise${exerciseCount === 1 ? "" : "s"}`
               }
             />
-            {weekdaysLabel ? (
-              <Pill label={weekdaysLabel} tone="accent" />
-            ) : (
-              <Pill label="Rotation only" />
-            )}
+            {scheduleLabel ? (
+              <Pill label={scheduleLabel} tone={scheduleTone} />
+            ) : null}
           </View>
         </View>
         {onStart ? (

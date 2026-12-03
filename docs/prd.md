@@ -25,10 +25,10 @@
 
 | Term | Meaning |
 | --- | --- |
-| Program | Named training plan owned by a user (e.g. “PPL 6-week”). Multiple programs may be **active** at once; inactive (archived) programs do not feed Home/Calendar. |
-| Session / workout template | Ordered workout inside a program (e.g. Push). Optional **weekdays** (Mon–Sun) schedule it for Home “today”; without weekdays it participates in **rotation** only. |
-| Rotation | Next session by `sort_order` within the last active program the user trained. Fallback when nothing is scheduled today. |
-| Home hero stack | Swipeable cards: (1) resume only if interrupted **today**, (2) remaining sessions scheduled for today across active programs, (3) rotation next. Older unfinished sessions appear in Recent only. |
+| Program | Named training plan owned by a user (e.g. “PPL 6-week”). Multiple programs may be **active** at once; inactive (archived) programs do not feed Home/Calendar. Each program picks one **schedule mode**: weekly or rotation. |
+| Session / workout template | Ordered workout inside a program (e.g. Push). In a **weekly** program, sessions have weekdays (Mon–Sun) for Home “today”; in a **rotation** program, sessions have no weekdays and advance by order. |
+| Rotation | Next session by `sort_order` within the last **rotation** program the user trained. Only rotation programs participate; weekly programs never enter this pool. |
+| Home hero stack | Swipeable cards: (1) resume only if interrupted **today**, (2) remaining **weekly** sessions scheduled for today across active programs, (3) rotation next (if any). Older unfinished sessions appear in Recent only. |
 | Exercise | Library or custom movement definition |
 | Workout exercise | Exercise instance inside a session, with targets |
 | Set | One prescribed work bout (reps or duration) |
@@ -93,7 +93,9 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 ### FR-02 — Programs and sessions
 
 - Users can create, edit, archive, and delete multiple programs.
+- At create (and later via program options), the user chooses **weekly schedule** or **rotation** for the whole program.
 - A program contains multiple named, ordered sessions (e.g. Push, Pull, Legs).
+- Weekly programs assign weekdays to sessions; rotation programs use session order only.
 - A session contains an ordered list of exercises.
 - MVP programs are created manually.
 - Users can reorder sessions and exercises.
@@ -163,9 +165,9 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 ### FR-10 — Calendar and notifications
 
-- Sessions may be assigned to one or more weekdays; Home prioritizes remaining sessions scheduled for today.
+- In weekly programs, sessions are assigned to one or more weekdays; Home prioritizes remaining sessions scheduled for today.
 - Start off-plan from Calendar (any session of an active program).
-- Calendar lists active programs’ sessions with weekday labels and “next up”.
+- Calendar lists active programs’ sessions with weekday labels (weekly) or rotation / “next up” (rotation).
 - Candidate notifications: session reminder, missed/rescheduled follow-up, weekly summary, analysis ready.
 - Preferences, quiet hours, one-off reschedule (`ScheduleEntry`), and exact frequency remain to refine.
 
@@ -180,7 +182,7 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 ### FR-12 — Dashboard
 
-- Primary home element is a swipe stack: same-day resume → remaining today → rotation next (stale unfinished sessions live in Recent).
+- Primary home element is a swipe stack: same-day resume → remaining weekly sessions due today → next session from rotation programs (stale unfinished sessions live in Recent).
 - Direct start / resume actions on each card.
 - Snapshot of progression and recent activity.
 - May surface a ready recommendation without becoming a chat screen.
@@ -246,8 +248,8 @@ The engine must distinguish:
 | --- | --- |
 | User | Id, email, preferences, locale, units |
 | AthleteProfile | Level, experience, goals, availability, optional measurements, limitations |
-| Program | Owner, name, status, description, order |
-| WorkoutSessionTemplate | Parent program, name, order, optional weekdays (Mon–Sun) |
+| Program | Owner, name, status, description, order, schedule mode (`weekly` \| `rotation`) |
+| WorkoutSessionTemplate | Parent program, name, order, weekdays (Mon–Sun; used when parent is weekly) |
 | Exercise | Name, description, muscle groups, equipment, library vs custom |
 | WorkoutExercise | Session, exercise, order, reps/duration mode, sets, targets, load, rest |
 | WorkoutLog | Performed session, date, status, duration, local/cloud source |
@@ -347,7 +349,7 @@ Conceptual only; normalize against Convex schema and SQLite.
 - Optional end-of-session review
 - Progression suggestions with confirm / reject / manual edit
 - Per-exercise progressive overload; on-device rules engine
-- Mixed dashboard, flexible calendar, notifications, offline-first
+- Program-level weekly schedule or rotation; flexible calendar; notifications; offline-first
 - Skippable onboarding
 - No chatbot in MVP
 - Launch languages: EN + FR

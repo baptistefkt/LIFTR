@@ -9,7 +9,13 @@ import {
   startOfLocalDay,
   todayWeekdayIndex,
 } from "@/lib/weekdays";
+import {
+  normalizeScheduleMode,
+  type ScheduleMode,
+} from "@/lib/schedule-mode";
 import type { ActiveSetState } from "@/domain/session/runtime";
+
+export type { ScheduleMode };
 
 export type Program = {
   id: string;
@@ -17,7 +23,18 @@ export type Program = {
   status: "active" | "archived";
   description?: string | null;
   sort_order: number;
+  schedule_mode: ScheduleMode;
 };
+
+function programSyncPayload(program: Program) {
+  return {
+    name: program.name,
+    status: program.status,
+    description: program.description ?? null,
+    sortOrder: program.sort_order,
+    scheduleMode: normalizeScheduleMode(program.schedule_mode),
+  };
+}
 
 export type SessionTemplate = {
   id: string;
@@ -140,39 +157,123 @@ export async function seedLibraryExercises() {
 
 export async function listPrograms() {
   const db = await getDb();
-  return db.getAllAsync<Program>(
+  const rows = await db.getAllAsync<Program>(
     "SELECT * FROM programs WHERE status = 'active' ORDER BY sort_order ASC, name ASC",
   );
+  return rows.map((row) => ({
+    ...row,
+    schedule_mode: normalizeScheduleMode(row.schedule_mode),
+  }));
 }
 
 export async function getProgram(id: string) {
   const db = await getDb();
-  return db.getFirstAsync<Program>("SELECT * FROM programs WHERE id = ?", id);
+  const row = await db.getFirstAsync<Program>(
+    "SELECT * FROM programs WHERE id = ?",
+    id,
+  );
+  if (!row) return null;
+  return {
+    ...row,
+    schedule_mode: normalizeScheduleMode(row.schedule_mode),
+  };
 }
 
-export async function createProgram(name: string) {
+export async function createProgram(
+  name: string,
+  scheduleMode: ScheduleMode = "rotation",
+) {
   const db = await getDb();
   const id = createId("prog");
   const now = Date.now();
+  const mode = normalizeScheduleMode(scheduleMode);
   const count = await db.getFirstAsync<{ c: number }>(
     "SELECT COUNT(*) as c FROM programs",
   );
   const sortOrder = count?.c ?? 0;
   await db.runAsync(
-    `INSERT INTO programs (id, name, status, description, sort_order, updated_at, dirty)
-     VALUES (?, ?, 'active', NULL, ?, ?, 1)`,
+    `INSERT INTO programs
+      (id, name, status, description, sort_order, schedule_mode, updated_at, dirty)
+     VALUES (?, ?, 'active', NULL, ?, ?, ?, 1)`,
     id,
     name,
     sortOrder,
+    mode,
     now,
   );
   await enqueueSync({
     entityType: "program",
     entityLocalId: id,
     operation: "upsert",
-    payload: { name, status: "active", description: null, sortOrder },
+    payload: {
+      name,
+      status: "active",
+      description: null,
+      sortOrder,
+      scheduleMode: mode,
+    },
   });
   return id;
+}
+
+/** Switch weekly ↔ rotation. Clearing weekdays when moving to rotation. */
+export async function updateProgramScheduleMode(
+  id: string,
+  scheduleMode: ScheduleMode,
+) {
+  const db = await getDb();
+  const current = await getProgram(id);
+  if (!current) return;
+  const mode = normalizeScheduleMode(scheduleMode);
+  if (normalizeScheduleMode(current.schedule_mode) === mode) return;
+
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE programs
+       SET schedule_mode = ?, updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      mode,
+      now,
+      id,
+    );
+
+    if (mode === "rotation") {
+      const sessions = await db.getAllAsync<SessionTemplate>(
+        "SELECT * FROM session_templates WHERE program_id = ?",
+        id,
+      );
+      for (const session of sessions) {
+        if (!session.schedule_weekdays) continue;
+        await db.runAsync(
+          `UPDATE session_templates
+           SET schedule_weekdays = NULL, updated_at = ?, dirty = 1
+           WHERE id = ?`,
+          now,
+          session.id,
+        );
+        await enqueueSync({
+          entityType: "sessionTemplate",
+          entityLocalId: session.id,
+          operation: "upsert",
+          payload: {
+            programLocalId: id,
+            name: session.name,
+            sortOrder: session.sort_order,
+            scheduleWeekdays: null,
+          },
+        });
+      }
+    }
+  });
+
+  const updated: Program = { ...current, schedule_mode: mode };
+  await enqueueSync({
+    entityType: "program",
+    entityLocalId: id,
+    operation: "upsert",
+    payload: programSyncPayload(updated),
+  });
 }
 
 export async function getSession(id: string) {
@@ -189,6 +290,14 @@ export async function createSession(
   weekdays: number[] = [],
 ) {
   const db = await getDb();
+  const program = await getProgram(programId);
+  if (!program) throw new Error("Program not found");
+  const mode = normalizeScheduleMode(program.schedule_mode);
+  const resolvedWeekdays = mode === "rotation" ? [] : weekdays;
+  if (mode === "weekly" && serializeWeekdays(resolvedWeekdays) == null) {
+    throw new Error("Weekly programs require at least one weekday per session");
+  }
+
   const id = createId("sess");
   const now = Date.now();
   const count = await db.getFirstAsync<{ c: number }>(
@@ -196,7 +305,7 @@ export async function createSession(
     programId,
   );
   const sortOrder = count?.c ?? 0;
-  const serialized = serializeWeekdays(weekdays);
+  const serialized = serializeWeekdays(resolvedWeekdays);
   await db.runAsync(
     `INSERT INTO session_templates
       (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
@@ -240,12 +349,7 @@ export async function setProgramStatus(
     entityType: "program",
     entityLocalId: id,
     operation: "upsert",
-    payload: {
-      name: current.name,
-      status,
-      description: current.description ?? null,
-      sortOrder: current.sort_order,
-    },
+    payload: programSyncPayload({ ...current, status }),
   });
 }
 
@@ -258,7 +362,13 @@ export async function updateSession(
   if (!current) return;
   const name = input.name.trim();
   if (!name) return;
-  const serialized = serializeWeekdays(input.weekdays);
+  const program = await getProgram(current.program_id);
+  const mode = normalizeScheduleMode(program?.schedule_mode);
+  const resolvedWeekdays = mode === "rotation" ? [] : input.weekdays;
+  if (mode === "weekly" && serializeWeekdays(resolvedWeekdays) == null) {
+    throw new Error("Weekly programs require at least one weekday per session");
+  }
+  const serialized = serializeWeekdays(resolvedWeekdays);
   const now = Date.now();
   await db.runAsync(
     `UPDATE session_templates
@@ -574,12 +684,14 @@ export type NextSession = SessionTemplate & {
 
 export async function getNextSession(): Promise<NextSession | null> {
   const db = await getDb();
+  // Rotation pool only — weekly programs never participate.
   const sessions = await db.getAllAsync<NextSession>(
     `SELECT s.*, p.name as program_name,
        (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
      FROM session_templates s
      JOIN programs p ON p.id = s.program_id
      WHERE p.status = 'active'
+       AND p.schedule_mode = 'rotation'
        AND EXISTS (
          SELECT 1 FROM workout_exercises we WHERE we.session_id = s.id
        )
@@ -599,14 +711,15 @@ export async function getNextSession(): Promise<NextSession | null> {
   const lastSession = sessions.find(
     (session) => session.id === last.session_template_id,
   );
+  // Last completed was weekly (or missing) → start of rotation pool.
   const pool = lastSession
     ? sessions.filter((session) => session.program_id === lastSession.program_id)
     : sessions;
   const index = pool.findIndex(
     (session) => session.id === last.session_template_id,
   );
-  if (index === -1) return pool[0] ?? sessions[0] ?? null;
-  return pool[(index + 1) % pool.length] ?? sessions[0] ?? null;
+  if (index === -1) return pool[0] ?? null;
+  return pool[(index + 1) % pool.length] ?? null;
 }
 
 export type HomeHeroCard =
@@ -666,6 +779,7 @@ export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
      FROM session_templates s
      JOIN programs p ON p.id = s.program_id
      WHERE p.status = 'active'
+       AND p.schedule_mode = 'weekly'
        AND s.schedule_weekdays IS NOT NULL
        AND EXISTS (
          SELECT 1 FROM workout_exercises we WHERE we.session_id = s.id
@@ -927,18 +1041,23 @@ export async function listProgramSummaries(): Promise<ProgramSummary[]> {
   );
 
   return programs.map((program) => {
+    const mode = normalizeScheduleMode(program.schedule_mode);
     const programSessions = sessions.filter(
       (session) => session.program_id === program.id,
     );
-    const weekdays = [
-      ...new Set(
-        programSessions.flatMap((session) =>
-          parseWeekdays(session.schedule_weekdays),
-        ),
-      ),
-    ].sort((a, b) => a - b);
+    const weekdays =
+      mode === "weekly"
+        ? [
+            ...new Set(
+              programSessions.flatMap((session) =>
+                parseWeekdays(session.schedule_weekdays),
+              ),
+            ),
+          ].sort((a, b) => a - b)
+        : [];
     return {
       ...program,
+      schedule_mode: mode,
       session_count: programSessions.length,
       exercise_count: programSessions.reduce(
         (sum, session) => sum + Number(session.exercise_count ?? 0),

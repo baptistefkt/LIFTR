@@ -43,7 +43,7 @@ People who follow a structured strength or conditioning program and want to log 
 - Programs are created **manually** in the MVP.
 - Users pick exercises from a built-in library or create custom ones.
 - They configure sets, reps or duration, optional load, and rest.
-- Sessions can sit on a weekly schedule, but users can move them or start a session off-plan.
+- Each program is either a weekly schedule or a simple rotation; users can still start any session off-plan from Calendar.
 - Pending progression suggestions surface on Home and in a pre-start sheet when relevant.
 
 ### During the session

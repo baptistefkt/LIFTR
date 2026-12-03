@@ -23,6 +23,7 @@ import { showDialog } from "@/lib/dialog";
 import { openSession } from "@/lib/open-session";
 import { defaultPrescription } from "@/lib/exercise-defaults";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
+import { normalizeScheduleMode, type ScheduleMode } from "@/lib/schedule-mode";
 import { MoreMenu } from "@/components/more-menu";
 import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
@@ -53,6 +54,7 @@ export default function SessionEditScreen() {
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [programId, setProgramId] = useState<string | null>(null);
   const [programActive, setProgramActive] = useState(false);
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("rotation");
   const [items, setItems] = useState<WorkoutExercise[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingSession, setEditingSession] = useState(false);
@@ -71,6 +73,7 @@ export default function SessionEditScreen() {
       const program = await getProgram(session.program_id);
       setProgramId(session.program_id);
       setProgramActive(program?.status === "active");
+      setScheduleMode(normalizeScheduleMode(program?.schedule_mode));
       setSessionName(session.name);
       setWeekdays(parseWeekdays(session.schedule_weekdays));
     }
@@ -175,6 +178,15 @@ export default function SessionEditScreen() {
 
   const editing = items.find((item) => item.id === editingId) ?? null;
   const weekdaysLabel = formatWeekdaysShort(weekdays);
+  const schedulePill =
+    scheduleMode === "weekly"
+      ? {
+          label: weekdaysLabel ?? "Needs schedule",
+          tone: (weekdaysLabel ? "accent" : "warning") as
+            | "accent"
+            | "warning",
+        }
+      : null;
   const canStart = ready && !reordering && programActive && items.length > 0 && programId != null;
 
   const confirmDeleteSession = () => {
@@ -256,11 +268,9 @@ export default function SessionEditScreen() {
                       : `${items.length} exercise${items.length === 1 ? "" : "s"}`
                   }
                 />
-                {weekdaysLabel ? (
-                  <Pill label={weekdaysLabel} tone="accent" />
-                ) : (
-                  <Pill label="Rotation only" />
-                )}
+                {schedulePill ? (
+                  <Pill label={schedulePill.label} tone={schedulePill.tone} />
+                ) : null}
               </View>
             ) : undefined
           }
@@ -332,6 +342,7 @@ export default function SessionEditScreen() {
         visible={editingSession}
         title="Edit session"
         submitLabel="Save"
+        scheduleMode={scheduleMode}
         initialName={sessionName}
         initialWeekdays={weekdays}
         onCancel={() => setEditingSession(false)}

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
-import { NameSheet } from "@/components/name-sheet";
+import { ProgramSheet } from "@/components/program-sheet";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
@@ -80,6 +80,7 @@ export default function ProgramsScreen() {
                       name={program.name}
                       exerciseCount={program.exercise_count}
                       sessionNames={program.session_names}
+                      scheduleMode={program.schedule_mode}
                       weekdays={program.weekdays}
                       lastCompletedAt={program.last_completed_at}
                       active
@@ -100,6 +101,7 @@ export default function ProgramsScreen() {
                       name={program.name}
                       exerciseCount={program.exercise_count}
                       sessionNames={program.session_names}
+                      scheduleMode={program.schedule_mode}
                       weekdays={program.weekdays}
                       lastCompletedAt={program.last_completed_at}
                       active={false}
@@ -115,15 +117,13 @@ export default function ProgramsScreen() {
         )}
       </Screen>
 
-      <NameSheet
+      <ProgramSheet
         visible={creating}
         title="New program"
-        label="Program name"
-        placeholder="Push Pull Legs"
         submitLabel="Create program"
         onCancel={() => setCreating(false)}
-        onSubmit={async (name) => {
-          const id = await createProgram(name);
+        onSubmit={async ({ name, scheduleMode }) => {
+          const id = await createProgram(name, scheduleMode);
           setCreating(false);
           await reload();
           router.push(`/(app)/program/${id}`);

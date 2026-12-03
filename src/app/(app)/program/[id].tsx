@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Stack as RouterStack,
   router,
@@ -20,11 +20,16 @@ import { showDialog } from "@/lib/dialog";
 import { openSession } from "@/lib/open-session";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
+  normalizeScheduleMode,
+  scheduleModeLabel,
+} from "@/lib/schedule-mode";
+import {
   createSession,
   deleteProgram,
   getProgram,
   listSessionSummaries,
   setProgramStatus,
+  updateProgramScheduleMode,
   type Program,
   type SessionSummary,
 } from "@/db/repositories";
@@ -55,6 +60,18 @@ export default function ProgramDetailScreen() {
 
   const name = program?.name ?? "Program";
   const isActive = program?.status === "active";
+  const scheduleMode = normalizeScheduleMode(program?.schedule_mode);
+  const weekdaysUnion = useMemo(() => {
+    if (scheduleMode !== "weekly") return null;
+    const days = [
+      ...new Set(
+        sessions.flatMap((session) =>
+          parseWeekdays(session.schedule_weekdays),
+        ),
+      ),
+    ].sort((a, b) => a - b);
+    return formatWeekdaysShort(days);
+  }, [scheduleMode, sessions]);
 
   const confirmDeleteProgram = () => {
     showDialog({
@@ -79,6 +96,53 @@ export default function ProgramDetailScreen() {
     });
   };
 
+  const confirmSwitchMode = () => {
+    if (!id) return;
+    if (scheduleMode === "weekly") {
+      showDialog({
+        title: "Switch to rotation?",
+        message:
+          "Weekday schedules on every session will be cleared. Home will show the next session by order.",
+        icon: icons.program,
+        actions: [
+          {
+            label: "Use rotation",
+            onPress: () => {
+              void updateProgramScheduleMode(id, "rotation").then(reload);
+            },
+          },
+          { label: "Cancel", variant: "tertiary" },
+        ],
+      });
+      return;
+    }
+    showDialog({
+      title: "Switch to weekly schedule?",
+      message:
+        "Assign weekdays to each session. Home will only show sessions due today until days are set.",
+      icon: icons.program,
+      actions: [
+        {
+          label: "Use weekly schedule",
+          onPress: () => {
+            void updateProgramScheduleMode(id, "weekly").then(reload);
+          },
+        },
+        { label: "Cancel", variant: "tertiary" },
+      ],
+    });
+  };
+
+  const subtitle = ready
+    ? [
+        isActive ? "Active" : "Inactive",
+        weekdaysUnion
+          ? `${scheduleModeLabel(scheduleMode)} · ${weekdaysUnion}`
+          : scheduleModeLabel(scheduleMode),
+        `${sessions.length} session${sessions.length === 1 ? "" : "s"}`,
+      ].join(" · ")
+    : undefined;
+
   return (
     <>
       <RouterStack.Screen options={{ title: "" }} />
@@ -94,15 +158,19 @@ export default function ProgramDetailScreen() {
       >
         <ScreenHeader
           title={name}
-          subtitle={
-            ready
-              ? `${isActive ? "Active" : "Inactive"} · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`
-              : undefined
-          }
+          subtitle={subtitle}
           right={
             <MoreMenu
               label="Program options"
               actions={[
+                {
+                  id: "toggle-mode",
+                  title:
+                    scheduleMode === "weekly"
+                      ? "Use rotation"
+                      : "Use weekly schedule",
+                  onPress: confirmSwitchMode,
+                },
                 {
                   id: "toggle-active",
                   title: isActive ? "Deactivate program" : "Activate program",
@@ -135,27 +203,38 @@ export default function ProgramDetailScreen() {
         ) : (
           <FadeIn>
             <Stack gap="sm">
-              {sessions.map((session, index) => (
-                <SessionCard
-                  key={session.id}
-                  index={index}
-                  name={session.name}
-                  exerciseCount={session.exercise_count}
-                  weekdaysLabel={formatWeekdaysShort(
-                    parseWeekdays(session.schedule_weekdays),
-                  )}
-                  onPress={() =>
-                    router.push(`/(app)/session-edit/${session.id}`)
-                  }
-                  onStart={
-                    isActive && session.exercise_count > 0
-                      ? () => {
-                          void openSession(session.id, session.program_id);
-                        }
-                      : undefined
-                  }
-                />
-              ))}
+              {sessions.map((session, index) => {
+                const days = parseWeekdays(session.schedule_weekdays);
+                const daysLabel = formatWeekdaysShort(days);
+                const scheduleLabel =
+                  scheduleMode === "weekly"
+                    ? (daysLabel ?? "Needs schedule")
+                    : null;
+                const scheduleTone =
+                  scheduleMode === "weekly" && !daysLabel
+                    ? "warning"
+                    : "accent";
+                return (
+                  <SessionCard
+                    key={session.id}
+                    index={index}
+                    name={session.name}
+                    exerciseCount={session.exercise_count}
+                    scheduleLabel={scheduleLabel}
+                    scheduleTone={scheduleTone}
+                    onPress={() =>
+                      router.push(`/(app)/session-edit/${session.id}`)
+                    }
+                    onStart={
+                      isActive && session.exercise_count > 0
+                        ? () => {
+                            void openSession(session.id, session.program_id);
+                          }
+                        : undefined
+                    }
+                  />
+                );
+              })}
             </Stack>
           </FadeIn>
         )}
@@ -165,6 +244,7 @@ export default function ProgramDetailScreen() {
         visible={creating}
         title="New session"
         submitLabel="Add session"
+        scheduleMode={scheduleMode}
         onCancel={() => setCreating(false)}
         onSubmit={async ({ name: sessionName, weekdays }) => {
           if (!id) return;

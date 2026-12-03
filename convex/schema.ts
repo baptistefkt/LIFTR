@@ -16,6 +16,10 @@ export default defineSchema({
     status: v.union(v.literal("active"), v.literal("archived")),
     description: v.optional(v.string()),
     sortOrder: v.number(),
+    /** Weekly calendar vs ordered rotation. Optional for docs written before the field existed. */
+    scheduleMode: v.optional(
+      v.union(v.literal("weekly"), v.literal("rotation")),
+    ),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])
@@ -27,7 +31,7 @@ export default defineSchema({
     programLocalId: v.string(),
     name: v.string(),
     sortOrder: v.number(),
-    /** Monday-first weekday indexes (0=Mon … 6=Sun). Empty/omitted = unscheduled. */
+    /** Monday-first weekday indexes (0=Mon … 6=Sun). Used only when the parent program is weekly. */
     scheduleWeekdays: v.optional(v.array(v.number())),
     updatedAt: v.number(),
   })

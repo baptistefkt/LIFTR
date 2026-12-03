@@ -5,12 +5,17 @@ import { Pill } from "@/components/pill";
 import { Text } from "@/components/text";
 import { formatRelativeDay } from "@/lib/format";
 import { formatWeekdaysShort } from "@/lib/weekdays";
+import {
+  normalizeScheduleMode,
+  type ScheduleMode,
+} from "@/lib/schedule-mode";
 import { colors, radius, spacing, typography } from "@/theme";
 
 type Props = {
   name: string;
   exerciseCount: number;
   sessionNames: string[];
+  scheduleMode: ScheduleMode;
   weekdays: number[];
   lastCompletedAt?: number | null;
   active?: boolean;
@@ -22,6 +27,7 @@ export function ProgramCard({
   name,
   exerciseCount,
   sessionNames,
+  scheduleMode,
   weekdays,
   lastCompletedAt,
   active = true,
@@ -33,7 +39,10 @@ export function ProgramCard({
       : sessionNames.length <= 3
         ? sessionNames.join(" · ")
         : `${sessionNames.slice(0, 3).join(" · ")} +${sessionNames.length - 3}`;
-  const scheduleLabel = formatWeekdaysShort(weekdays);
+  const mode = normalizeScheduleMode(scheduleMode);
+  const weekdaysLabel = formatWeekdaysShort(weekdays);
+  const scheduleLabel =
+    mode === "weekly" ? (weekdaysLabel ?? "Weekly") : "Rotation";
   const trainedLabel =
     lastCompletedAt != null
       ? `Last trained ${formatRelativeDay(lastCompletedAt)}`
@@ -74,8 +83,8 @@ export function ProgramCard({
           }
         />
         <Pill
-          label={scheduleLabel ?? "Rotation"}
-          tone={active && scheduleLabel ? "accent" : "neutral"}
+          label={scheduleLabel}
+          tone={active && mode === "weekly" ? "accent" : "neutral"}
         />
       </View>
 

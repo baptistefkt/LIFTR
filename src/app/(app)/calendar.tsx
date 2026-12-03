@@ -17,6 +17,7 @@ import {
   listPrograms,
   listSessionSummaries,
 } from "@/db/repositories";
+import { normalizeScheduleMode } from "@/lib/schedule-mode";
 import { sectionGap } from "@/theme";
 
 type SessionRow = {
@@ -30,6 +31,7 @@ type SessionRow = {
 type ProgramGroup = {
   programId: string;
   programName: string;
+  scheduleMode: "weekly" | "rotation";
   sessions: SessionRow[];
 };
 
@@ -50,17 +52,22 @@ export default function CalendarScreen() {
         for (const program of programs) {
           const sessions = await listSessionSummaries(program.id);
           if (sessions.length === 0) continue;
+          const scheduleMode = normalizeScheduleMode(program.schedule_mode);
           result.push({
             programId: program.id,
             programName: program.name,
+            scheduleMode,
             sessions: sessions.map((session) => ({
               id: session.id,
               programId: program.id,
               title: session.name,
               exerciseCount: session.exercise_count,
-              weekdaysLabel: formatWeekdaysShort(
-                parseWeekdays(session.schedule_weekdays),
-              ),
+              weekdaysLabel:
+                scheduleMode === "weekly"
+                  ? formatWeekdaysShort(
+                      parseWeekdays(session.schedule_weekdays),
+                    )
+                  : null,
             })),
           });
         }
@@ -116,7 +123,11 @@ export default function CalendarScreen() {
                             <Pill label="Next up" tone="accent" />
                           ) : row.weekdaysLabel ? (
                             <Pill label={row.weekdaysLabel} />
-                          ) : undefined
+                          ) : group.scheduleMode === "rotation" ? (
+                            <Pill label="Rotation" />
+                          ) : (
+                            <Pill label="Needs schedule" tone="warning" />
+                          )
                         }
                         showChevron={false}
                         onPress={() => {

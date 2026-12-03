@@ -127,15 +127,32 @@ async function upsertLocal(
   const id = entity.localId;
 
   switch (entityType) {
-    case "program":
+    case "program": {
+      let scheduleMode: "weekly" | "rotation" | null =
+        f.scheduleMode === "weekly"
+          ? "weekly"
+          : f.scheduleMode === "rotation"
+            ? "rotation"
+            : null;
+      // Docs written before scheduleMode existed: keep local inference.
+      if (scheduleMode == null) {
+        const existing = await db.getFirstAsync<{ schedule_mode: string }>(
+          "SELECT schedule_mode FROM programs WHERE id = ?",
+          id,
+        );
+        scheduleMode =
+          existing?.schedule_mode === "weekly" ? "weekly" : "rotation";
+      }
       await db.runAsync(
-        `INSERT INTO programs (id, name, status, description, sort_order, updated_at, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, 0)
+        `INSERT INTO programs
+          (id, name, status, description, sort_order, schedule_mode, updated_at, dirty)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            status = excluded.status,
            description = excluded.description,
            sort_order = excluded.sort_order,
+           schedule_mode = excluded.schedule_mode,
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
@@ -143,9 +160,11 @@ async function upsertLocal(
         f.status === "archived" ? "archived" : "active",
         (f.description as string | null | undefined) ?? null,
         Number(f.sortOrder ?? 0),
+        scheduleMode,
         stamp,
       );
       return;
+    }
     case "sessionTemplate": {
       const weekdays = Array.isArray(f.scheduleWeekdays)
         ? JSON.stringify(

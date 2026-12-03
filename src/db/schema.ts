@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 3;
+export const SQLITE_SCHEMA_VERSION = 4;
 
 export type SqliteMigration = {
   version: number;
@@ -163,6 +163,28 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
   CREATE INDEX IF NOT EXISTS idx_recommendations_status ON recommendations(status, exercise_id);
   CREATE INDEX IF NOT EXISTS idx_session_feedback_log ON session_feedback(workout_log_id);
   CREATE INDEX IF NOT EXISTS idx_sync_queue_entity ON sync_queue(entity_type, entity_local_id);
+  `,
+  },
+  {
+    // Program-level weekly vs rotation; infer from existing session weekdays.
+    version: 4,
+    sql: `
+  ALTER TABLE programs ADD COLUMN schedule_mode TEXT NOT NULL DEFAULT 'rotation';
+
+  UPDATE programs
+  SET schedule_mode = 'weekly'
+  WHERE id IN (
+    SELECT DISTINCT program_id FROM session_templates
+    WHERE schedule_weekdays IS NOT NULL
+      AND schedule_weekdays != ''
+      AND schedule_weekdays != '[]'
+  );
+
+  UPDATE session_templates
+  SET schedule_weekdays = NULL
+  WHERE program_id IN (
+    SELECT id FROM programs WHERE schedule_mode = 'rotation'
+  );
   `,
   },
 ];
