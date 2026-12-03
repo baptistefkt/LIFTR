@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "convex:dev": "convex dev",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "update:preview": "EXPO_PUBLIC_CONVEX_URL=https://necessary-crab-76.eu-west-1.convex.cloud npx eas-cli@latest update --channel preview --environment preview --platform android"
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
