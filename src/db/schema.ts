@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 2;
+export const SQLITE_SCHEMA_VERSION = 3;
 
 export type SqliteMigration = {
   version: number;
@@ -146,6 +146,23 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
     version: 2,
     sql: `
   ALTER TABLE session_templates ADD COLUMN schedule_weekdays TEXT;
+  `,
+  },
+  {
+    // Every hot query joins or filters on these columns; without indexes they
+    // were full table scans that grow with training history.
+    version: 3,
+    sql: `
+  CREATE INDEX IF NOT EXISTS idx_set_logs_workout_log ON set_logs(workout_log_id);
+  CREATE INDEX IF NOT EXISTS idx_set_logs_exercise ON set_logs(exercise_id, status);
+  CREATE INDEX IF NOT EXISTS idx_workout_exercises_session ON workout_exercises(session_id, sort_order);
+  CREATE INDEX IF NOT EXISTS idx_workout_exercises_exercise ON workout_exercises(exercise_id);
+  CREATE INDEX IF NOT EXISTS idx_session_templates_program ON session_templates(program_id, sort_order);
+  CREATE INDEX IF NOT EXISTS idx_workout_logs_status_started ON workout_logs(status, started_at);
+  CREATE INDEX IF NOT EXISTS idx_workout_logs_status_completed ON workout_logs(status, completed_at);
+  CREATE INDEX IF NOT EXISTS idx_recommendations_status ON recommendations(status, exercise_id);
+  CREATE INDEX IF NOT EXISTS idx_session_feedback_log ON session_feedback(workout_log_id);
+  CREATE INDEX IF NOT EXISTS idx_sync_queue_entity ON sync_queue(entity_type, entity_local_id);
   `,
   },
 ];

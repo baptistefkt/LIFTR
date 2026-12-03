@@ -28,8 +28,10 @@ type Props = {
 const PAGE_GAP = spacing.sm;
 
 export function HomeHeroPager({ cards, onChanged }: Props) {
-  const [page, setPage] = useState(0);
+  const [rawPage, setPage] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
+  // Cards can disappear (finish/discard) while the pager is on the last one.
+  const page = Math.min(rawPage, Math.max(0, cards.length - 1));
 
   if (cards.length === 0) {
     return (
@@ -125,7 +127,7 @@ function HeroCard({
               {state.exercises.length}
             </Text>
           </Stack>
-          <Stack gap="xxs">
+          <Stack gap="md">
             <Button
               size="lg"
               label="Resume"
@@ -146,12 +148,11 @@ function HeroCard({
 
   const session = card.session;
   const count = session.exercise_count ?? 0;
-  const eyebrow = card.kind === "scheduled" ? "Scheduled today" : "Next up";
   const pill =
     card.kind === "scheduled" ? (
-      <Pill label="Today" tone="accent" solid />
+      <Pill label="Scheduled today" tone="accent" solid />
     ) : (
-      <Pill label="Rotation" tone="neutral" />
+      <Pill label="Up next" tone="neutral" />
     );
 
   return (
@@ -159,7 +160,6 @@ function HeroCard({
       <Stack gap="md">
         <View style={styles.heroTop}>{pill}</View>
         <Stack gap="xxs">
-          <Text variant="eyebrow">{eyebrow}</Text>
           <Text variant="headline" numberOfLines={2}>
             {session.name}
           </Text>

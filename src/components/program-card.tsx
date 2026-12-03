@@ -48,10 +48,6 @@ export function ProgramCard({
     >
       <View style={styles.header}>
         <View style={styles.headerCopy}>
-          <View style={styles.eyebrowRow}>
-            <Text variant="eyebrow">{active ? "Active program" : "Inactive program"}</Text>
-            {!active ? <Pill label="Off" tone="warning" /> : null}
-          </View>
           <Text
             style={[styles.title, !active && styles.titleInactive]}
             numberOfLines={2}

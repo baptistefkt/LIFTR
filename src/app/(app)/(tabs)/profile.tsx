@@ -83,7 +83,7 @@ export default function ProfileScreen() {
                 {user === undefined ? "Loading…" : (email ?? "Signed in")}
               </Text>
               <Text variant="caption">
-                {synced ? "Changes synced" : "Saved on this phone"}
+                Signed in
               </Text>
             </View>
           </View>

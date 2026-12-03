@@ -29,7 +29,7 @@ export function BottomBar({ children, edge = "stack" }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
-    gap: spacing.xs,
+    gap: spacing.sm,
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.screen,
     backgroundColor: colors.bg,

@@ -90,12 +90,13 @@ export default function SessionScreen() {
     };
   }, []);
 
-  // Fast clock while a timer runs so the digit flips near the true second.
+  // Faster clock while a timer runs so the digit flips near the true second.
+  // 100ms keeps the lag imperceptible without re-rendering the screen 20x/s.
   const tickMs =
     state?.pausedAt == null &&
     (state?.phase === "rest" ||
       state?.exercises[state.exerciseIndex]?.tracking_mode === "duration")
-      ? 50
+      ? 100
       : 1000;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), tickMs);
@@ -246,6 +247,8 @@ export default function SessionScreen() {
           });
         }
         router.replace("/(app)/(tabs)/home");
+      } catch {
+        setReviewError("Could not save the session. Try again.");
       } finally {
         busy.current = false;
       }
@@ -282,7 +285,12 @@ export default function SessionScreen() {
 
           <StatSummary
             items={[
-              { label: "Time", value: formatDuration(clock - state.startedAt) },
+              {
+                label: "Time",
+                value: formatDuration(
+                  (state.finishedAt ?? clock) - state.startedAt,
+                ),
+              },
               { label: "Exercises", value: state.exercises.length },
               {
                 label: "Sets",
@@ -506,6 +514,13 @@ export default function SessionScreen() {
                   </View>
                 )}
 
+                {current.load_kg ? (
+                  // Pill pins itself to flex-start, so centre it via a wrapper.
+                  <View style={styles.target}>
+                    <Pill label={`${current.load_kg} kg`} />
+                  </View>
+                ) : null}
+
                 {!isDuration ? (
                   <View style={styles.stepperWrap}>
                     <Stepper
@@ -519,10 +534,6 @@ export default function SessionScreen() {
                     />
                   </View>
                 ) : null}
-                {current.load_kg ? (
-                  <Pill label={`${current.load_kg} kg`} />
-                ) : null}
-
                 <SetDots total={current.sets} done={state.setIndex} />
               </View>
             )}

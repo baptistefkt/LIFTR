@@ -75,7 +75,7 @@ export default function ProgressScreen() {
         getProgressSnapshot(),
         listWeeklyVolume(8),
         listTopExercisesForTrends(),
-        listPersonalRecords(),
+        listPersonalRecords(50),
       ]);
 
     const currentSelected = selectedExerciseIdRef.current;
@@ -111,7 +111,10 @@ export default function ProgressScreen() {
 
   async function selectExercise(id: string) {
     setSelectedExerciseId(id);
-    setTrend(await listExerciseLoadTrend(id));
+    selectedExerciseIdRef.current = id;
+    const next = await listExerciseLoadTrend(id);
+    // Ignore a slow response if the user has already tapped another lift.
+    if (selectedExerciseIdRef.current === id) setTrend(next);
   }
 
   return (
@@ -158,14 +161,6 @@ export default function ProgressScreen() {
                   />
                 </Stack>
 
-                {recs.length === 0 ? (
-                  <Card>
-                    <Text variant="bodySecondary">
-                      No suggestions to review. They show up after a few
-                      consistent sessions.
-                    </Text>
-                  </Card>
-                ) : null}
               </>
             ) : (
               <>

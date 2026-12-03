@@ -25,6 +25,8 @@ export type ActiveSetState = {
   startedAt: number;
   /** Set while the session is paused; timers are frozen at this instant. */
   pausedAt?: number | null;
+  /** Set when the last set is done, so review time doesn't count as training time. */
+  finishedAt?: number | null;
 };
 
 let startInFlight: {
@@ -198,6 +200,7 @@ function advanceState(
       phase: "review",
       restEndsAt: null,
       workStartedAt: null,
+      finishedAt: state.finishedAt ?? Date.now(),
     };
   }
 
@@ -372,13 +375,14 @@ export async function finishSession(
 ) {
   const db = await getDb();
   const now = Date.now();
-  const durationSec = Math.round((now - state.startedAt) / 1000);
+  const endedAt = state.finishedAt ?? now;
+  const durationSec = Math.max(0, Math.round((endedAt - state.startedAt) / 1000));
 
   await db.runAsync(
     `UPDATE workout_logs
      SET status = 'completed', completed_at = ?, duration_sec = ?, updated_at = ?, dirty = 1
      WHERE id = ?`,
-    now,
+    endedAt,
     durationSec,
     now,
     state.workoutLogId,
@@ -391,7 +395,7 @@ export async function finishSession(
       sessionTemplateLocalId: state.sessionId,
       programLocalId: state.programId ?? null,
       startedAt: state.startedAt,
-      completedAt: now,
+      completedAt: endedAt,
       status: "completed",
       durationSec,
     },
@@ -436,26 +440,28 @@ export async function finishSession(
 /** Permanently removes an unfinished session and its sets. Not resumable. */
 export async function deleteSession(state: ActiveSetState) {
   const db = await getDb();
-  const setRows = await db.getAllAsync<{ id: string }>(
-    "SELECT id FROM set_logs WHERE workout_log_id = ?",
-    state.workoutLogId,
-  );
+  await db.withTransactionAsync(async () => {
+    const setRows = await db.getAllAsync<{ id: string }>(
+      "SELECT id FROM set_logs WHERE workout_log_id = ?",
+      state.workoutLogId,
+    );
 
-  await db.runAsync("DELETE FROM workout_logs WHERE id = ?", state.workoutLogId);
+    await db.runAsync("DELETE FROM workout_logs WHERE id = ?", state.workoutLogId);
 
-  for (const row of setRows) {
+    for (const row of setRows) {
+      await enqueueSync({
+        entityType: "setLog",
+        entityLocalId: row.id,
+        operation: "delete",
+        payload: {},
+      });
+    }
     await enqueueSync({
-      entityType: "setLog",
-      entityLocalId: row.id,
+      entityType: "workoutLog",
+      entityLocalId: state.workoutLogId,
       operation: "delete",
       payload: {},
     });
-  }
-  await enqueueSync({
-    entityType: "workoutLog",
-    entityLocalId: state.workoutLogId,
-    operation: "delete",
-    payload: {},
   });
   await clearActiveSession();
 }

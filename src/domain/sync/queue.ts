@@ -20,6 +20,15 @@ export async function enqueueSync(input: {
   payload: Record<string, unknown>;
 }) {
   const db = await getDb();
+  // Payloads are full snapshots and the server is last-write-wins, so a newer
+  // op supersedes any pending upsert for the same entity. Coalescing keeps the
+  // queue small (e.g. tapping a stepper ten times queues one write, not ten) and
+  // drops upserts that a delete would erase anyway.
+  await db.runAsync(
+    "DELETE FROM sync_queue WHERE entity_type = ? AND entity_local_id = ? AND operation = 'upsert'",
+    input.entityType,
+    input.entityLocalId,
+  );
   await db.runAsync(
     `INSERT INTO sync_queue
       (id, entity_type, entity_local_id, operation, payload, updated_at, attempts, last_error)
@@ -43,7 +52,33 @@ function omitUndefined(payload: Record<string, unknown>) {
   );
 }
 
-export async function flushSyncQueue(client: ConvexReactClient) {
+const BATCH_SIZE = 50;
+const MAX_BATCHES_PER_FLUSH = 20;
+
+let flushInFlight: Promise<{ flushed: number }> | null = null;
+
+/**
+ * Pushes the whole queue, one server batch at a time. Concurrent callers share
+ * the same run so a slow network can never send the same operations twice.
+ */
+export function flushSyncQueue(client: ConvexReactClient) {
+  if (flushInFlight) return flushInFlight;
+  const run = (async () => {
+    let flushed = 0;
+    for (let batch = 0; batch < MAX_BATCHES_PER_FLUSH; batch += 1) {
+      const sent = await flushBatch(client);
+      flushed += sent;
+      if (sent < BATCH_SIZE) break;
+    }
+    return { flushed };
+  })().finally(() => {
+    flushInFlight = null;
+  });
+  flushInFlight = run;
+  return run;
+}
+
+async function flushBatch(client: ConvexReactClient) {
   const db = await getDb();
   const rows = await db.getAllAsync<{
     id: string;
@@ -52,11 +87,12 @@ export async function flushSyncQueue(client: ConvexReactClient) {
     operation: string;
     payload: string;
     updated_at: number;
-  }>("SELECT * FROM sync_queue ORDER BY updated_at ASC LIMIT 50");
+  }>(
+    "SELECT * FROM sync_queue ORDER BY updated_at ASC, rowid ASC LIMIT ?",
+    BATCH_SIZE,
+  );
 
-  if (rows.length === 0) {
-    return { flushed: 0 };
-  }
+  if (rows.length === 0) return 0;
 
   const operations = rows.map((row) => ({
     operationId: row.id,
@@ -71,20 +107,28 @@ export async function flushSyncQueue(client: ConvexReactClient) {
     const result = await client.mutation(api.sync.applyOperations, {
       operations,
     });
-    for (const item of result.results) {
-      await db.runAsync("DELETE FROM sync_queue WHERE id = ?", item.operationId);
-    }
-    return { flushed: result.results.length };
+    await db.withTransactionAsync(async () => {
+      for (const item of result.results) {
+        await db.runAsync(
+          "DELETE FROM sync_queue WHERE id = ?",
+          item.operationId,
+        );
+      }
+    });
+    return result.results.length;
   } catch (error) {
-    for (const row of rows) {
-      await db.runAsync(
-        `UPDATE sync_queue
-         SET attempts = attempts + 1, last_error = ?
-         WHERE id = ?`,
-        error instanceof Error ? error.message : "sync_failed",
-        row.id,
-      );
-    }
+    const message = error instanceof Error ? error.message : "sync_failed";
+    await db.withTransactionAsync(async () => {
+      for (const row of rows) {
+        await db.runAsync(
+          `UPDATE sync_queue
+           SET attempts = attempts + 1, last_error = ?
+           WHERE id = ?`,
+          message,
+          row.id,
+        );
+      }
+    });
     throw error;
   }
 }

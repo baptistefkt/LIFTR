@@ -285,7 +285,7 @@ export async function updateSession(
 export async function listExercises() {
   const db = await getDb();
   return db.getAllAsync<Exercise>(
-    "SELECT * FROM exercises ORDER BY origin DESC, name ASC",
+    "SELECT * FROM exercises ORDER BY origin ASC, name COLLATE NOCASE ASC",
   );
 }
 
@@ -474,8 +474,8 @@ export async function deleteWorkoutExercise(id: string) {
   });
 }
 
-/** Deletes a session template and its workout exercises locally + via sync. History logs stay. */
-export async function deleteSessionTemplate(id: string) {
+/** Queues deletes for a template and its exercises. Caller owns the transaction. */
+async function deleteSessionTemplateRows(id: string) {
   const db = await getDb();
   const exercises = await db.getAllAsync<{ id: string }>(
     "SELECT id FROM workout_exercises WHERE session_id = ?",
@@ -498,22 +498,30 @@ export async function deleteSessionTemplate(id: string) {
   });
 }
 
+/** Deletes a session template and its workout exercises locally + via sync. History logs stay. */
+export async function deleteSessionTemplate(id: string) {
+  const db = await getDb();
+  await db.withTransactionAsync(() => deleteSessionTemplateRows(id));
+}
+
 /** Deletes a program and all of its sessions/exercises locally + via sync. History logs stay. */
 export async function deleteProgram(id: string) {
   const db = await getDb();
-  const sessions = await db.getAllAsync<{ id: string }>(
-    "SELECT id FROM session_templates WHERE program_id = ?",
-    id,
-  );
-  for (const session of sessions) {
-    await deleteSessionTemplate(session.id);
-  }
-  await db.runAsync("DELETE FROM programs WHERE id = ?", id);
-  await enqueueSync({
-    entityType: "program",
-    entityLocalId: id,
-    operation: "delete",
-    payload: {},
+  await db.withTransactionAsync(async () => {
+    const sessions = await db.getAllAsync<{ id: string }>(
+      "SELECT id FROM session_templates WHERE program_id = ?",
+      id,
+    );
+    for (const session of sessions) {
+      await deleteSessionTemplateRows(session.id);
+    }
+    await db.runAsync("DELETE FROM programs WHERE id = ?", id);
+    await enqueueSync({
+      entityType: "program",
+      entityLocalId: id,
+      operation: "delete",
+      payload: {},
+    });
   });
 }
 
@@ -791,9 +799,9 @@ export async function listRecentWorkoutLogs(limit = 10) {
 
 export async function saveActiveSession(payload: unknown) {
   const db = await getDb();
-  await db.runAsync("DELETE FROM active_session");
+  // Single statement: the saved session can never be observed half-written.
   await db.runAsync(
-    "INSERT INTO active_session (id, payload, updated_at) VALUES ('current', ?, ?)",
+    "INSERT OR REPLACE INTO active_session (id, payload, updated_at) VALUES ('current', ?, ?)",
     JSON.stringify(payload),
     Date.now(),
   );

@@ -31,6 +31,12 @@ export function DialogHost() {
   };
 
   const actions = dialog?.actions ?? DEFAULT_ACTIONS;
+  // A filled red button only makes sense when destructive *is* the main choice
+  // ("Delete? Delete / Cancel"). Next to a safe primary action it drops to red
+  // text, so the dialog reads: recommended (filled) > alternative > discard.
+  const hasSafeAction = actions.some(
+    (action) => action.variant === "primary" || action.variant === "secondary",
+  );
 
   return (
     <Modal
@@ -79,7 +85,11 @@ export function DialogHost() {
                   label={action.label}
                   variant={action.variant ?? "primary"}
                   style={
-                    action.variant === "destructive" ? styles.destructive : undefined
+                    action.variant === "destructive"
+                      ? hasSafeAction
+                        ? styles.destructiveQuiet
+                        : styles.destructive
+                      : undefined
                   }
                   onPress={() => {
                     closeDialog();
@@ -131,10 +141,14 @@ const styles = StyleSheet.create({
   },
   actions: {
     alignSelf: "stretch",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   destructive: {
     backgroundColor: colors.dangerSoft,
+  },
+  // Plain red text, set apart from the safe actions above it.
+  destructiveQuiet: {
+    marginTop: spacing.xs,
   },
 });

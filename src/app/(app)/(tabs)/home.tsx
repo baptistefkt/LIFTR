@@ -73,12 +73,6 @@ export default function HomeScreen() {
       ) : (
         <FadeIn>
           <Stack style={styles.sections}>
-            {week.length > 0 ? (
-              <Card>
-                <WeekActivity days={week} />
-              </Card>
-            ) : null}
-
             <HomeHeroPager cards={hero} onChanged={() => void reload()} />
 
             {pendingCount > 0 ? (
@@ -101,6 +95,15 @@ export default function HomeScreen() {
                   <Icon name={icons.chevronRight} size={14} tone="muted" />
                 </View>
               </Card>
+            ) : null}
+
+            {week.length > 0 ? (
+              <Stack gap="sm">
+                <SectionHeader title="Last 7 days" />
+                <Card>
+                  <WeekActivity days={week} />
+                </Card>
+              </Stack>
             ) : null}
 
             <Stack gap="sm">

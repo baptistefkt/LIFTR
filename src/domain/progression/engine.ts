@@ -67,11 +67,19 @@ export async function runProgressionEngine(workoutLogId: string) {
     const completed = exerciseSets.filter((s) => s.status === "completed");
     if (completed.length === 0) continue;
 
+    // Only sessions trained at the *current* prescription count. Otherwise a
+    // freshly accepted load bump would immediately trigger another one.
     const history = await db.getAllAsync<{ c: number }>(
       `SELECT COUNT(DISTINCT workout_log_id) as c
        FROM set_logs
-       WHERE exercise_id = ? AND status = 'completed'`,
+       WHERE exercise_id = ? AND status = 'completed'
+         AND COALESCE(load_kg, 0) = ?
+         AND COALESCE(target_reps, 0) = ?
+         AND COALESCE(target_duration_sec, 0) = ?`,
       exerciseId,
+      we.load_kg ?? 0,
+      we.target_reps ?? 0,
+      we.target_duration_sec ?? 0,
     );
     const sessionsHit = history[0]?.c ?? 0;
 
@@ -96,7 +104,7 @@ export async function runProgressionEngine(workoutLogId: string) {
     let reason = "";
 
     if (allHitTargets && sessionsHit >= 3 && avgDelta >= 0) {
-      if (we.tracking_mode === "reps" && we.load_kg != null) {
+      if (we.tracking_mode === "reps" && we.load_kg != null && we.load_kg > 0) {
         field = "loadKg";
         current = we.load_kg;
         proposed = roundLoad(we.load_kg + 2.5);

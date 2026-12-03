@@ -32,7 +32,6 @@ export function SessionCard({
           <Text style={styles.index}>{String(index + 1).padStart(2, "0")}</Text>
         </View>
         <View style={styles.copy}>
-          <Text variant="eyebrow">Session</Text>
           <Text style={styles.title} numberOfLines={1}>
             {name}
           </Text>

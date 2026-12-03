@@ -107,6 +107,26 @@ export default function ExerciseLibraryScreen() {
     [sessionId],
   );
 
+  const createRow = (
+    <PressableScale
+      accessibilityRole="button"
+      onPress={() => setCreating(true)}
+      style={styles.createRow}
+    >
+      <View style={styles.createIcon}>
+        <Icon name={icons.plus} size={16} tone="accent" />
+      </View>
+      <View style={styles.flex}>
+        <Text numberOfLines={1}>
+          {query.trim()
+            ? `Create “${query.trim()}”`
+            : "Create custom exercise"}
+        </Text>
+        <Text variant="caption">Not in the library? Add your own.</Text>
+      </View>
+    </PressableScale>
+  );
+
   const totalAdded = Object.values(added).reduce((sum, n) => sum + n, 0);
 
   return (
@@ -160,29 +180,16 @@ export default function ExerciseLibraryScreen() {
                   />
                 ))}
               </ScrollView>
-              <PressableScale
-                accessibilityRole="button"
-                onPress={() => setCreating(true)}
-                style={styles.createRow}
-              >
-                <View style={styles.createIcon}>
-                  <Icon name={icons.plus} size={16} tone="accent" />
-                </View>
-                <View style={styles.flex}>
-                  <Text numberOfLines={1}>
-                    {query.trim()
-                      ? `Create “${query.trim()}”`
-                      : "Create custom exercise"}
-                  </Text>
-                  <Text variant="caption">
-                    Not in the library? Add your own.
-                  </Text>
-                </View>
-              </PressableScale>
+              {query.trim() ? createRow : null}
               <Text variant="caption" style={styles.count}>
                 {filtered.length} exercise{filtered.length === 1 ? "" : "s"}
               </Text>
             </View>
+          }
+          ListFooterComponent={
+            filtered.length > 0 && !query.trim() ? (
+              <View style={styles.footerCreate}>{createRow}</View>
+            ) : null
           }
           ListEmptyComponent={
             <EmptyState
@@ -196,7 +203,7 @@ export default function ExerciseLibraryScreen() {
             return (
               <ListRow
                 title={item.name}
-                subtitle={`Default ${item.tracking_mode === "reps" ? "reps" : "duration"} · ${item.equipment ?? "Custom"}`}
+                subtitle={exerciseSubtitle(item)}
                 right={
                   <AddBadge count={count} />
                 }
@@ -225,6 +232,28 @@ export default function ExerciseLibraryScreen() {
       />
     </>
   );
+}
+
+function exerciseSubtitle(item: Exercise) {
+  const parts: string[] = [];
+  if (item.origin === "custom") parts.push("Custom");
+  else if (item.equipment) parts.push(capitalize(item.equipment));
+  if (item.tracking_mode === "duration") parts.push("Timed");
+  if (item.muscle_groups) {
+    try {
+      const groups = JSON.parse(item.muscle_groups) as unknown;
+      if (Array.isArray(groups) && groups.length > 0) {
+        parts.push(groups.slice(0, 2).map(String).join(", "));
+      }
+    } catch {
+      // Malformed muscle list — skip it.
+    }
+  }
+  return parts.join(" · ");
+}
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function AddBadge({ count }: { count: number }) {
@@ -353,6 +382,9 @@ const styles = StyleSheet.create({
   },
   count: {
     paddingTop: spacing.xs,
+  },
+  footerCreate: {
+    paddingTop: spacing.md,
   },
   badge: {
     minWidth: 32,

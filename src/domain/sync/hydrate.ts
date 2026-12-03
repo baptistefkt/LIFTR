@@ -40,9 +40,18 @@ export async function hydrateFromServer(client: ConvexReactClient) {
         entityType,
         paginationOpts: { numItems: PAGE_SIZE, cursor },
       });
-      for (const entity of page.page) {
-        await applyRemoteEntity(entityType, entity);
-      }
+      // One transaction per page: hundreds of single-row commits made the first
+      // sync on a fresh device crawl. A bad row is skipped, not fatal.
+      const db = await getDb();
+      await db.withTransactionAsync(async () => {
+        for (const entity of page.page) {
+          try {
+            await applyRemoteEntity(entityType, entity);
+          } catch {
+            // e.g. a reference to a device-local row that does not exist here.
+          }
+        }
+      });
       isDone = page.isDone;
       cursor = page.continueCursor;
     }

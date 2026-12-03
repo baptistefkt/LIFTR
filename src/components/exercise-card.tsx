@@ -34,7 +34,6 @@ export function ExerciseCard({ index, item, onPress }: Props) {
           <Text style={styles.index}>{index + 1}</Text>
         </View>
         <View style={styles.copy}>
-          <Text variant="caption">Exercise</Text>
           <Text style={styles.title} numberOfLines={1}>
             {item.exercise_name ?? "Exercise"}
           </Text>

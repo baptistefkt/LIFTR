@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
   action: {
     flex: 1,
