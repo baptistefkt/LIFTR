@@ -19,7 +19,10 @@ import {
   getTimerSoundEnabled,
   setTimerSoundEnabled,
 } from "@/lib/preferences";
-import { setTimerSoundEnabledCache } from "@/lib/timer-sound";
+import {
+  playTestBeep,
+  setTimerSoundEnabledCache,
+} from "@/lib/timer-sound";
 import { getSyncQueueCount } from "@/domain/sync/queue";
 import { colors, radius, sectionGap, spacing, typography } from "@/theme";
 
@@ -109,6 +112,23 @@ export default function ProfileScreen() {
                   />
                 </Host>
               }
+            />
+            <ListRow
+              title="Test timer beep"
+              subtitle="Plays once — use this to verify audio"
+              icon={icons.play}
+              onPress={() => {
+                void playTestBeep().then((result) => {
+                  if (result.ok) return;
+                  showDialog({
+                    title: "No beep",
+                    message: result.reason,
+                    icon: icons.warning,
+                    iconTone: "warning",
+                    actions: [{ label: "OK", variant: "primary" }],
+                  });
+                });
+              }}
             />
             <ListRow
               title="Language"
