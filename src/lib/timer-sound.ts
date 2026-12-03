@@ -42,17 +42,6 @@ type AudioManagerLike = {
   setAudioSessionActivity: (enabled: boolean) => Promise<void>;
 };
 
-export type TimerSoundProbe = {
-  preferenceEnabled: boolean;
-  nativeModule: boolean;
-  contextState: string | null;
-  lastError: string | null;
-};
-
-export type TimerSoundPlayResult =
-  | { ok: true }
-  | { ok: false; reason: string };
-
 const MARKS = [3, 2, 1, 0] as const;
 /** Must match NativeAudioAPIModuleSpec.NAME / RCT_EXPORT_MODULE(AudioAPIModule). */
 const NATIVE_MODULE_NAME = "AudioAPIModule";
@@ -195,47 +184,6 @@ export async function initTimerSounds(): Promise<void> {
 
 export function setTimerSoundEnabledCache(value: boolean) {
   soundEnabled = value;
-}
-
-/** Snapshot for debugging why beeps are silent. */
-export async function probeTimerSound(): Promise<TimerSoundProbe> {
-  const preferenceEnabled = await getTimerSoundEnabled();
-  const nativeModule = hasNativeAudioModule();
-  const audio = nativeModule ? getContext() : null;
-  return {
-    preferenceEnabled,
-    nativeModule,
-    contextState: audio?.state ?? null,
-    lastError,
-  };
-}
-
-/**
- * Force-play a mark-0 style beep (ignores preference) and return a clear result.
- * Use from Profile to validate audio without waiting for a rest timer.
- */
-export async function playTestBeep(): Promise<TimerSoundPlayResult> {
-  if (!hasNativeAudioModule()) {
-    return {
-      ok: false,
-      reason: `Native module ${NATIVE_MODULE_NAME} missing — rebuild the APK with react-native-audio-api`,
-    };
-  }
-  const audio = await ensureAudioReady();
-  if (!audio) {
-    return {
-      ok: false,
-      reason: lastError ?? "AudioContext failed to start",
-    };
-  }
-  try {
-    playTone(audio, 880, 0.12, 0.5);
-    lastError = null;
-    return { ok: true };
-  } catch (error) {
-    setError(error);
-    return { ok: false, reason: lastError ?? "Beep threw" };
-  }
 }
 
 function hapticForMark(mark: number) {
