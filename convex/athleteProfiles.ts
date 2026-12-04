@@ -18,6 +18,28 @@ const levelValidator = v.union(
   v.literal("advanced"),
 );
 
+const equipmentValidator = v.union(
+  v.literal("bodyweight"),
+  v.literal("dumbbell"),
+  v.literal("barbell"),
+  v.literal("kettlebell"),
+  v.literal("cable"),
+  v.literal("machine"),
+  v.literal("ez bar"),
+);
+
+const ALLOWED_EQUIPMENT = [
+  "bodyweight",
+  "dumbbell",
+  "barbell",
+  "kettlebell",
+  "cable",
+  "machine",
+  "ez bar",
+] as const;
+
+type AllowedEquipment = (typeof ALLOWED_EQUIPMENT)[number];
+
 const onboardingStatusValidator = v.union(
   v.literal("pending"),
   v.literal("skipped"),
@@ -32,6 +54,7 @@ const profileReturnValidator = v.object({
   customGoal: v.union(v.string(), v.null()),
   availableWeekdays: v.array(v.number()),
   sessionsPerWeek: v.union(v.number(), v.null()),
+  availableEquipment: v.array(equipmentValidator),
   limitations: v.union(v.string(), v.null()),
   birthYear: v.union(v.number(), v.null()),
   weightKg: v.union(v.number(), v.null()),
@@ -58,6 +81,7 @@ function emptyProfile() {
     customGoal: null,
     availableWeekdays: [] as number[],
     sessionsPerWeek: null,
+    availableEquipment: [] as AllowedEquipment[],
     limitations: null,
     birthYear: null,
     weightKg: null,
@@ -85,6 +109,7 @@ function shapeProfile(
     customGoal?: string;
     availableWeekdays?: number[];
     sessionsPerWeek?: number;
+    availableEquipment?: AllowedEquipment[];
     limitations?: string;
     birthYear?: number;
     weightKg?: number;
@@ -100,6 +125,7 @@ function shapeProfile(
     customGoal: doc.customGoal ?? null,
     availableWeekdays: doc.availableWeekdays ?? [],
     sessionsPerWeek: doc.sessionsPerWeek ?? null,
+    availableEquipment: normalizeEquipment(doc.availableEquipment) ?? [],
     limitations: doc.limitations ?? null,
     birthYear: doc.birthYear ?? null,
     weightKg: doc.weightKg ?? null,
@@ -149,6 +175,22 @@ function normalizeWeekdays(days: number[] | undefined): number[] | undefined {
   return cleaned;
 }
 
+function normalizeEquipment(
+  items: readonly string[] | undefined,
+): AllowedEquipment[] | undefined {
+  if (items === undefined) return undefined;
+  const allowed = new Set<string>(ALLOWED_EQUIPMENT);
+  const order = new Map(
+    ALLOWED_EQUIPMENT.map((value, index) => [value, index]),
+  );
+  const cleaned = [
+    ...new Set(items.filter((item): item is AllowedEquipment => allowed.has(item))),
+  ].sort(
+    (a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0),
+  );
+  return cleaned;
+}
+
 function trimOptional(
   value: string | undefined,
   max: number,
@@ -183,6 +225,7 @@ export const saveStep = mutation({
     customGoal: v.optional(v.string()),
     availableWeekdays: v.optional(v.array(v.number())),
     sessionsPerWeek: v.optional(v.number()),
+    availableEquipment: v.optional(v.array(v.string())),
     limitations: v.optional(v.string()),
     birthYear: v.optional(v.number()),
     weightKg: v.optional(v.number()),
@@ -216,6 +259,9 @@ export const saveStep = mutation({
         throw new Error("INVALID_SESSIONS_PER_WEEK");
       }
       patch.sessionsPerWeek = n;
+    }
+    if (args.availableEquipment !== undefined) {
+      patch.availableEquipment = normalizeEquipment(args.availableEquipment) ?? [];
     }
     if (args.limitations !== undefined) {
       const text = trimOptional(args.limitations, MAX_LIMITATIONS);

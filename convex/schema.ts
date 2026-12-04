@@ -46,6 +46,20 @@ export default defineSchema({
     customGoal: v.optional(v.string()),
     availableWeekdays: v.optional(v.array(v.number())),
     sessionsPerWeek: v.optional(v.number()),
+    /** Equipment the athlete has access to (library taxonomy). */
+    availableEquipment: v.optional(
+      v.array(
+        v.union(
+          v.literal("bodyweight"),
+          v.literal("dumbbell"),
+          v.literal("barbell"),
+          v.literal("kettlebell"),
+          v.literal("cable"),
+          v.literal("machine"),
+          v.literal("ez bar"),
+        ),
+      ),
+    ),
     limitations: v.optional(v.string()),
     birthYear: v.optional(v.number()),
     weightKg: v.optional(v.number()),

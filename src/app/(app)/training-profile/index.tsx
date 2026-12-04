@@ -11,6 +11,7 @@ import {
   levelLabel,
   type TrainingProfileSection,
 } from "@/domain/athlete-profile";
+import { equipmentDisplayName } from "@/i18n/display";
 import { ONBOARDING_HREF } from "@/lib/onboarding-gate";
 import { formatWeekdaysShort } from "@/lib/weekdays";
 import { useT } from "@/providers/i18n-provider";
@@ -66,6 +67,10 @@ export default function TrainingProfileIndexScreen() {
       ? `${availabilityLabel} · ${sessionsLabel}`
       : availabilityLabel
     : sessionsLabel;
+  const equipmentSummary =
+    profile.availableEquipment.length > 0
+      ? profile.availableEquipment.map(equipmentDisplayName).join(" · ")
+      : null;
   const measurementsSummary = (() => {
     const parts: string[] = [];
     if (profile.birthYear != null) {
@@ -114,6 +119,13 @@ export default function TrainingProfileIndexScreen() {
           right={availabilitySummary ? undefined : "—"}
           icon={icons.calendar}
           onPress={() => openSection("availability")}
+        />
+        <ListRow
+          title={t("trainingProfile.equipment")}
+          subtitle={equipmentSummary ?? undefined}
+          right={equipmentSummary ? undefined : "—"}
+          icon={icons.equipment}
+          onPress={() => openSection("equipment")}
         />
         <ListRow
           title={t("trainingProfile.limitations")}

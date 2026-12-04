@@ -387,6 +387,9 @@ const en = {
       "Mark the days you usually have available. You can still start any session off-plan later.",
     availableDays: "Available days",
     sessionsPerWeek: "Sessions per week",
+    equipmentTitle: "What equipment do you have?",
+    equipmentBody:
+      "Select the equipment you can use. LIFTR will surface matching exercises first — you can still browse everything else.",
     limitationsTitle: "Injuries & limitations",
     limitationsBody:
       "Optional notes help LIFTR stay cautious with progression. This is not medical advice — skip if you prefer.",
@@ -409,6 +412,7 @@ const en = {
     experience: "Experience",
     goals: "Goals",
     availability: "Availability",
+    equipment: "Equipment",
     limitations: "Limitations",
     measurements: "Measurements",
     sessionsPerWeek: "%{count} sessions/week",

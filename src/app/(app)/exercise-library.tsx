@@ -15,8 +15,16 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Sheet } from "@/components/sheet";
 import { EmptyState } from "@/components/empty-state";
 import { Icon, icons } from "@/components/icon";
+import { getCachedAthleteProfile } from "@/domain/athlete-profile-store";
+import {
+  LIBRARY_EQUIPMENT_FILTERS,
+  type LibraryEquipmentFilter,
+} from "@/domain/equipment";
 import { defaultPrescription } from "@/lib/exercise-defaults";
-import { compareExerciseMatches } from "@/lib/exercise-rank";
+import {
+  compareExercisesForBrowse,
+  compareExercisesForSearch,
+} from "@/lib/exercise-rank";
 import {
   addWorkoutExercise,
   createCustomExercise,
@@ -33,24 +41,15 @@ import { useT } from "@/providers/i18n-provider";
 
 type Mode = "reps" | "duration";
 
-/** Quick filters mapped to library `equipment` values. */
-const EQUIPMENT_FILTERS = [
-  "dumbbell",
-  "barbell",
-  "bodyweight",
-  "cable",
-  "kettlebell",
-  "machine",
-] as const;
-
-type EquipmentFilter = (typeof EQUIPMENT_FILTERS)[number];
-
 export default function ExerciseLibraryScreen() {
   const t = useT();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const [exercises, setExercises] = useState<Exercise[]>([]);
+  const [availableEquipment, setAvailableEquipment] = useState<string[]>([]);
   const [query, setQuery] = useState("");
-  const [equipment, setEquipment] = useState<EquipmentFilter | null>(null);
+  const [equipment, setEquipment] = useState<LibraryEquipmentFilter | null>(
+    null,
+  );
   const [added, setAdded] = useState<Record<string, number>>({});
   const [creating, setCreating] = useState(false);
 
@@ -71,6 +70,11 @@ export default function ExerciseLibraryScreen() {
       let alive = true;
       void listExercises().then((rows) => {
         if (alive) setExercises(rows);
+      });
+      void getCachedAthleteProfile().then((profile) => {
+        if (alive) {
+          setAvailableEquipment(profile?.availableEquipment ?? []);
+        }
       });
       return () => {
         alive = false;
@@ -108,9 +112,16 @@ export default function ExerciseLibraryScreen() {
       return queryTokens.every((token) => haystack.includes(token));
     });
 
-    if (queryTokens.length === 0) return matched;
-    return [...matched].sort((a, b) => compareExerciseMatches(a, b, needle));
-  }, [exercises, query, equipment]);
+    if (queryTokens.length === 0) {
+      if (availableEquipment.length === 0) return matched;
+      return [...matched].sort((a, b) =>
+        compareExercisesForBrowse(a, b, availableEquipment),
+      );
+    }
+    return [...matched].sort((a, b) =>
+      compareExercisesForSearch(a, b, needle, availableEquipment),
+    );
+  }, [exercises, query, equipment, availableEquipment]);
 
   const addExercise = useCallback(
     async (exercise: Pick<Exercise, "id" | "tracking_mode">) => {
@@ -195,7 +206,7 @@ export default function ExerciseLibraryScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.filters}
               >
-                {EQUIPMENT_FILTERS.map((filter) => (
+                {LIBRARY_EQUIPMENT_FILTERS.map((filter) => (
                   <Chip
                     key={filter}
                     label={equipmentDisplayName(filter)}

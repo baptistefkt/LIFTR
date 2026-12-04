@@ -36,6 +36,7 @@ const emptyProfile = (): CachedAthleteProfile => ({
   customGoal: null,
   availableWeekdays: [],
   sessionsPerWeek: null,
+  availableEquipment: [],
   limitations: null,
   birthYear: null,
   weightKg: null,

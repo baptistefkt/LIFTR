@@ -114,7 +114,7 @@ function tokenMatches(hay: string, needle: string) {
 
 /**
  * Higher = more basic / relevant for the query.
- * Prefers short names, few variant modifiers, and common free-weight gear.
+ * Prefers short names, few variant modifiers, and common free-weight equipment.
  */
 export function scoreExerciseMatch(
   name: string,
@@ -208,5 +208,62 @@ export function compareExerciseMatches(
     scoreExerciseMatch(b.name, b.equipment, query) -
     scoreExerciseMatch(a.name, a.equipment, query);
   if (diff !== 0) return diff;
+  return a.name.localeCompare(b.name);
+}
+
+/** True when exercise equipment is in the athlete's available equipment. */
+export function matchesAvailableEquipment(
+  equipment: string | null | undefined,
+  available: readonly string[],
+): boolean {
+  if (!equipment || available.length === 0) return false;
+  return available.includes(equipment);
+}
+
+/**
+ * Soft-rank comparator: matching equipment first (−1), then non-matching.
+ * Returns 0 when available is empty or both sides match equally (caller adds tie-breaks).
+ */
+export function compareByAvailableEquipment(
+  a: { equipment?: string | null },
+  b: { equipment?: string | null },
+  available: readonly string[],
+): number {
+  if (available.length === 0) return 0;
+  const aRank = matchesAvailableEquipment(a.equipment, available) ? 0 : 1;
+  const bRank = matchesAvailableEquipment(b.equipment, available) ? 0 : 1;
+  return aRank - bRank;
+}
+
+function originRank(origin: string | null | undefined): number {
+  return origin === "library" ? 0 : 1;
+}
+
+/** Browse order when available equipment is set and there is no search query. */
+export function compareExercisesForBrowse(
+  a: { name: string; equipment?: string | null; origin?: string | null },
+  b: { name: string; equipment?: string | null; origin?: string | null },
+  available: readonly string[],
+): number {
+  const byEquipment = compareByAvailableEquipment(a, b, available);
+  if (byEquipment !== 0) return byEquipment;
+  const origin = originRank(a.origin) - originRank(b.origin);
+  if (origin !== 0) return origin;
+  return a.name.localeCompare(b.name);
+}
+
+/** Search order: relevance first, then equipment match, then name. */
+export function compareExercisesForSearch(
+  a: { name: string; equipment?: string | null },
+  b: { name: string; equipment?: string | null },
+  query: string,
+  available: readonly string[],
+): number {
+  const relevance =
+    scoreExerciseMatch(b.name, b.equipment, query) -
+    scoreExerciseMatch(a.name, a.equipment, query);
+  if (relevance !== 0) return relevance;
+  const byEquipment = compareByAvailableEquipment(a, b, available);
+  if (byEquipment !== 0) return byEquipment;
   return a.name.localeCompare(b.name);
 }

@@ -396,6 +396,9 @@ const fr = {
       "Indiquez les jours où vous êtes généralement dispo. Vous pourrez toujours démarrer une séance hors plan.",
     availableDays: "Jours disponibles",
     sessionsPerWeek: "Séances par semaine",
+    equipmentTitle: "Quel matériel avez-vous ?",
+    equipmentBody:
+      "Sélectionnez le matériel dont vous disposez. LIFTR mettra en avant les exercices compatibles — le reste reste accessible.",
     limitationsTitle: "Blessures et limitations",
     limitationsBody:
       "Des notes optionnelles aident LIFTR à rester prudent. Ce n’est pas un avis médical — passez si vous préférez.",
@@ -418,6 +421,7 @@ const fr = {
     experience: "Expérience",
     goals: "Objectifs",
     availability: "Disponibilité",
+    equipment: "Matériel",
     limitations: "Limitations",
     measurements: "Mesures",
     sessionsPerWeek: "%{count} séances/semaine",

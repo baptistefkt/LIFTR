@@ -10,6 +10,7 @@ import { SkeletonRows } from "@/components/skeleton";
 import { ExperienceStep } from "@/components/onboarding/experience-step";
 import { GoalsStep } from "@/components/onboarding/goals-step";
 import { AvailabilityStep } from "@/components/onboarding/availability-step";
+import { EquipmentStep } from "@/components/onboarding/equipment-step";
 import { LimitationsStep } from "@/components/onboarding/limitations-step";
 import { MeasurementsStep } from "@/components/onboarding/measurements-step";
 import {
@@ -20,6 +21,10 @@ import {
   type TrainingProfileSection,
 } from "@/domain/athlete-profile";
 import { cacheAthleteProfile } from "@/domain/athlete-profile-store";
+import {
+  normalizeAvailableEquipment,
+  type AvailableEquipment,
+} from "@/domain/equipment";
 import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { spacing } from "@/theme";
 import { t } from "@/i18n";
@@ -34,6 +39,7 @@ type Draft = {
   customGoal: string;
   weekdays: number[];
   sessionsPerWeek: number;
+  availableEquipment: AvailableEquipment[];
   limitations: string;
   birthYear: number | null;
   weightKg: number | null;
@@ -92,6 +98,9 @@ export default function TrainingProfileSectionScreen() {
         customGoal: profile.customGoal ?? "",
         weekdays: profile.availableWeekdays,
         sessionsPerWeek: profile.sessionsPerWeek ?? DEFAULT_SESSIONS,
+        availableEquipment: normalizeAvailableEquipment(
+          profile.availableEquipment,
+        ),
         limitations: profile.limitations ?? "",
         birthYear: profile.birthYear,
         weightKg: profile.weightKg,
@@ -190,6 +199,9 @@ function TrainingProfileSectionEditor({
             sessionsPerWeek: draft.sessionsPerWeek,
           });
           break;
+        case "equipment":
+          await saveStep({ availableEquipment: draft.availableEquipment });
+          break;
         case "limitations":
           if (draft.limitations.trim()) {
             await saveStep({ limitations: draft.limitations.trim() });
@@ -217,6 +229,7 @@ function TrainingProfileSectionEditor({
         customGoal: draft.customGoal.trim() || null,
         availableWeekdays: draft.weekdays,
         sessionsPerWeek: draft.sessionsPerWeek,
+        availableEquipment: draft.availableEquipment,
         limitations: draft.limitations.trim() || null,
         birthYear: draft.birthYear,
         weightKg: draft.weightKg,
@@ -272,6 +285,14 @@ function TrainingProfileSectionEditor({
               onWeekdaysChange={(weekdays) => patchDraft({ weekdays })}
               onSessionsChange={(sessionsPerWeek) =>
                 patchDraft({ sessionsPerWeek })
+              }
+            />
+          ) : null}
+          {section === "equipment" ? (
+            <EquipmentStep
+              value={draft.availableEquipment}
+              onChange={(availableEquipment) =>
+                patchDraft({ availableEquipment })
               }
             />
           ) : null}

@@ -2,6 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // Required for `node:test` / `node:assert` in *.test.ts (@types/node).
+    "types": ["node"],
     "paths": {
       "@/*": ["./src/*"]
     }
@@ -11,9 +13,5 @@
     "**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
-  ],
-  "exclude": [
-    "**/node_modules",
-    "**/*.test.ts"
   ]
 }

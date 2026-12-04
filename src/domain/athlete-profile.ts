@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import type { AvailableEquipment } from "@/domain/equipment";
 
 export const TRAINING_LEVELS = [
   "beginner",
@@ -31,6 +32,7 @@ export const ONBOARDING_STEPS = [
   "experience",
   "goals",
   "availability",
+  "equipment",
   "limitations",
   "measurements",
 ] as const;
@@ -41,6 +43,7 @@ export const TRAINING_PROFILE_SECTIONS = [
   "experience",
   "goals",
   "availability",
+  "equipment",
   "limitations",
   "measurements",
 ] as const;
@@ -61,6 +64,7 @@ export function parseTrainingProfileSection(
     raw === "experience" ||
     raw === "goals" ||
     raw === "availability" ||
+    raw === "equipment" ||
     raw === "limitations" ||
     raw === "measurements"
   ) {
@@ -96,6 +100,7 @@ export function hasTrainingProfileData(profile: {
   customGoal: string | null;
   availableWeekdays: number[];
   sessionsPerWeek: number | null;
+  availableEquipment?: AvailableEquipment[];
   limitations: string | null;
   birthYear: number | null;
   weightKg: number | null;
@@ -109,6 +114,8 @@ export function hasTrainingProfileData(profile: {
     (profile.customGoal != null && profile.customGoal.length > 0) ||
     profile.availableWeekdays.length > 0 ||
     profile.sessionsPerWeek != null ||
+    (profile.availableEquipment != null &&
+      profile.availableEquipment.length > 0) ||
     (profile.limitations != null && profile.limitations.length > 0) ||
     profile.birthYear != null ||
     profile.weightKg != null ||

@@ -63,6 +63,7 @@ export const icons = {
   calendar: { ios: "calendar", android: "calendar_today" },
   person: { ios: "person", android: "person" },
   dumbbell: { ios: "dumbbell", android: "fitness_center" },
+  equipment: { ios: "wrench.and.screwdriver", android: "build" },
   chart: { ios: "chart.bar", android: "bar_chart" },
   trophy: { ios: "trophy", android: "emoji_events" },
   flame: { ios: "flame", android: "local_fire_department" },

@@ -13,6 +13,7 @@ import { WelcomeStep } from "@/components/onboarding/welcome-step";
 import { ExperienceStep } from "@/components/onboarding/experience-step";
 import { GoalsStep } from "@/components/onboarding/goals-step";
 import { AvailabilityStep } from "@/components/onboarding/availability-step";
+import { EquipmentStep } from "@/components/onboarding/equipment-step";
 import { LimitationsStep } from "@/components/onboarding/limitations-step";
 import { MeasurementsStep } from "@/components/onboarding/measurements-step";
 import {
@@ -21,6 +22,10 @@ import {
   type TrainingLevel,
 } from "@/domain/athlete-profile";
 import { cacheAthleteProfile } from "@/domain/athlete-profile-store";
+import {
+  normalizeAvailableEquipment,
+  type AvailableEquipment,
+} from "@/domain/equipment";
 import { HOME_HREF } from "@/lib/onboarding-gate";
 import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { colors, spacing, typography } from "@/theme";
@@ -37,6 +42,7 @@ type ProfileSnapshot = {
   customGoal: string | null;
   availableWeekdays: number[];
   sessionsPerWeek: number | null;
+  availableEquipment: AvailableEquipment[];
   limitations: string | null;
   birthYear: number | null;
   weightKg: number | null;
@@ -87,6 +93,9 @@ function OnboardingWizard({
   const [sessionsPerWeek, setSessionsPerWeek] = useState(
     initial.sessionsPerWeek ?? DEFAULT_SESSIONS,
   );
+  const [availableEquipment, setAvailableEquipment] = useState<
+    AvailableEquipment[]
+  >(normalizeAvailableEquipment(initial.availableEquipment));
   const [limitations, setLimitations] = useState(initial.limitations ?? "");
   const [birthYear, setBirthYear] = useState<number | null>(initial.birthYear);
   const [weightKg, setWeightKg] = useState<number | null>(initial.weightKg);
@@ -132,6 +141,7 @@ function OnboardingWizard({
       customGoal: customGoal.trim() || null,
       availableWeekdays: weekdays,
       sessionsPerWeek,
+      availableEquipment,
       limitations: limitations.trim() || null,
       birthYear,
       weightKg,
@@ -174,6 +184,9 @@ function OnboardingWizard({
           availableWeekdays: weekdays,
           sessionsPerWeek,
         });
+        break;
+      case "equipment":
+        await saveStep({ availableEquipment });
         break;
       case "limitations":
         if (limitations.trim()) {
@@ -307,6 +320,12 @@ function OnboardingWizard({
             sessionsPerWeek={sessionsPerWeek}
             onWeekdaysChange={setWeekdays}
             onSessionsChange={setSessionsPerWeek}
+          />
+        ) : null}
+        {step === "equipment" ? (
+          <EquipmentStep
+            value={availableEquipment}
+            onChange={setAvailableEquipment}
           />
         ) : null}
         {step === "limitations" ? (

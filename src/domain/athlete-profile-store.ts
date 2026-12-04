@@ -1,9 +1,13 @@
 import { getDb } from "@/db/client";
 import type { TrainingGoal, TrainingLevel } from "@/domain/athlete-profile";
+import {
+  normalizeAvailableEquipment,
+  type AvailableEquipment,
+} from "@/domain/equipment";
 
 const ATHLETE_PROFILE_KEY = "athlete_profile";
 
-/** Local snapshot of Convex athlete profile for offline progression. */
+/** Local snapshot of Convex athlete profile for offline progression / library rank. */
 export type CachedAthleteProfile = {
   level: TrainingLevel | null;
   primaryGoal: TrainingGoal | null;
@@ -11,6 +15,7 @@ export type CachedAthleteProfile = {
   customGoal: string | null;
   availableWeekdays: number[];
   sessionsPerWeek: number | null;
+  availableEquipment: AvailableEquipment[];
   limitations: string | null;
   birthYear: number | null;
   weightKg: number | null;
@@ -24,6 +29,7 @@ export function toCachedAthleteProfile(profile: {
   customGoal: string | null;
   availableWeekdays: number[];
   sessionsPerWeek: number | null;
+  availableEquipment?: readonly string[] | null;
   limitations: string | null;
   birthYear: number | null;
   weightKg: number | null;
@@ -36,6 +42,7 @@ export function toCachedAthleteProfile(profile: {
     customGoal: profile.customGoal,
     availableWeekdays: [...profile.availableWeekdays],
     sessionsPerWeek: profile.sessionsPerWeek,
+    availableEquipment: normalizeAvailableEquipment(profile.availableEquipment),
     limitations: profile.limitations,
     birthYear: profile.birthYear,
     weightKg: profile.weightKg,
@@ -64,6 +71,9 @@ export async function getCachedAthleteProfile(): Promise<CachedAthleteProfile | 
         ? parsed.availableWeekdays
         : [],
       sessionsPerWeek: parsed.sessionsPerWeek ?? null,
+      availableEquipment: normalizeAvailableEquipment(
+        parsed.availableEquipment,
+      ),
       limitations: parsed.limitations ?? null,
       birthYear: parsed.birthYear ?? null,
       weightKg: parsed.weightKg ?? null,
