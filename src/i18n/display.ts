@@ -1,5 +1,5 @@
-import { t } from "@/i18n";
 import { librarySlug } from "@/i18n/slug";
+import { t } from "@/i18n/instance";
 import {
   PROGRESSION_REASON_CODES,
   type ProgressionReasonCode,
