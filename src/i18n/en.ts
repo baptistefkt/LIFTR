@@ -562,6 +562,7 @@ const en = {
     equipment: {
       dumbbell: "Dumbbell",
       barbell: "Barbell",
+      bench: "Bench",
       bodyweight: "Bodyweight",
       cable: "Cable",
       kettlebell: "Kettlebell",

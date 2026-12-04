@@ -211,13 +211,49 @@ export function compareExerciseMatches(
   return a.name.localeCompare(b.name);
 }
 
-/** True when exercise equipment is in the athlete's available equipment. */
+export type EquipmentMatchInput = {
+  equipment?: string | null;
+  /** Extra gear beyond primary `equipment` (e.g. bench). */
+  requiredEquipment?: readonly string[] | null;
+};
+
+/** All gear an exercise needs (primary + extras, deduped). */
+export function exerciseEquipmentNeeds(
+  equipment: string | null | undefined,
+  requiredEquipment?: readonly string[] | null,
+): string[] {
+  const needs: string[] = [];
+  if (equipment) needs.push(equipment);
+  if (requiredEquipment) {
+    for (const item of requiredEquipment) {
+      if (item && !needs.includes(item)) needs.push(item);
+    }
+  }
+  return needs;
+}
+
+/**
+ * True when every piece of gear the exercise needs is in the athlete's
+ * available list (primary equipment + optional extras like bench).
+ */
 export function matchesAvailableEquipment(
   equipment: string | null | undefined,
   available: readonly string[],
+  requiredEquipment?: readonly string[] | null,
 ): boolean {
-  if (!equipment || available.length === 0) return false;
-  return available.includes(equipment);
+  if (available.length === 0) return false;
+  const needs = exerciseEquipmentNeeds(equipment, requiredEquipment);
+  if (needs.length === 0) return false;
+  return needs.every((item) => available.includes(item));
+}
+
+/** True when a library filter chip should keep this exercise. */
+export function matchesEquipmentFilter(
+  filter: string,
+  equipment: string | null | undefined,
+  requiredEquipment?: readonly string[] | null,
+): boolean {
+  return exerciseEquipmentNeeds(equipment, requiredEquipment).includes(filter);
 }
 
 /**
@@ -225,13 +261,25 @@ export function matchesAvailableEquipment(
  * Returns 0 when available is empty or both sides match equally (caller adds tie-breaks).
  */
 export function compareByAvailableEquipment(
-  a: { equipment?: string | null },
-  b: { equipment?: string | null },
+  a: EquipmentMatchInput,
+  b: EquipmentMatchInput,
   available: readonly string[],
 ): number {
   if (available.length === 0) return 0;
-  const aRank = matchesAvailableEquipment(a.equipment, available) ? 0 : 1;
-  const bRank = matchesAvailableEquipment(b.equipment, available) ? 0 : 1;
+  const aRank = matchesAvailableEquipment(
+    a.equipment,
+    available,
+    a.requiredEquipment,
+  )
+    ? 0
+    : 1;
+  const bRank = matchesAvailableEquipment(
+    b.equipment,
+    available,
+    b.requiredEquipment,
+  )
+    ? 0
+    : 1;
   return aRank - bRank;
 }
 
@@ -241,8 +289,14 @@ function originRank(origin: string | null | undefined): number {
 
 /** Browse order when available equipment is set and there is no search query. */
 export function compareExercisesForBrowse(
-  a: { name: string; equipment?: string | null; origin?: string | null },
-  b: { name: string; equipment?: string | null; origin?: string | null },
+  a: EquipmentMatchInput & {
+    name: string;
+    origin?: string | null;
+  },
+  b: EquipmentMatchInput & {
+    name: string;
+    origin?: string | null;
+  },
   available: readonly string[],
 ): number {
   const byEquipment = compareByAvailableEquipment(a, b, available);
@@ -254,8 +308,8 @@ export function compareExercisesForBrowse(
 
 /** Search order: relevance first, then equipment match, then name. */
 export function compareExercisesForSearch(
-  a: { name: string; equipment?: string | null },
-  b: { name: string; equipment?: string | null },
+  a: EquipmentMatchInput & { name: string },
+  b: EquipmentMatchInput & { name: string },
   query: string,
   available: readonly string[],
 ): number {

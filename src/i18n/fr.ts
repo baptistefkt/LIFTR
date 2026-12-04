@@ -575,6 +575,7 @@ const fr = {
     equipment: {
       dumbbell: "Haltères",
       barbell: "Barre",
+      bench: "Banc",
       bodyweight: "Poids du corps",
       cable: "Poulie",
       kettlebell: "Kettlebell",

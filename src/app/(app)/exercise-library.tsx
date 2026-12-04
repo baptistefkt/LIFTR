@@ -21,9 +21,12 @@ import {
   type LibraryEquipmentFilter,
 } from "@/domain/equipment";
 import { defaultPrescription } from "@/lib/exercise-defaults";
+import { libraryRequiredEquipment } from "@/data/library";
 import {
   compareExercisesForBrowse,
   compareExercisesForSearch,
+  exerciseEquipmentNeeds,
+  matchesEquipmentFilter,
 } from "@/lib/exercise-rank";
 import {
   addWorkoutExercise,
@@ -89,20 +92,32 @@ export default function ExerciseLibraryScreen() {
       : [];
 
     const matched = exercises.filter((exercise) => {
-      if (equipment && exercise.equipment !== equipment) return false;
+      const requiredEquipment = libraryRequiredEquipment(exercise.name);
+      if (
+        equipment &&
+        !matchesEquipmentFilter(
+          equipment,
+          exercise.equipment,
+          requiredEquipment,
+        )
+      ) {
+        return false;
+      }
       if (queryTokens.length === 0) return true;
       const displayName = exerciseDisplayName(exercise.name, exercise.origin);
       const muscleLabels = parseMuscleGroups(exercise.muscle_groups).map(
         muscleDisplayName,
       );
-      const equipmentLabel = exercise.equipment
-        ? equipmentDisplayName(exercise.equipment)
-        : "";
+      const needed = exerciseEquipmentNeeds(
+        exercise.equipment,
+        requiredEquipment,
+      );
+      const equipmentLabels = needed.map(equipmentDisplayName);
       const haystack = [
         exercise.name,
         displayName,
-        exercise.equipment,
-        equipmentLabel,
+        ...needed,
+        ...equipmentLabels,
         exercise.muscle_groups,
         ...muscleLabels,
       ]
@@ -115,11 +130,20 @@ export default function ExerciseLibraryScreen() {
     if (queryTokens.length === 0) {
       if (availableEquipment.length === 0) return matched;
       return [...matched].sort((a, b) =>
-        compareExercisesForBrowse(a, b, availableEquipment),
+        compareExercisesForBrowse(
+          withRequiredEquipment(a),
+          withRequiredEquipment(b),
+          availableEquipment,
+        ),
       );
     }
     return [...matched].sort((a, b) =>
-      compareExercisesForSearch(a, b, needle, availableEquipment),
+      compareExercisesForSearch(
+        withRequiredEquipment(a),
+        withRequiredEquipment(b),
+        needle,
+        availableEquipment,
+      ),
     );
   }, [exercises, query, equipment, availableEquipment]);
 
@@ -286,13 +310,28 @@ function parseMuscleGroups(raw: string | null | undefined): string[] {
   return [];
 }
 
+function withRequiredEquipment(exercise: Exercise) {
+  return {
+    ...exercise,
+    requiredEquipment: libraryRequiredEquipment(exercise.name),
+  };
+}
+
 function exerciseSubtitle(
   item: Exercise,
   t: (scope: string, options?: Record<string, unknown>) => string,
 ) {
   const parts: string[] = [];
   if (item.origin === "custom") parts.push(t("common.custom"));
-  else if (item.equipment) parts.push(equipmentDisplayName(item.equipment));
+  else {
+    const needed = exerciseEquipmentNeeds(
+      item.equipment,
+      libraryRequiredEquipment(item.name),
+    );
+    if (needed.length > 0) {
+      parts.push(needed.map(equipmentDisplayName).join(" + "));
+    }
+  }
   if (item.tracking_mode === "duration") parts.push(t("common.timed"));
   const muscles = parseMuscleGroups(item.muscle_groups)
     .slice(0, 2)

@@ -2,8 +2,21 @@ export type LibraryExercise = {
   name: string;
   trackingMode: "reps" | "duration";
   muscleGroups: string[];
+  /** Primary implement (dumbbell, barbell, …). */
   equipment: string;
+  /**
+   * Extra gear needed beyond `equipment` (e.g. bench for presses/flies).
+   * Soft-ranked the same way: all items must be in the athlete's available list.
+   */
+  requiredEquipment?: readonly string[];
 };
+
+const LIBRARY_BY_NAME = new Map<string, LibraryExercise>();
+
+/** Extra equipment required by a curated library exercise (empty for custom/unknown). */
+export function libraryRequiredEquipment(name: string): readonly string[] {
+  return LIBRARY_BY_NAME.get(name.toLowerCase())?.requiredEquipment ?? [];
+}
 
 /** Curated ~100 exercises aligned with VisualBody workout library. */
 export const LIBRARY_EXERCISES: LibraryExercise[] = [
@@ -78,6 +91,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["glutes", "hamstrings"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Glute Bridge",
@@ -102,24 +116,28 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["chest", "shoulders", "triceps"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Dumbbell Bench Press",
     trackingMode: "reps",
     muscleGroups: ["chest", "shoulders", "triceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Incline Barbell Press",
     trackingMode: "reps",
     muscleGroups: ["chest", "shoulders", "triceps"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Incline Dumbbell Press",
     trackingMode: "reps",
     muscleGroups: ["chest", "shoulders", "triceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Push-Up",
@@ -174,6 +192,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["lats", "middle back", "biceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Seated Cable Row",
@@ -204,6 +223,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["shoulders", "triceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Dumbbell Lateral Raise",
@@ -270,6 +290,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["triceps"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Plank",
@@ -372,12 +393,14 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["chest", "triceps", "shoulders"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Dumbbell Chest Fly",
     trackingMode: "reps",
     muscleGroups: ["chest"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Machine Chest Press",
@@ -396,6 +419,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["chest", "triceps"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Pendlay Row",
@@ -408,6 +432,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["middle back", "lats", "biceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "V-Bar Pulldown",
@@ -420,6 +445,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["lats", "chest"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Meadows Row",
@@ -474,6 +500,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["biceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Concentration Curl",
@@ -504,12 +531,14 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["biceps"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Close-Grip Bench Press",
     trackingMode: "reps",
     muscleGroups: ["triceps", "chest"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Dumbbell Tricep Kickback",
@@ -522,6 +551,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["triceps", "chest"],
     equipment: "barbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Cable Rope OH Tricep Ext",
@@ -534,6 +564,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["triceps"],
     equipment: "dumbbell",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Barbell Wrist Curl",
@@ -576,6 +607,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     trackingMode: "reps",
     muscleGroups: ["abdominals"],
     equipment: "bodyweight",
+    requiredEquipment: ["bench"],
   },
   {
     name: "Pallof Press",
@@ -608,3 +640,7 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     equipment: "machine",
   },
 ];
+
+for (const item of LIBRARY_EXERCISES) {
+  LIBRARY_BY_NAME.set(item.name.toLowerCase(), item);
+}

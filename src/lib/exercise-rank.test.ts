@@ -14,6 +14,21 @@ describe("matchesAvailableEquipment", () => {
     assert.equal(matchesAvailableEquipment("dumbbell", ["dumbbell"]), true);
     assert.equal(matchesAvailableEquipment("cable", ["dumbbell"]), false);
   });
+
+  it("requires extras like bench in addition to primary equipment", () => {
+    assert.equal(
+      matchesAvailableEquipment("dumbbell", ["dumbbell"], ["bench"]),
+      false,
+    );
+    assert.equal(
+      matchesAvailableEquipment("dumbbell", ["dumbbell", "bench"], ["bench"]),
+      true,
+    );
+    assert.equal(
+      matchesAvailableEquipment("dumbbell", ["bench"], ["bench"]),
+      false,
+    );
+  });
 });
 
 describe("compareByAvailableEquipment", () => {
@@ -40,6 +55,17 @@ describe("compareByAvailableEquipment", () => {
         available,
       ),
       0,
+    );
+  });
+
+  it("treats missing bench as a non-match even when primary equipment is available", () => {
+    const available = ["dumbbell", "barbell"];
+    assert.ok(
+      compareByAvailableEquipment(
+        { equipment: "dumbbell" },
+        { equipment: "dumbbell", requiredEquipment: ["bench"] },
+        available,
+      ) < 0,
     );
   });
 

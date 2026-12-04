@@ -3,6 +3,7 @@ export const AVAILABLE_EQUIPMENT = [
   "bodyweight",
   "dumbbell",
   "barbell",
+  "bench",
   "kettlebell",
   "cable",
   "machine",
@@ -15,6 +16,7 @@ export type AvailableEquipment = (typeof AVAILABLE_EQUIPMENT)[number];
 export const LIBRARY_EQUIPMENT_FILTERS = [
   "dumbbell",
   "barbell",
+  "bench",
   "bodyweight",
   "cable",
   "kettlebell",

@@ -53,6 +53,7 @@ export default defineSchema({
           v.literal("bodyweight"),
           v.literal("dumbbell"),
           v.literal("barbell"),
+          v.literal("bench"),
           v.literal("kettlebell"),
           v.literal("cable"),
           v.literal("machine"),
