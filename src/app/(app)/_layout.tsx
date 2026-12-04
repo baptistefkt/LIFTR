@@ -4,6 +4,7 @@ import { api } from "../../../convex/_generated/api";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
 import { needsOnboarding, ONBOARDING_HREF } from "@/lib/onboarding-gate";
+import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { stackScreenOptions } from "@/theme/navigation";
 import { useT } from "@/providers/i18n-provider";
 
@@ -14,6 +15,7 @@ export default function AppLayout() {
     api.athleteProfiles.mine,
     isAuthenticated ? {} : "skip",
   );
+  useHydrateAthleteProfileCache(profile);
 
   if (isLoading || (isAuthenticated && profile === undefined)) {
     return (

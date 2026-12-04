@@ -1,8 +1,13 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import { enqueueSync } from "@/domain/sync/queue";
+import { getCachedAthleteProfile } from "@/domain/athlete-profile-store";
+import {
+  RULE_VERSION,
+  decideFromCachedProfile,
+} from "@/domain/progression/decide";
 
-export const RULE_VERSION = "rules-v1";
+export { RULE_VERSION };
 
 type SetRow = {
   exercise_id: string;
@@ -28,16 +33,21 @@ type WorkoutExerciseRow = {
 };
 
 /**
- * Rules-first Progression Engine.
+ * Rules-first Progression Engine (rules-v2).
  * Creates pending recommendations; never auto-applies.
+ * Uses locally cached athlete profile for goal/level/limitation strategies.
  */
 export async function runProgressionEngine(workoutLogId: string) {
   const db = await getDb();
+  const profile = await getCachedAthleteProfile();
 
   const feedback = await db.getFirstAsync<{
     pain: number | null;
     pain_exercise_id: string | null;
-  }>("SELECT pain, pain_exercise_id FROM session_feedback WHERE workout_log_id = ?", workoutLogId);
+  }>(
+    "SELECT pain, pain_exercise_id FROM session_feedback WHERE workout_log_id = ?",
+    workoutLogId,
+  );
 
   const sets = await db.getAllAsync<SetRow>(
     "SELECT * FROM set_logs WHERE workout_log_id = ?",
@@ -98,41 +108,19 @@ export async function runProgressionEngine(workoutLogId: string) {
       completed.reduce((sum, s) => sum + (s.reps_delta ?? 0), 0) /
       Math.max(completed.length, 1);
 
-    let field: "loadKg" | "targetReps" | "targetDurationSec" | null = null;
-    let current = 0;
-    let proposed = 0;
-    let reason = "";
+    const decision = decideFromCachedProfile(profile, {
+      trackingMode: we.tracking_mode,
+      loadKg: we.load_kg,
+      targetReps: we.target_reps,
+      targetDurationSec: we.target_duration_sec,
+      sessionsHit,
+      allHitTargets,
+      avgDelta,
+    });
 
-    if (allHitTargets && sessionsHit >= 3 && avgDelta >= 0) {
-      if (we.tracking_mode === "reps" && we.load_kg != null && we.load_kg > 0) {
-        field = "loadKg";
-        current = we.load_kg;
-        proposed = roundLoad(we.load_kg + 2.5);
-        reason = "load_increase";
-      } else if (we.tracking_mode === "reps" && we.target_reps != null) {
-        field = "targetReps";
-        current = we.target_reps;
-        proposed = we.target_reps + 1;
-        reason = "add_rep";
-      } else if (
-        we.tracking_mode === "duration" &&
-        we.target_duration_sec != null
-      ) {
-        field = "targetDurationSec";
-        current = we.target_duration_sec;
-        proposed = we.target_duration_sec + 5;
-        reason = "add_duration";
-      }
-    } else if (avgDelta <= -1) {
-      if (we.tracking_mode === "reps" && we.load_kg != null && we.load_kg > 0) {
-        field = "loadKg";
-        current = we.load_kg;
-        proposed = Math.max(0, roundLoad(we.load_kg - 2.5));
-        reason = "load_reduction";
-      }
-    }
+    if (!decision) continue;
 
-    if (!field) continue;
+    const { field, current, proposed, reason } = decision;
 
     const existing = await db.getFirstAsync<{ id: string }>(
       `SELECT id FROM recommendations
@@ -180,8 +168,4 @@ export async function runProgressionEngine(workoutLogId: string) {
   }
 
   return created;
-}
-
-function roundLoad(value: number) {
-  return Math.round(value * 2) / 2;
 }

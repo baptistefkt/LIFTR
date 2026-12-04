@@ -538,11 +538,13 @@ const fr = {
     reasons: {
       load_increase:
         "Cibles atteintes sur les séances récentes — augmentation progressive de la charge.",
-      add_rep: "Reps cibles atteintes régulièrement — ajoutez une rep.",
+      add_rep: "Reps cibles atteintes régulièrement — ajoutez des reps.",
       add_duration:
-        "Durées cibles dépassées plusieurs fois — ajoutez 5 secondes.",
+        "Durées cibles dépassées plusieurs fois — prolongez le temps.",
       load_reduction:
         "Reps manquées — envisagez une légère réduction de charge.",
+      double_progression_load:
+        "Plage de reps atteinte — augmentez la charge (double progression).",
     },
   },
   library: {

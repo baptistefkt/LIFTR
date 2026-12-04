@@ -20,7 +20,9 @@ import {
   type TrainingGoal,
   type TrainingLevel,
 } from "@/domain/athlete-profile";
+import { cacheAthleteProfile } from "@/domain/athlete-profile-store";
 import { HOME_HREF } from "@/lib/onboarding-gate";
+import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { colors, spacing, typography } from "@/theme";
 import { t } from "@/i18n";
 import { useT } from "@/providers/i18n-provider";
@@ -44,6 +46,7 @@ type ProfileSnapshot = {
 export default function OnboardingScreen() {
   const profile = useQuery(api.athleteProfiles.mine);
   const user = useQuery(api.users.currentUser);
+  useHydrateAthleteProfileCache(profile);
 
   if (profile === undefined || profile === null || user === undefined || user === null) {
     return (
@@ -121,10 +124,26 @@ function OnboardingWizard({
     );
   }
 
+  async function writeLocalProfileCache() {
+    await cacheAthleteProfile({
+      level,
+      primaryGoal,
+      secondaryGoals,
+      customGoal: customGoal.trim() || null,
+      availableWeekdays: weekdays,
+      sessionsPerWeek,
+      limitations: limitations.trim() || null,
+      birthYear,
+      weightKg,
+      heightCm,
+    });
+  }
+
   async function goHomeAfter(action: () => Promise<null>) {
     setBusy(true);
     try {
       await action();
+      await writeLocalProfileCache();
       router.replace(HOME_HREF);
     } finally {
       setBusy(false);
@@ -137,7 +156,7 @@ function OnboardingWizard({
         return;
       case "experience":
         if (level) await saveStep({ level });
-        return;
+        break;
       case "goals":
         if (!primaryGoal) {
           setPrimaryError(t("onboarding.primaryRequired"));
@@ -149,18 +168,18 @@ function OnboardingWizard({
           secondaryGoals,
           customGoal: customGoal.trim() || undefined,
         });
-        return;
+        break;
       case "availability":
         await saveStep({
           availableWeekdays: weekdays,
           sessionsPerWeek,
         });
-        return;
+        break;
       case "limitations":
         if (limitations.trim()) {
           await saveStep({ limitations: limitations.trim() });
         }
-        return;
+        break;
       case "measurements":
         if (!measureTouched) return;
         await saveStep({
@@ -168,8 +187,9 @@ function OnboardingWizard({
           ...(weightKg != null ? { weightKg } : {}),
           ...(heightCm != null ? { heightCm } : {}),
         });
-        return;
+        break;
     }
+    await writeLocalProfileCache();
   }
 
   async function onContinue() {
@@ -179,6 +199,7 @@ function OnboardingWizard({
       await persistCurrentStep();
       if (isLast) {
         await completeOnboarding();
+        await writeLocalProfileCache();
         router.replace(HOME_HREF);
         return;
       }

@@ -19,6 +19,8 @@ import {
   type TrainingLevel,
   type TrainingProfileSection,
 } from "@/domain/athlete-profile";
+import { cacheAthleteProfile } from "@/domain/athlete-profile-store";
+import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { spacing } from "@/theme";
 import { t } from "@/i18n";
 import { useT } from "@/providers/i18n-provider";
@@ -46,6 +48,7 @@ export default function TrainingProfileSectionScreen() {
   const section = parseTrainingProfileSection(sectionParam);
   const profile = useQuery(api.athleteProfiles.mine);
   const user = useQuery(api.users.currentUser);
+  useHydrateAthleteProfileCache(profile);
 
   useEffect(() => {
     if (section == null) {
@@ -207,6 +210,18 @@ function TrainingProfileSectionEditor({
       if (onboardingStatus !== "completed") {
         await completeOnboarding();
       }
+      await cacheAthleteProfile({
+        level: draft.level,
+        primaryGoal: draft.primaryGoal,
+        secondaryGoals: draft.secondaryGoals,
+        customGoal: draft.customGoal.trim() || null,
+        availableWeekdays: draft.weekdays,
+        sessionsPerWeek: draft.sessionsPerWeek,
+        limitations: draft.limitations.trim() || null,
+        birthYear: draft.birthYear,
+        weightKg: draft.weightKg,
+        heightCm: draft.heightCm,
+      });
       router.back();
     } finally {
       setBusy(false);

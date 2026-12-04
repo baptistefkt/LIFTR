@@ -81,6 +81,13 @@ export function levelDescription(level: TrainingLevel): string {
   return t(`athleteProfile.level.${level}Desc`);
 }
 
+/** Soft caution for progression when the athlete recorded free-text limitations. */
+export function hasLimitationsText(
+  limitations: string | null | undefined,
+): boolean {
+  return typeof limitations === "string" && limitations.trim().length > 0;
+}
+
 /** True when at least one athletic field has been saved (wizard no longer needed). */
 export function hasTrainingProfileData(profile: {
   level: TrainingLevel | null;

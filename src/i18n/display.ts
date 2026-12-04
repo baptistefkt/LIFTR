@@ -1,5 +1,11 @@
 import { t } from "@/i18n";
 import { librarySlug } from "@/i18n/slug";
+import {
+  PROGRESSION_REASON_CODES,
+  type ProgressionReasonCode,
+} from "@/domain/progression/decide";
+
+export type { ProgressionReasonCode };
 
 /**
  * Localized display name for a library exercise.
@@ -30,15 +36,6 @@ export function equipmentDisplayName(equipment: string): string {
   });
 }
 
-const REASON_CODES = [
-  "load_increase",
-  "add_rep",
-  "add_duration",
-  "load_reduction",
-] as const;
-
-export type ProgressionReasonCode = (typeof REASON_CODES)[number];
-
 const LEGACY_REASON_TO_CODE: Record<string, ProgressionReasonCode> = {
   "Hit targets on recent sessions — gradual load increase.": "load_increase",
   "Hit rep targets consistently — add one rep.": "add_rep",
@@ -49,7 +46,7 @@ const LEGACY_REASON_TO_CODE: Record<string, ProgressionReasonCode> = {
 export function isProgressionReasonCode(
   value: string,
 ): value is ProgressionReasonCode {
-  return (REASON_CODES as readonly string[]).includes(value);
+  return (PROGRESSION_REASON_CODES as readonly string[]).includes(value);
 }
 
 export function progressionReasonCode(

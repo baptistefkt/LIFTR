@@ -527,9 +527,12 @@ const en = {
     reasons: {
       load_increase:
         "Hit targets on recent sessions — gradual load increase.",
-      add_rep: "Hit rep targets consistently — add one rep.",
-      add_duration: "Exceeded duration targets repeatedly — add 5 seconds.",
+      add_rep: "Hit rep targets consistently — add reps.",
+      add_duration:
+        "Exceeded duration targets repeatedly — extend the time.",
       load_reduction: "Missed reps — consider a slight load reduction.",
+      double_progression_load:
+        "Rep range topped out — increase load (double progression).",
     },
   },
   library: {

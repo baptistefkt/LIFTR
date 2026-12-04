@@ -1,0 +1,98 @@
+# Progression rules (rules-v2)
+
+On-device Progression Engine. Suggestions are **pending recommendations** only — never auto-applied. Users confirm, edit, or reject in the app.
+
+## Version
+
+| Constant | Value |
+| --- | --- |
+| `RULE_VERSION` | `rules-v2` |
+
+Defined in `src/domain/progression/decide.ts`, written onto each recommendation row and sync payload.
+
+## Inputs
+
+| Source | Used? |
+| --- | --- |
+| Local SQLite `set_logs` + current `workout_exercises` prescription | Yes — hit rate, `avgDelta`, sessions at current prescription |
+| Session feedback pain + `pain_exercise_id` | Yes — hard-skip that exercise (FR-09) |
+| Cached athlete profile (`meta.athlete_profile`) | Yes — primary goal, level, limitations text |
+| Secondary goals, availability, measurements | No (v2) |
+
+Profile is mirrored from Convex (`athleteProfiles.mine` / onboarding & training-profile saves) into SQLite so the engine stays offline-capable.
+
+## Goal strategies (upward)
+
+When targets are hit for enough sessions and `avgDelta >= 0`:
+
+| Primary goal | Prefer | Increment |
+| --- | --- | --- |
+| `strength` | `loadKg` first; reps only if no usable load | +2.5 kg |
+| `hypertrophy` | Double progression: `targetReps +1` while reps &lt; 12; else `loadKg +2.5` | Reason `double_progression_load` when flipping to load |
+| `endurance` | `targetReps +2` or `targetDurationSec +10`; load only if neither | — |
+| `fat_loss` / `general_fitness` | Same field preference as hypertrophy | Slower cadence (see below) |
+| Custom / missing primary | Same as `general_fitness` | — |
+
+Duration-mode: `endurance` → +10s; other strategies → +5s (`strength` rarely applies; if only duration exists, +5s).
+
+Secondary goals are ignored in v2 when a primary is set.
+
+## Level → upward cadence
+
+Sessions completed **at the current prescription** before an upward suggestion:
+
+| Level | Base sessions |
+| --- | --- |
+| unset / beginner | 2 |
+| intermediate | 3 |
+| advanced | 4 |
+
+Then:
+
+- **+1** if limitations text is non-empty
+- **+1** if primary strategy is `fat_loss` or `general_fitness`
+
+### Missing profile cache
+
+If `athlete_profile` meta is absent → strategy `general_fitness` with a **fixed** threshold of **3** (v1 feel). Field preference still follows hypertrophy-style double progression; the general_fitness cadence bump is not stacked on top of the fixed 3.
+
+## Limitations (soft caution)
+
+Non-empty limitations text:
+
+- Raises the upward session threshold by 1
+- **Never** proposes load increases (reps / duration micro-progress still allowed)
+- Does **not** block load reductions
+
+## Pain (hard block)
+
+If session feedback marks pain on an exercise, that exercise is skipped entirely for this run (existing FR-09). Independent of limitations text.
+
+## Downward
+
+For all goals: if `avgDelta <= -1` and usable load exists in reps mode → `loadKg − 2.5` (`load_reduction`).
+
+## Reason codes
+
+| Code | Typical meaning |
+| --- | --- |
+| `load_increase` | Gradual load bump |
+| `double_progression_load` | Hypertrophy-family flip from top of rep range → load |
+| `add_rep` | Rep target increase |
+| `add_duration` | Duration target increase |
+| `load_reduction` | Slight deload after missed reps |
+
+Localized in `src/i18n/en.ts` / `fr.ts` under `progression.reasons`.
+
+## Pure decision API
+
+`decideProgression` / `decideFromCachedProfile` in `src/domain/progression/decide.ts` are DB-free and unit-tested. `runProgressionEngine` loads SQLite + profile cache, then calls those helpers.
+
+## Deliberately not in v2
+
+- Secondary-goal weighted blending
+- NLP / body-part matching on free-text limitations
+- Availability-driven volume or session frequency
+- Auto-deload weeks / planned unloading
+- ML or generative suggestions
+- Changing recommendation UX surfaces
