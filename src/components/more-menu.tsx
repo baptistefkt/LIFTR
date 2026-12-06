@@ -3,13 +3,14 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { IconButton } from "@/components/icon-button";
 import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
-import { Icon, icons } from "@/components/icon";
+import { Icon, icons, type IconName } from "@/components/icon";
 import { useT } from "@/providers/i18n-provider";
 import { colors, spacing } from "@/theme";
 
 export type MoreMenuAction = {
   id: string;
   title: string;
+  icon: IconName;
   destructive?: boolean;
   onPress: () => void;
 };
@@ -52,9 +53,11 @@ export function MoreMenu({ actions, label }: Props) {
                   pressed && styles.pressed,
                 ]}
               >
-                {action.destructive ? (
-                  <Icon name={icons.trash} size={18} tone="danger" />
-                ) : null}
+                <Icon
+                  name={action.icon}
+                  size={18}
+                  tone={action.destructive ? "danger" : "strong"}
+                />
                 <Text
                   style={[
                     styles.label,

@@ -168,6 +168,8 @@ export default function ProgramDetailScreen() {
                     scheduleMode === "weekly"
                       ? t("programDetail.useRotation")
                       : t("programDetail.useWeekly"),
+                  icon:
+                    scheduleMode === "weekly" ? icons.reorder : icons.calendar,
                   onPress: confirmSwitchMode,
                 },
                 {
@@ -175,6 +177,7 @@ export default function ProgramDetailScreen() {
                   title: isActive
                     ? t("programDetail.deactivate")
                     : t("programDetail.activate"),
+                  icon: isActive ? icons.pause : icons.play,
                   onPress: () => {
                     if (!id) return;
                     void setProgramStatus(
@@ -186,6 +189,7 @@ export default function ProgramDetailScreen() {
                 {
                   id: "delete",
                   title: t("programDetail.deleteAction"),
+                  icon: icons.trash,
                   destructive: true,
                   onPress: confirmDeleteProgram,
                 },

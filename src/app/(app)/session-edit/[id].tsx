@@ -297,11 +297,13 @@ export default function SessionEditScreen() {
                 {
                   id: "edit",
                   title: t("sessionEdit.edit"),
+                  icon: icons.pencil,
                   onPress: () => setEditingSession(true),
                 },
                 {
                   id: "delete",
                   title: t("sessionEdit.delete"),
+                  icon: icons.trash,
                   destructive: true,
                   onPress: confirmDeleteSession,
                 },
