@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AppState,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -17,15 +16,12 @@ import { Button } from "@/components/button";
 import { IconButton } from "@/components/icon-button";
 import { IconWell } from "@/components/icon-well";
 import { Card } from "@/components/card";
-import { Chip } from "@/components/chip";
 import { Pill } from "@/components/pill";
-import { SegmentedControl } from "@/components/segmented-control";
 import { SegmentedProgress } from "@/components/segmented-progress";
 import { RestRing } from "@/components/rest-ring";
-import { StatSummary } from "@/components/stat-summary";
 import { Stepper } from "@/components/stepper";
-import { TextField } from "@/components/text-field";
 import { Sheet } from "@/components/sheet";
+import { SessionComplete } from "@/components/session-complete";
 import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { colors, radius, spacing } from "@/theme";
@@ -39,7 +35,6 @@ import {
   completeCurrentSet,
   endRest,
   extendRest,
-  finishSession,
   jumpToExercise,
   pauseSession,
   resumeSession,
@@ -49,10 +44,6 @@ import {
 } from "@/domain/session/runtime";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-
-const FEEL_VALUES = ["Easy", "Solid", "Hard"] as const;
-
-type Feel = (typeof FEEL_VALUES)[number];
 
 /** How far the reps stepper may stray from the plan, in either direction. */
 const MAX_REPS_DELTA = 5;
@@ -67,12 +58,6 @@ export default function SessionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [feel, setFeel] = useState<Feel | null>(null);
-  const [comment, setComment] = useState("");
-  const [skipReason, setSkipReason] = useState("");
-  const [pain, setPain] = useState(false);
-  const [painExerciseId, setPainExerciseId] = useState<string | null>(null);
-  const [reviewError, setReviewError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [repsDelta, setRepsDelta] = useState(0);
   const [restTotal, setRestTotal] = useState(1);
@@ -80,16 +65,6 @@ export default function SessionScreen() {
   const restEnding = useRef(false);
   const durationEnding = useRef(false);
   const lastRestEnd = useRef<number | null>(null);
-
-  const feels = useMemo(
-    () =>
-      [
-        { value: "Easy" as const, label: t("session.feelEasy") },
-        { value: "Solid" as const, label: t("session.feelSolid") },
-        { value: "Hard" as const, label: t("session.feelHard") },
-      ] as const,
-    [t],
-  );
 
   useEffect(() => {
     activateKeepAwakeAsync("liftr-session");
@@ -269,164 +244,7 @@ export default function SessionScreen() {
   }
 
   if (state.phase === "review" || reviewOpen) {
-    const finish = async (withReview: boolean) => {
-      if (busy.current) return;
-      if (withReview && pain && !painExerciseId) {
-        setReviewError(t("session.choosePainExercise"));
-        return;
-      }
-      busy.current = true;
-      try {
-        if (!withReview) {
-          await finishSession(state);
-        } else {
-          await finishSession(state, {
-            feel: feel || undefined,
-            comment: comment || undefined,
-            pain,
-            painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
-            skipReason: skipReason || undefined,
-          });
-        }
-        router.replace("/(app)/(tabs)/home");
-      } catch {
-        setReviewError(t("session.saveFailed"));
-      } finally {
-        busy.current = false;
-      }
-    };
-
-    return (
-      <Screen
-        safe
-        footer={
-          <>
-            <Button
-              size="lg"
-              label={t("session.saveFinish")}
-              onPress={() => {
-                void finish(true);
-              }}
-            />
-            <Button
-              label={t("session.skipReview")}
-              variant="tertiary"
-              onPress={() => {
-                void finish(false);
-              }}
-            />
-          </>
-        }
-      >
-        <Stack gap="lg">
-          <Stack gap="xs" style={styles.reviewHeader}>
-            <IconWell icon={icons.checkmark} tone="accent" size={56} round />
-            <Text variant="eyebrow">{t("session.completeEyebrow")}</Text>
-            <Text variant="largeTitle">{t("session.niceWork")}</Text>
-          </Stack>
-
-          <StatSummary
-            items={[
-              {
-                label: t("session.statTime"),
-                value: formatDuration(
-                  (state.finishedAt ?? clock) - state.startedAt,
-                ),
-              },
-              {
-                label: t("session.statExercises"),
-                value: state.exercises.length,
-              },
-              {
-                label: t("session.statSets"),
-                value: state.exercises.reduce((sum, e) => sum + e.sets, 0),
-              },
-            ]}
-          />
-          {state.hadSkip ? (
-            <Pill
-              label={t("session.someSkipped")}
-              tone="warning"
-              icon={icons.skip}
-            />
-          ) : null}
-
-          <Stack gap="xs">
-            <Text variant="heading">{t("session.howDidItFeel")}</Text>
-            <SegmentedControl
-              options={[...feels]}
-              value={feel}
-              onChange={(value) =>
-                setFeel((cur) => (cur === value ? null : value))
-              }
-            />
-          </Stack>
-
-          <TextField
-            label={t("session.comment")}
-            value={comment}
-            onChangeText={setComment}
-            placeholder={t("session.commentPlaceholder")}
-            multiline
-          />
-
-          <Card>
-            <View style={styles.painRow}>
-              <IconWell icon={icons.warning} tone="warning" />
-              <View style={styles.flex}>
-                <Text>{t("session.somethingHurt")}</Text>
-                <Text variant="caption">{t("session.painCaption")}</Text>
-              </View>
-              <Switch
-                accessibilityLabel={t("session.flagPain")}
-                value={pain}
-                onValueChange={(value) => {
-                  setPain(value);
-                  setReviewError(null);
-                }}
-                trackColor={{
-                  false: colors.surfacePressed,
-                  true: colors.warning,
-                }}
-                thumbColor={colors.white}
-                ios_backgroundColor={colors.surfacePressed}
-              />
-            </View>
-            {pain ? (
-              <View style={styles.painChoices}>
-                <Text variant="label">{t("session.whichExercise")}</Text>
-                <View style={styles.chipWrap}>
-                  {state.exercises.map((exercise) => (
-                    <Chip
-                      key={exercise.id}
-                      label={displayName(
-                        exercise.exercise_name,
-                        t("common.exercise"),
-                      )}
-                      selected={painExerciseId === exercise.exercise_id}
-                      onPress={() => setPainExerciseId(exercise.exercise_id)}
-                    />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </Card>
-
-          {state.hadSkip ? (
-            <TextField
-              label={t("session.whySkip")}
-              value={skipReason}
-              onChangeText={setSkipReason}
-            />
-          ) : null}
-          {reviewError ? (
-            <Text variant="caption" style={styles.danger}>
-              {reviewError}
-            </Text>
-          ) : null}
-        </Stack>
-      </Screen>
-    );
+    return <SessionComplete state={state} clock={clock} />;
   }
 
   const paused = state.pausedAt != null;
@@ -887,24 +705,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderWidth: 2,
     borderColor: colors.accent,
-  },
-  reviewHeader: {
-    alignItems: "center",
-    paddingTop: spacing.md,
-  },
-  painRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  painChoices: {
-    gap: spacing.xs,
-    marginTop: spacing.md,
-  },
-  chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs,
   },
   list: {
     maxHeight: 480,

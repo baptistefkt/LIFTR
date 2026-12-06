@@ -10,15 +10,24 @@ import { motion } from "@/theme";
 type Props = {
   children: ReactNode;
   delay?: number;
+  /** Defaults to `motion.normal`. */
+  duration?: number;
+  /** Initial upward offset before settling. Defaults to 8. */
+  fromY?: number;
 };
 
-export function FadeIn({ children, delay = 0 }: Props) {
+export function FadeIn({
+  children,
+  delay = 0,
+  duration = motion.normal,
+  fromY = 8,
+}: Props) {
   const opacity = useSharedValue(0);
-  const translateY = useSharedValue(8);
+  const translateY = useSharedValue(fromY);
 
   useEffect(() => {
     const config = {
-      duration: motion.normal,
+      duration,
       easing: Easing.out(Easing.cubic),
     };
     const timer = setTimeout(() => {
@@ -26,7 +35,7 @@ export function FadeIn({ children, delay = 0 }: Props) {
       translateY.value = withTiming(0, config);
     }, delay);
     return () => clearTimeout(timer);
-  }, [delay, opacity, translateY]);
+  }, [delay, duration, fromY, opacity, translateY]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,

@@ -1,0 +1,437 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ElementRef,
+} from "react";
+import {
+  StyleSheet,
+  Switch,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { router } from "expo-router";
+import { Screen } from "@/components/screen";
+import { Stack } from "@/components/stack";
+import { Text } from "@/components/text";
+import { Button } from "@/components/button";
+import { IconWell } from "@/components/icon-well";
+import { Card } from "@/components/card";
+import { Chip } from "@/components/chip";
+import { Pill } from "@/components/pill";
+import { SegmentedControl } from "@/components/segmented-control";
+import { StatSummary } from "@/components/stat-summary";
+import { TextField } from "@/components/text-field";
+import { FadeIn } from "@/components/fade-in";
+import { icons } from "@/components/icon";
+import * as Haptics from "@/lib/haptics";
+import { formatDuration } from "@/lib/format";
+import { exerciseDisplayName } from "@/i18n/display";
+import {
+  finishSession,
+  type ActiveSetState,
+} from "@/domain/session/runtime";
+import { useT } from "@/providers/i18n-provider";
+import { colors, motion, spacing } from "@/theme";
+
+type Feel = "Easy" | "Solid" | "Hard";
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const HOLD_MS = 1600;
+const SETTLE_MS = 700;
+const ENTRANCE_MS = 420;
+const REVEAL_MS = 480;
+const REVEAL_FROM_Y = 14;
+const CHECK_SIZE = 80;
+
+type Props = {
+  state: ActiveSetState;
+  clock: number;
+};
+
+/**
+ * Session review with a two-phase celebration: full-screen hero beat, then
+ * settle into the header while the rest of the form fades in.
+ */
+export function SessionComplete({ state, clock }: Props) {
+  const t = useT();
+  const reduced = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+
+  const [feel, setFeel] = useState<Feel | null>(null);
+  const [comment, setComment] = useState("");
+  const [skipReason, setSkipReason] = useState("");
+  const [pain, setPain] = useState(false);
+  const [painExerciseId, setPainExerciseId] = useState<string | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(!!reduced);
+  const busy = useRef(false);
+  const sequenceStarted = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heroRef = useRef<ElementRef<typeof View>>(null);
+
+  const heroOpacity = useSharedValue(reduced ? 1 : 0);
+  const heroTranslateY = useSharedValue(0);
+  const heroScale = useSharedValue(reduced ? 1 : 0.94);
+  const haloOpacity = useSharedValue(reduced ? 0 : 0);
+  const checkScale = useSharedValue(reduced ? 1 : 0.92);
+
+  const feels = useMemo(
+    () =>
+      [
+        { value: "Easy" as const, label: t("session.feelEasy") },
+        { value: "Solid" as const, label: t("session.feelSolid") },
+        { value: "Hard" as const, label: t("session.feelHard") },
+      ] as const,
+    [t],
+  );
+
+  useEffect(() => {
+    if (!reduced) return;
+    void Haptics.celebrateAsync();
+    heroOpacity.set(
+      withTiming(1, { duration: motion.normal, easing: EASE_OUT }),
+    );
+  }, [reduced, heroOpacity]);
+
+  useEffect(() => {
+    return () => {
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      Haptics.cancelCelebrate();
+    };
+  }, []);
+
+  const finish = async (withReview: boolean) => {
+    if (busy.current) return;
+    if (withReview && pain && !painExerciseId) {
+      setReviewError(t("session.choosePainExercise"));
+      return;
+    }
+    busy.current = true;
+    try {
+      if (!withReview) {
+        await finishSession(state);
+      } else {
+        await finishSession(state, {
+          feel: feel || undefined,
+          comment: comment || undefined,
+          pain,
+          painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
+          skipReason: skipReason || undefined,
+        });
+      }
+      router.replace("/(app)/(tabs)/home");
+    } catch {
+      setReviewError(t("session.saveFailed"));
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const startSequence = (offsetY: number) => {
+    if (sequenceStarted.current) return;
+    sequenceStarted.current = true;
+
+    if (reduced) {
+      setRevealed(true);
+      return;
+    }
+
+    void Haptics.celebrateAsync();
+    heroTranslateY.set(offsetY);
+    heroOpacity.set(
+      withTiming(1, { duration: ENTRANCE_MS, easing: EASE_OUT }),
+    );
+    heroScale.set(
+      withTiming(1.08, { duration: ENTRANCE_MS, easing: EASE_OUT }),
+    );
+    checkScale.set(
+      withTiming(1.12, { duration: ENTRANCE_MS, easing: EASE_OUT }),
+    );
+    haloOpacity.set(
+      withTiming(0.28, { duration: ENTRANCE_MS, easing: EASE_OUT }),
+    );
+
+    const settleConfig = { duration: SETTLE_MS, easing: EASE_OUT };
+    settleTimer.current = setTimeout(() => {
+      heroTranslateY.set(withTiming(0, settleConfig));
+      heroScale.set(withTiming(1, settleConfig));
+      checkScale.set(withTiming(1, settleConfig));
+      haloOpacity.set(withTiming(0, settleConfig));
+      setRevealed(true);
+    }, HOLD_MS);
+  };
+
+  const onHeroLayout = (_event: LayoutChangeEvent) => {
+    if (sequenceStarted.current || reduced) return;
+    heroRef.current?.measureInWindow((_x, y, _w, h) => {
+      if (sequenceStarted.current) return;
+      const heroCenter = y + h / 2;
+      const screenCenter = windowHeight / 2;
+      startSequence(screenCenter - heroCenter);
+    });
+  };
+
+  const heroStyle = useAnimatedStyle(() => ({
+    opacity: heroOpacity.get(),
+    transform: [
+      { translateY: heroTranslateY.get() },
+      { scale: heroScale.get() },
+    ],
+  }));
+
+  const checkWrapStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: checkScale.get() }],
+  }));
+
+  const haloStyle = useAnimatedStyle(() => ({
+    opacity: haloOpacity.get(),
+  }));
+
+  const footer = revealed ? (
+    <FadeIn duration={REVEAL_MS} fromY={REVEAL_FROM_Y} delay={80}>
+      <Stack gap="sm">
+        <Button
+          size="lg"
+          label={t("session.saveFinish")}
+          onPress={() => {
+            void finish(true);
+          }}
+        />
+        <Button
+          label={t("session.skipReview")}
+          variant="tertiary"
+          onPress={() => {
+            void finish(false);
+          }}
+        />
+      </Stack>
+    </FadeIn>
+  ) : undefined;
+
+  return (
+    <Screen safe footer={footer} scrollEnabled={revealed}>
+      <Stack gap="lg">
+        <View
+          ref={heroRef}
+          collapsable={false}
+          onLayout={onHeroLayout}
+        >
+          <Animated.View style={[styles.reviewHeader, heroStyle]}>
+            <View style={styles.checkStage}>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.halo, haloStyle]}
+              />
+              <Animated.View style={checkWrapStyle}>
+                <IconWell
+                  icon={icons.checkmark}
+                  tone="accent"
+                  size={CHECK_SIZE}
+                  round
+                />
+              </Animated.View>
+            </View>
+            <Text variant="eyebrow" style={styles.eyebrow}>
+              {t("session.completeEyebrow")}
+            </Text>
+            <Text variant="display" style={styles.title}>
+              {t("session.niceWork")}
+            </Text>
+          </Animated.View>
+        </View>
+
+        {revealed ? (
+          <>
+            <FadeIn delay={60} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+              <StatSummary
+                items={[
+                  {
+                    label: t("session.statTime"),
+                    value: formatDuration(
+                      (state.finishedAt ?? clock) - state.startedAt,
+                    ),
+                  },
+                  {
+                    label: t("session.statExercises"),
+                    value: state.exercises.length,
+                  },
+                  {
+                    label: t("session.statSets"),
+                    value: state.exercises.reduce(
+                      (sum, e) => sum + e.sets,
+                      0,
+                    ),
+                  },
+                ]}
+              />
+            </FadeIn>
+
+            {state.hadSkip ? (
+              <FadeIn delay={140} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+                <Pill
+                  label={t("session.someSkipped")}
+                  tone="warning"
+                  icon={icons.skip}
+                />
+              </FadeIn>
+            ) : null}
+
+            <FadeIn delay={180} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+              <Stack gap="xs">
+                <Text variant="heading">{t("session.howDidItFeel")}</Text>
+                <SegmentedControl
+                  options={[...feels]}
+                  value={feel}
+                  onChange={(value) =>
+                    setFeel((cur) => (cur === value ? null : value))
+                  }
+                />
+              </Stack>
+            </FadeIn>
+
+            <FadeIn delay={260} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+              <TextField
+                label={t("session.comment")}
+                value={comment}
+                onChangeText={setComment}
+                placeholder={t("session.commentPlaceholder")}
+                multiline
+              />
+            </FadeIn>
+
+            <FadeIn delay={340} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+              <Card>
+                <View style={styles.painRow}>
+                  <IconWell icon={icons.warning} tone="warning" />
+                  <View style={styles.flex}>
+                    <Text>{t("session.somethingHurt")}</Text>
+                    <Text variant="caption">{t("session.painCaption")}</Text>
+                  </View>
+                  <Switch
+                    accessibilityLabel={t("session.flagPain")}
+                    value={pain}
+                    onValueChange={(value) => {
+                      setPain(value);
+                      setReviewError(null);
+                    }}
+                    trackColor={{
+                      false: colors.surfacePressed,
+                      true: colors.warning,
+                    }}
+                    thumbColor={colors.white}
+                    ios_backgroundColor={colors.surfacePressed}
+                  />
+                </View>
+                {pain ? (
+                  <View style={styles.painChoices}>
+                    <Text variant="label">{t("session.whichExercise")}</Text>
+                    <View style={styles.chipWrap}>
+                      {state.exercises.map((exercise) => (
+                        <Chip
+                          key={exercise.id}
+                          label={displayName(
+                            exercise.exercise_name,
+                            t("common.exercise"),
+                          )}
+                          selected={painExerciseId === exercise.exercise_id}
+                          onPress={() =>
+                            setPainExerciseId(exercise.exercise_id)
+                          }
+                        />
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+              </Card>
+            </FadeIn>
+
+            {state.hadSkip ? (
+              <FadeIn delay={420} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+                <TextField
+                  label={t("session.whySkip")}
+                  value={skipReason}
+                  onChangeText={setSkipReason}
+                />
+              </FadeIn>
+            ) : null}
+
+            {reviewError ? (
+              <FadeIn delay={460} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+                <Text variant="caption" style={styles.danger}>
+                  {reviewError}
+                </Text>
+              </FadeIn>
+            ) : null}
+          </>
+        ) : null}
+      </Stack>
+    </Screen>
+  );
+}
+
+function displayName(name: string | null | undefined, fallback: string) {
+  if (!name) return fallback;
+  return exerciseDisplayName(name, "library");
+}
+
+const styles = StyleSheet.create({
+  reviewHeader: {
+    alignItems: "center",
+    paddingTop: spacing.xl,
+    gap: spacing.md,
+  },
+  checkStage: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md,
+    width: 148,
+    height: 148,
+  },
+  halo: {
+    position: "absolute",
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    backgroundColor: colors.accent,
+  },
+  eyebrow: {
+    fontSize: 14,
+    letterSpacing: 2,
+    textAlign: "center",
+  },
+  title: {
+    textAlign: "center",
+    fontSize: 48,
+    lineHeight: 52,
+  },
+  flex: {
+    flex: 1,
+  },
+  painRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  painChoices: {
+    gap: spacing.xs,
+    marginTop: spacing.md,
+  },
+  chipWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  danger: {
+    color: colors.danger,
+  },
+});
