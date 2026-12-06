@@ -56,7 +56,12 @@ export default function SessionEditScreen() {
   const [programActive, setProgramActive] = useState(false);
   const [scheduleMode, setScheduleMode] = useState<ScheduleMode>("rotation");
   const [items, setItems] = useState<WorkoutExercise[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [exerciseDraft, setExerciseDraft] = useState<WorkoutExercise | null>(
+    null,
+  );
+  const [exerciseBaseline, setExerciseBaseline] =
+    useState<WorkoutExercise | null>(null);
+  const [savingExercise, setSavingExercise] = useState(false);
   const [editingSession, setEditingSession] = useState(false);
   const [reordering, setReordering] = useState(false);
   const [draft, setDraft] = useState<WorkoutExercise[]>([]);
@@ -99,44 +104,55 @@ export default function SessionEditScreen() {
     }, [reload]),
   );
 
-  function save(
-    item: WorkoutExercise,
+  function openExerciseEdit(item: WorkoutExercise) {
+    const snapshot = cloneExercise(item);
+    setExerciseBaseline(snapshot);
+    setExerciseDraft(cloneExercise(item));
+  }
+
+  function dismissExerciseEdit() {
+    setExerciseDraft(null);
+    setExerciseBaseline(null);
+    setSavingExercise(false);
+  }
+
+  function patchExerciseDraft(
     patch: Parameters<typeof updateWorkoutExercise>[1],
   ) {
-    const nextMode = patch.trackingMode ?? item.tracking_mode;
-    const switching = nextMode !== item.tracking_mode;
-    const defaults = switching ? defaultPrescription(nextMode) : null;
+    setExerciseDraft((current) => {
+      if (!current) return current;
+      return applyExercisePatch(current, patch);
+    });
+  }
 
-    const next: Parameters<typeof updateWorkoutExercise>[1] = { ...patch };
-    if (switching && defaults) {
-      if (nextMode === "reps") {
-        next.targetReps = item.target_reps ?? defaults.targetReps ?? 8;
-      } else {
-        next.targetDurationSec =
-          item.target_duration_sec ?? defaults.targetDurationSec ?? 30;
-      }
-      next.restSec = patch.restSec ?? defaults.restSec;
+  const exerciseDirty =
+    exerciseDraft != null &&
+    exerciseBaseline != null &&
+    !sameExerciseConfig(exerciseDraft, exerciseBaseline);
+
+  async function commitExerciseEdit() {
+    if (!exerciseDraft || !exerciseDirty || savingExercise) {
+      dismissExerciseEdit();
+      return;
     }
-
-    setItems((current) =>
-      current.map((row) => {
-        if (row.id !== item.id) return row;
-        return {
-          ...row,
-          tracking_mode: nextMode,
-          sets: next.sets ?? row.sets,
-          target_reps:
-            next.targetReps === undefined ? row.target_reps : next.targetReps,
-          target_duration_sec:
-            next.targetDurationSec === undefined
-              ? row.target_duration_sec
-              : next.targetDurationSec,
-          load_kg: next.loadKg === undefined ? row.load_kg : next.loadKg,
-          rest_sec: next.restSec ?? row.rest_sec,
-        };
-      }),
-    );
-    void updateWorkoutExercise(item.id, next);
+    setSavingExercise(true);
+    const next = exerciseDraft;
+    try {
+      await updateWorkoutExercise(next.id, {
+        trackingMode: next.tracking_mode,
+        sets: next.sets,
+        targetReps: next.target_reps ?? null,
+        targetDurationSec: next.target_duration_sec ?? null,
+        loadKg: next.load_kg ?? null,
+        restSec: next.rest_sec,
+      });
+      setItems((current) =>
+        current.map((row) => (row.id === next.id ? next : row)),
+      );
+      dismissExerciseEdit();
+    } finally {
+      setSavingExercise(false);
+    }
   }
 
   const estimatedDurationLabel = useMemo(
@@ -193,7 +209,6 @@ export default function SessionEditScreen() {
       params: { sessionId: id },
     });
 
-  const editing = items.find((item) => item.id === editingId) ?? null;
   const weekdaysLabel = formatWeekdaysShort(weekdays);
   const schedulePill =
     scheduleMode === "weekly"
@@ -356,7 +371,7 @@ export default function SessionEditScreen() {
                     key={item.id}
                     index={index}
                     item={item}
-                    onPress={() => setEditingId(item.id)}
+                    onPress={() => openExerciseEdit(item)}
                   />
                 ))
               )}
@@ -382,48 +397,52 @@ export default function SessionEditScreen() {
       />
 
       <Sheet
-        visible={editing != null}
-        onDismiss={() => setEditingId(null)}
+        visible={exerciseDraft != null}
+        onDismiss={dismissExerciseEdit}
         size="fit"
       >
-        {editing ? (
+        {exerciseDraft ? (
           <>
             <Stack gap="xxs">
               <Text variant="eyebrow">{t("sessionEdit.editExercise")}</Text>
               <Text variant="title" numberOfLines={2}>
-                {displayExerciseName(editing.exercise_name, t)}
+                {displayExerciseName(exerciseDraft.exercise_name, t)}
               </Text>
             </Stack>
             <Stack gap="xs">
               <Text variant="label">{t("sessionEdit.trackedBy")}</Text>
               <SegmentedControl
                 options={[...trackingModes]}
-                value={editing.tracking_mode}
-                onChange={(trackingMode) => save(editing, { trackingMode })}
+                value={exerciseDraft.tracking_mode}
+                onChange={(trackingMode) =>
+                  patchExerciseDraft({ trackingMode })
+                }
               />
             </Stack>
             <View style={styles.grid}>
               <Stepper
                 label={t("sessionEdit.sets")}
-                value={editing.sets}
+                value={exerciseDraft.sets}
                 min={1}
-                onChange={(sets) => save(editing, { sets })}
+                onChange={(sets) => patchExerciseDraft({ sets })}
               />
-              {editing.tracking_mode === "reps" ? (
+              {exerciseDraft.tracking_mode === "reps" ? (
                 <Stepper
                   label={t("sessionEdit.trackingReps")}
-                  value={editing.target_reps ?? 8}
+                  value={exerciseDraft.target_reps ?? 8}
                   min={1}
-                  onChange={(targetReps) => save(editing, { targetReps })}
+                  onChange={(targetReps) =>
+                    patchExerciseDraft({ targetReps })
+                  }
                 />
               ) : (
                 <Stepper
                   label={t("sessionEdit.seconds")}
-                  value={editing.target_duration_sec ?? 30}
+                  value={exerciseDraft.target_duration_sec ?? 30}
                   min={5}
                   step={5}
                   onChange={(targetDurationSec) =>
-                    save(editing, { targetDurationSec })
+                    patchExerciseDraft({ targetDurationSec })
                   }
                 />
               )}
@@ -431,36 +450,45 @@ export default function SessionEditScreen() {
             <View style={styles.grid}>
               <Stepper
                 label={t("sessionEdit.loadKg")}
-                value={editing.load_kg ?? 0}
+                value={exerciseDraft.load_kg ?? 0}
                 min={0}
                 step={LOAD_EDIT_STEP_KG}
                 format={(value) =>
                   value === 0 ? t("common.none") : String(value)
                 }
                 onChange={(loadKg) =>
-                  save(editing, { loadKg: normalizeLoadKg(loadKg) })
+                  patchExerciseDraft({ loadKg: normalizeLoadKg(loadKg) })
                 }
               />
               <Stepper
                 label={t("sessionEdit.restSec")}
-                value={editing.rest_sec}
+                value={exerciseDraft.rest_sec}
                 min={0}
                 step={15}
-                onChange={(restSec) => save(editing, { restSec })}
+                onChange={(restSec) => patchExerciseDraft({ restSec })}
               />
             </View>
             <Button
-              label={t("common.done")}
-              variant="secondary"
-              onPress={() => setEditingId(null)}
+              label={t("common.save")}
+              size="lg"
+              loading={savingExercise}
+              disabled={!exerciseDirty}
+              onPress={() => {
+                void commitExerciseEdit();
+              }}
+            />
+            <Button
+              label={t("common.cancel")}
+              variant="tertiary"
+              onPress={dismissExerciseEdit}
             />
             <Button
               label={t("sessionEdit.removeFromSession")}
               variant="destructive"
               size="sm"
               onPress={() => {
-                const target = editing;
-                setEditingId(null);
+                const target = exerciseDraft;
+                dismissExerciseEdit();
                 showDialog({
                   title: t("sessionEdit.removeTitle", {
                     name: displayExerciseName(
@@ -499,6 +527,60 @@ function displayExerciseName(
 ) {
   if (!name) return t(`common.${fallbackKey}`);
   return exerciseDisplayName(name, "library");
+}
+
+function cloneExercise(item: WorkoutExercise): WorkoutExercise {
+  return { ...item };
+}
+
+function sameExerciseConfig(a: WorkoutExercise, b: WorkoutExercise) {
+  return (
+    a.tracking_mode === b.tracking_mode &&
+    a.sets === b.sets &&
+    (a.target_reps ?? null) === (b.target_reps ?? null) &&
+    (a.target_duration_sec ?? null) === (b.target_duration_sec ?? null) &&
+    (a.load_kg ?? null) === (b.load_kg ?? null) &&
+    a.rest_sec === b.rest_sec
+  );
+}
+
+function applyExercisePatch(
+  item: WorkoutExercise,
+  patch: Parameters<typeof updateWorkoutExercise>[1],
+): WorkoutExercise {
+  const nextMode = patch.trackingMode ?? item.tracking_mode;
+  const switching = nextMode !== item.tracking_mode;
+  const defaults = switching ? defaultPrescription(nextMode) : null;
+
+  let targetReps =
+    patch.targetReps === undefined ? item.target_reps : patch.targetReps;
+  let targetDurationSec =
+    patch.targetDurationSec === undefined
+      ? item.target_duration_sec
+      : patch.targetDurationSec;
+  let restSec = patch.restSec ?? item.rest_sec;
+
+  if (switching && defaults) {
+    if (nextMode === "reps") {
+      targetReps = item.target_reps ?? defaults.targetReps ?? 8;
+      targetDurationSec = null;
+    } else {
+      targetDurationSec =
+        item.target_duration_sec ?? defaults.targetDurationSec ?? 30;
+      targetReps = null;
+    }
+    restSec = patch.restSec ?? defaults.restSec;
+  }
+
+  return {
+    ...item,
+    tracking_mode: nextMode,
+    sets: patch.sets ?? item.sets,
+    target_reps: targetReps,
+    target_duration_sec: targetDurationSec,
+    load_kg: patch.loadKg === undefined ? item.load_kg : patch.loadKg,
+    rest_sec: restSec,
+  };
 }
 
 const styles = StyleSheet.create({
