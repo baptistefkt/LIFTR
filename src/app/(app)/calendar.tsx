@@ -11,6 +11,7 @@ import { Pill } from "@/components/pill";
 import { FadeIn } from "@/components/fade-in";
 import { icons } from "@/components/icon";
 import { openSession } from "@/lib/open-session";
+import { formatEstimatedDuration } from "@/lib/format";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
   getNextSession,
@@ -26,6 +27,7 @@ type SessionRow = {
   programId: string;
   title: string;
   exerciseCount: number;
+  estimatedDurationLabel?: string;
   weekdaysLabel: string | null;
 };
 
@@ -64,6 +66,9 @@ export default function CalendarScreen() {
               programId: program.id,
               title: session.name,
               exerciseCount: session.exercise_count,
+              estimatedDurationLabel: formatEstimatedDuration(
+                session.estimated_duration_sec,
+              ),
               weekdaysLabel:
                 scheduleMode === "weekly"
                   ? formatWeekdaysShort(
@@ -113,9 +118,14 @@ export default function CalendarScreen() {
                         subtitle={
                           row.exerciseCount === 0
                             ? t("calendar.noExercises")
-                            : t("calendar.exerciseCount", {
-                                count: row.exerciseCount,
-                              })
+                            : [
+                                t("calendar.exerciseCount", {
+                                  count: row.exerciseCount,
+                                }),
+                                row.estimatedDurationLabel,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
                         }
                         icon={icons.play}
                         iconTone={isNext ? "accent" : "neutral"}

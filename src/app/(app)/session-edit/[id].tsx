@@ -29,7 +29,8 @@ import { MoreMenu } from "@/components/more-menu";
 import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
 import { ReorderList } from "@/components/reorder-list";
-import { formatPrescription } from "@/lib/format";
+import { formatEstimatedDuration, formatPrescription } from "@/lib/format";
+import { estimateSessionDurationSec } from "@/lib/session-duration";
 import { SessionSheet } from "@/components/session-sheet";
 import {
   deleteSessionTemplate,
@@ -137,6 +138,11 @@ export default function SessionEditScreen() {
     );
     void updateWorkoutExercise(item.id, next);
   }
+
+  const estimatedDurationLabel = useMemo(
+    () => formatEstimatedDuration(estimateSessionDurationSec(items)),
+    [items],
+  );
 
   const reorderItems = useMemo(
     () =>
@@ -284,6 +290,9 @@ export default function SessionEditScreen() {
                       : t("sessionEdit.exerciseCount", { count: items.length })
                   }
                 />
+                {estimatedDurationLabel ? (
+                  <Pill label={estimatedDurationLabel} />
+                ) : null}
                 {schedulePill ? (
                   <Pill label={schedulePill.label} tone={schedulePill.tone} />
                 ) : null}

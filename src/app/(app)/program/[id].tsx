@@ -18,6 +18,7 @@ import { Stack } from "@/components/stack";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
 import { openSession } from "@/lib/open-session";
+import { formatEstimatedDuration } from "@/lib/format";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import {
   normalizeScheduleMode,
@@ -225,6 +226,9 @@ export default function ProgramDetailScreen() {
                     index={index}
                     name={session.name}
                     exerciseCount={session.exercise_count}
+                    estimatedDurationLabel={formatEstimatedDuration(
+                      session.estimated_duration_sec,
+                    )}
                     scheduleLabel={scheduleLabel}
                     scheduleTone={scheduleTone}
                     onPress={() =>

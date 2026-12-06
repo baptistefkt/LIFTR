@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import { openSession } from "@/lib/open-session";
 import { confirmDiscardSession } from "@/lib/confirm-discard";
+import { formatEstimatedDuration } from "@/lib/format";
 import type { HomeHeroCard } from "@/db/repositories";
 import { colors, radius, spacing } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
@@ -161,6 +162,9 @@ function HeroCard({
 
   const session = card.session;
   const count = session.exercise_count ?? 0;
+  const durationLabel = formatEstimatedDuration(
+    session.estimated_duration_sec ?? 0,
+  );
   const pill =
     card.kind === "scheduled" ? (
       <Pill label={t("home.hero.scheduledToday")} tone="accent" />
@@ -181,6 +185,7 @@ function HeroCard({
             {count > 0
               ? ` · ${t("home.hero.exerciseCount", { count })}`
               : ""}
+            {durationLabel ? ` · ${durationLabel}` : ""}
           </Text>
         </Stack>
         <Stack gap="md">

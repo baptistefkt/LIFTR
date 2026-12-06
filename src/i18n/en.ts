@@ -457,6 +457,7 @@ const en = {
     relativeYesterday: "Yesterday",
     relativeDaysAgo: "%{count} days ago",
     durationHours: "%{hours} h %{minutes}",
+    estimatedDuration: "~%{duration}",
     targetReps: "%{reps} reps",
     targetDuration: "%{sec}s",
   },

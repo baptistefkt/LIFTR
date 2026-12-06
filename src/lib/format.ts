@@ -110,6 +110,21 @@ export function formatDuration(ms: number) {
   return t("format.durationHours", { hours, minutes: rest });
 }
 
+/** "~42 min" for a planned/estimated duration in seconds. */
+export function formatEstimatedDuration(sec: number) {
+  if (sec <= 0) return undefined;
+  // Round to whole minutes, but never show "~0 min" for a non-empty estimate.
+  const minutes = Math.max(1, Math.round(sec / 60));
+  const duration =
+    minutes < 60
+      ? t("format.minutes", { count: minutes })
+      : t("format.durationHours", {
+          hours: Math.floor(minutes / 60),
+          minutes: String(minutes % 60).padStart(2, "0"),
+        });
+  return t("format.estimatedDuration", { duration });
+}
+
 /** Per-set target: "8 reps · 40 kg" or "30s". */
 export function formatTarget(
   item: Pick<

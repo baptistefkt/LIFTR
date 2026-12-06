@@ -11,6 +11,8 @@ type Props = {
   index: number;
   name: string;
   exerciseCount: number;
+  /** Formatted estimate like "~45 min", when the session has exercises. */
+  estimatedDurationLabel?: string | null;
   /** Weekly day label, "Needs schedule", or null for rotation programs. */
   scheduleLabel?: string | null;
   scheduleTone?: "accent" | "neutral" | "warning" | "danger";
@@ -24,6 +26,7 @@ export function SessionCard({
   index,
   name,
   exerciseCount,
+  estimatedDurationLabel,
   scheduleLabel,
   scheduleTone = "accent",
   onPress,
@@ -52,6 +55,9 @@ export function SessionCard({
                   : t("sessionEdit.exerciseCount", { count: exerciseCount })
               }
             />
+            {estimatedDurationLabel ? (
+              <Pill label={estimatedDurationLabel} />
+            ) : null}
             {scheduleLabel ? (
               <Pill label={scheduleLabel} tone={scheduleTone} />
             ) : null}

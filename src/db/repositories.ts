@@ -15,6 +15,7 @@ import {
   normalizeScheduleMode,
   type ScheduleMode,
 } from "@/lib/schedule-mode";
+import { estimateSessionDurationSec } from "@/lib/session-duration";
 import type { ActiveSetState } from "@/domain/session/runtime";
 
 export type { ScheduleMode };
@@ -686,7 +687,61 @@ export async function deleteProgram(id: string) {
 export type NextSession = SessionTemplate & {
   program_name: string;
   exercise_count?: number;
+  estimated_duration_sec?: number;
 };
+
+type DurationExerciseRow = {
+  session_id: string;
+  tracking_mode: "reps" | "duration";
+  sets: number;
+  target_reps: number | null;
+  target_duration_sec: number | null;
+  rest_sec: number;
+  sort_order: number;
+};
+
+/** Loads prescriptions for many sessions and returns estimated duration (sec) by id. */
+async function estimatedDurationsBySessionId(
+  sessionIds: string[],
+): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (sessionIds.length === 0) return map;
+
+  const db = await getDb();
+  const placeholders = sessionIds.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<DurationExerciseRow>(
+    `SELECT session_id, tracking_mode, sets, target_reps, target_duration_sec,
+            rest_sec, sort_order
+     FROM workout_exercises
+     WHERE session_id IN (${placeholders})
+     ORDER BY sort_order ASC`,
+    ...sessionIds,
+  );
+
+  const bySession = new Map<string, DurationExerciseRow[]>();
+  for (const row of rows) {
+    const list = bySession.get(row.session_id) ?? [];
+    list.push(row);
+    bySession.set(row.session_id, list);
+  }
+
+  for (const id of sessionIds) {
+    map.set(id, estimateSessionDurationSec(bySession.get(id) ?? []));
+  }
+  return map;
+}
+
+async function withEstimatedDuration<T extends { id: string }>(
+  sessions: T[],
+): Promise<(T & { estimated_duration_sec: number })[]> {
+  const durations = await estimatedDurationsBySessionId(
+    sessions.map((session) => session.id),
+  );
+  return sessions.map((session) => ({
+    ...session,
+    estimated_duration_sec: durations.get(session.id) ?? 0,
+  }));
+}
 
 export async function getNextSession(): Promise<NextSession | null> {
   const db = await getDb();
@@ -712,20 +767,32 @@ export async function getNextSession(): Promise<NextSession | null> {
      ORDER BY completed_at DESC
      LIMIT 1`,
   );
-  if (!last?.session_template_id) return sessions[0] ?? null;
 
-  const lastSession = sessions.find(
-    (session) => session.id === last.session_template_id,
-  );
-  // Last completed was weekly (or missing) → start of rotation pool.
-  const pool = lastSession
-    ? sessions.filter((session) => session.program_id === lastSession.program_id)
-    : sessions;
-  const index = pool.findIndex(
-    (session) => session.id === last.session_template_id,
-  );
-  if (index === -1) return pool[0] ?? null;
-  return pool[(index + 1) % pool.length] ?? null;
+  let pick: NextSession | null = null;
+  if (!last?.session_template_id) {
+    pick = sessions[0] ?? null;
+  } else {
+    const lastSession = sessions.find(
+      (session) => session.id === last.session_template_id,
+    );
+    // Last completed was weekly (or missing) → start of rotation pool.
+    const pool = lastSession
+      ? sessions.filter(
+          (session) => session.program_id === lastSession.program_id,
+        )
+      : sessions;
+    const index = pool.findIndex(
+      (session) => session.id === last.session_template_id,
+    );
+    pick =
+      index === -1
+        ? (pool[0] ?? null)
+        : (pool[(index + 1) % pool.length] ?? null);
+  }
+
+  if (!pick) return null;
+  const [withDuration] = await withEstimatedDuration([pick]);
+  return withDuration ?? null;
 }
 
 export type HomeHeroCard =
@@ -806,13 +873,19 @@ export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
     completedToday.map((row) => row.session_template_id),
   );
 
+  const scheduled: NextSession[] = [];
   for (const session of candidates) {
     const days = parseWeekdays(session.schedule_weekdays);
     if (!days.includes(today)) continue;
     if (doneIds.has(session.id)) continue;
     if (seenSessionIds.has(session.id)) continue;
-    cards.push({ kind: "scheduled", session });
+    scheduled.push(session);
     seenSessionIds.add(session.id);
+  }
+
+  const scheduledWithDuration = await withEstimatedDuration(scheduled);
+  for (const session of scheduledWithDuration) {
+    cards.push({ kind: "scheduled", session });
   }
 
   const rotation = await getNextSession();
@@ -1088,12 +1161,17 @@ export async function listProgramSummaries(): Promise<ProgramSummary[]> {
   });
 }
 
-export type SessionSummary = SessionTemplate & { exercise_count: number };
+export type SessionSummary = SessionTemplate & {
+  exercise_count: number;
+  estimated_duration_sec: number;
+};
 
 /** Read-only: sessions of a program with their number of exercises. */
 export async function listSessionSummaries(programId: string) {
   const db = await getDb();
-  return db.getAllAsync<SessionSummary>(
+  const sessions = await db.getAllAsync<
+    SessionTemplate & { exercise_count: number }
+  >(
     `SELECT s.*, (
        SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id
      ) AS exercise_count
@@ -1102,4 +1180,5 @@ export async function listSessionSummaries(programId: string) {
      ORDER BY s.sort_order ASC`,
     programId,
   );
+  return withEstimatedDuration(sessions);
 }
