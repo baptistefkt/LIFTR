@@ -12,6 +12,7 @@ import {
   updateRecommendationStatus,
   type Recommendation,
 } from "@/db/repositories";
+import { roundLoad } from "@/domain/load";
 import { exerciseDisplayName, progressionReasonText } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing, typography } from "@/theme";
@@ -140,7 +141,9 @@ export function RecommendationList({ items, onChanged }: Props) {
                           setError(t("recommendations.invalidNumber"));
                           return;
                         }
-                        void apply(rec.id, "edited", value);
+                        const next =
+                          rec.field === "loadKg" ? roundLoad(value) : value;
+                        void apply(rec.id, "edited", next);
                       }}
                     />
                     <Button

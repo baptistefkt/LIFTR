@@ -21,6 +21,7 @@ import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
 import { openSession } from "@/lib/open-session";
+import { LOAD_EDIT_STEP_KG, normalizeLoadKg } from "@/domain/load";
 import { defaultPrescription } from "@/lib/exercise-defaults";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import { normalizeScheduleMode, type ScheduleMode } from "@/lib/schedule-mode";
@@ -421,11 +422,13 @@ export default function SessionEditScreen() {
                 label={t("sessionEdit.loadKg")}
                 value={editing.load_kg ?? 0}
                 min={0}
-                step={2.5}
+                step={LOAD_EDIT_STEP_KG}
                 format={(value) =>
                   value === 0 ? t("common.none") : String(value)
                 }
-                onChange={(loadKg) => save(editing, { loadKg })}
+                onChange={(loadKg) =>
+                  save(editing, { loadKg: normalizeLoadKg(loadKg) })
+                }
               />
               <Stepper
                 label={t("sessionEdit.restSec")}

@@ -72,6 +72,17 @@ If session feedback marks pain on an exercise, that exercise is skipped entirely
 
 For all goals: if `avgDelta <= -1` and usable load exists in reps mode → `loadKg − 2.5` (`load_reduction`).
 
+## Load increments (two layers)
+
+Defined in `src/domain/load.ts`. **No per-user / per-equipment plate configuration.**
+
+| Layer | Step | Role |
+| --- | --- | --- |
+| Edit / log | `0.5` kg (`LOAD_EDIT_STEP_KG`) | Session prescription steppers and recommendation edits; values normalized on write |
+| Progression proposals | `2.5` kg (`PROGRESSION_LOAD_STEP_KG`) | Engine suggestions and deloads; user can edit before accepting |
+
+Later, if micro-loads feel wrong for some gear, map `exercise.equipment →` default step in the engine only — still without profile settings.
+
 ## Reason codes
 
 | Code | Typical meaning |
@@ -96,3 +107,5 @@ Localized in `src/i18n/en.ts` / `fr.ts` under `progression.reasons`.
 - Auto-deload weeks / planned unloading
 - ML or generative suggestions
 - Changing recommendation UX surfaces
+- User-configured load increments (dumbbell 1 kg vs barbell 2.5 kg, etc.)
+- Equipment-aware progression load steps (fixed 2.5 kg for all gear)

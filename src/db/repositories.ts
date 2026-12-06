@@ -1,6 +1,7 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import { LIBRARY_EXERCISES } from "@/data/library";
+import { normalizeLoadKg } from "@/domain/load";
 import { t } from "@/i18n";
 import { enqueueSync } from "@/domain/sync/queue";
 import {
@@ -459,6 +460,7 @@ export async function addWorkoutExercise(input: {
     input.sessionId,
   );
   const sortOrder = count?.c ?? 0;
+  const loadKg = normalizeLoadKg(input.loadKg);
   await db.runAsync(
     `INSERT INTO workout_exercises
       (id, session_id, exercise_id, sort_order, tracking_mode, sets, target_reps,
@@ -472,7 +474,7 @@ export async function addWorkoutExercise(input: {
     input.sets,
     input.targetReps ?? null,
     input.targetDurationSec ?? null,
-    input.loadKg ?? null,
+    loadKg,
     input.restSec,
     now,
   );
@@ -488,7 +490,7 @@ export async function addWorkoutExercise(input: {
       sets: input.sets,
       targetReps: input.targetReps ?? null,
       targetDurationSec: input.targetDurationSec ?? null,
-      loadKg: input.loadKg ?? null,
+      loadKg,
       restSec: input.restSec,
     },
   });
@@ -521,7 +523,10 @@ export async function updateWorkoutExercise(
     patch.targetDurationSec === undefined
       ? (current.target_duration_sec ?? null)
       : patch.targetDurationSec;
-  const loadKg = patch.loadKg === undefined ? (current.load_kg ?? null) : patch.loadKg;
+  const loadKg =
+    patch.loadKg === undefined
+      ? (current.load_kg ?? null)
+      : normalizeLoadKg(patch.loadKg);
   let restSec = Math.max(0, patch.restSec ?? current.rest_sec);
 
   // Mode is per session exercise — seed a sensible target when switching.
@@ -845,12 +850,20 @@ export async function updateRecommendationStatus(
   const db = await getDb();
   const now = Date.now();
   if (proposedValue !== undefined) {
+    const existing = await db.getFirstAsync<Recommendation>(
+      "SELECT field FROM recommendations WHERE id = ?",
+      id,
+    );
+    const value =
+      existing?.field === "loadKg"
+        ? (normalizeLoadKg(proposedValue) ?? 0)
+        : proposedValue;
     await db.runAsync(
       `UPDATE recommendations
        SET status = ?, proposed_value = ?, updated_at = ?, dirty = 1
        WHERE id = ?`,
       status,
-      proposedValue,
+      value,
       now,
       id,
     );
@@ -903,10 +916,14 @@ async function applyRecommendationToTargets(row: Recommendation) {
         : row.field === "targetDurationSec"
           ? "target_duration_sec"
           : "sets";
+  const value =
+    row.field === "loadKg"
+      ? normalizeLoadKg(row.proposed_value)
+      : row.proposed_value;
   const now = Date.now();
   await db.runAsync(
     `UPDATE workout_exercises SET ${column} = ?, updated_at = ?, dirty = 1 WHERE id = ?`,
-    row.proposed_value,
+    value,
     now,
     row.workout_exercise_id,
   );

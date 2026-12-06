@@ -163,7 +163,7 @@ function HeroCard({
   const count = session.exercise_count ?? 0;
   const pill =
     card.kind === "scheduled" ? (
-      <Pill label={t("home.hero.scheduledToday")} tone="accent" solid />
+      <Pill label={t("home.hero.scheduledToday")} tone="accent" />
     ) : (
       <Pill label={t("home.hero.upNext")} tone="neutral" />
     );

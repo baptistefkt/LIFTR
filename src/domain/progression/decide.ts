@@ -1,5 +1,11 @@
 import type { TrainingGoal, TrainingLevel } from "@/domain/athlete-profile";
 import type { CachedAthleteProfile } from "@/domain/athlete-profile-store";
+import {
+  PROGRESSION_LOAD_STEP_KG,
+  roundLoad,
+} from "@/domain/load";
+
+export { roundLoad } from "@/domain/load";
 
 export const RULE_VERSION = "rules-v2";
 
@@ -44,7 +50,6 @@ export type DecideProgressionResult = {
 };
 
 const HYPERTROPHY_REP_CAP = 12;
-const LOAD_STEP_KG = 2.5;
 
 export function resolveStrategy(
   profile: CachedAthleteProfile | null,
@@ -81,10 +86,6 @@ export function sessionsRequired(
   if (hasLimitations) base += 1;
   if (strategy === "fat_loss" || strategy === "general_fitness") base += 1;
   return base;
-}
-
-export function roundLoad(value: number): number {
-  return Math.round(value * 2) / 2;
 }
 
 function hasUsableLoad(loadKg: number | null): boolean {
@@ -172,7 +173,7 @@ export function upwardDelta(
   strategy: ProgressionStrategy,
   field: ProgressionField,
 ): number {
-  if (field === "loadKg") return LOAD_STEP_KG;
+  if (field === "loadKg") return PROGRESSION_LOAD_STEP_KG;
   if (field === "targetReps") return repsIncrement(strategy);
   return durationIncrement(strategy);
 }
@@ -248,7 +249,7 @@ export function decideProgression(
       return {
         field: "loadKg",
         current,
-        proposed: Math.max(0, roundLoad(current - LOAD_STEP_KG)),
+        proposed: Math.max(0, roundLoad(current - PROGRESSION_LOAD_STEP_KG)),
         reason: "load_reduction",
       };
     }
