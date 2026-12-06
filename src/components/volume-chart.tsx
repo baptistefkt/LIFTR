@@ -12,6 +12,13 @@ type Props = {
   data: WeeklyVolumePoint[];
 };
 
+/**
+ * Height of the vertical date column after -90° rotation.
+ * Keep this under gifted-charts' ~60px x-axis gutter so labels sit
+ * under the bars (the chart's negative marginBottom pulls this row up).
+ */
+const LABEL_ROW_HEIGHT = 44;
+
 export function VolumeChart({ data }: Props) {
   const t = useT();
   const { width } = useWindowDimensions();
@@ -35,10 +42,12 @@ export function VolumeChart({ data }: Props) {
     8,
     Math.floor((chartWidth - barWidth * data.length) / (data.length + 1)),
   );
+  const edge = gap / 2;
   const lastIndex = data.length - 1;
   const barData = data.map((point, index) => ({
     value: point.volume,
-    label: point.label,
+    // Built-in labels stay empty — we own the axis row below.
+    label: "",
     // Current week is the one that matters; past weeks recede.
     frontColor: index === lastIndex ? colors.accent : colors.surfacePressed,
     topLabelComponent: () =>
@@ -61,20 +70,39 @@ export function VolumeChart({ data }: Props) {
           height={150}
           barWidth={barWidth}
           spacing={gap}
-          initialSpacing={gap / 2}
-          endSpacing={gap / 2}
+          initialSpacing={edge}
+          endSpacing={edge}
           maxValue={Math.max(...data.map((d) => d.volume), 1) * 1.2}
           hideRules
           hideYAxisText
           yAxisThickness={0}
+          yAxisLabelWidth={0}
           xAxisThickness={0}
-          xAxisLabelTextStyle={styles.axis}
+          // 0 so the chart's sibling margin pulls our label row into its gutter
+          // instead of leaving a dead band under the bars.
+          xAxisLabelsHeight={0}
           backgroundColor={colors.surface}
           barBorderRadius={6}
           isAnimated
           animationDuration={500}
           disableScroll
         />
+        {/*
+          Same horizontal rhythm as the bars: edge inset, then
+          barWidth + gap per column, so each date centers under its bar.
+        */}
+        <View style={[styles.labelRow, { paddingLeft: edge }]}>
+          {data.map((point) => (
+            <View
+              key={point.weekStart}
+              style={[styles.labelCell, { width: barWidth, marginRight: gap }]}
+            >
+              <Text style={styles.axis} numberOfLines={1}>
+                {point.label}
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
     </Card>
   );
@@ -87,15 +115,31 @@ function formatCompact(value: number) {
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: spacing.sm,
+    gap: 0,
   },
   heading: {
     marginBottom: spacing.xs,
+  },
+  labelRow: {
+    flexDirection: "row",
+    height: LABEL_ROW_HEIGHT,
+    // Chart marginBottom is negative; this keeps rotated glyphs from clipping
+    // against the next card section while staying under the bars.
+    marginBottom: spacing.xs,
+  },
+  labelCell: {
+    height: LABEL_ROW_HEIGHT,
+    alignItems: "center",
+    justifyContent: "center",
   },
   axis: {
     color: colors.textMuted,
     fontFamily: typography.family.medium,
     fontSize: typography.size.eyebrow,
+    lineHeight: typography.size.eyebrow,
+    width: LABEL_ROW_HEIGHT,
+    textAlign: "center",
+    transform: [{ rotate: "-90deg" }],
   },
   topLabel: {
     color: colors.text,
