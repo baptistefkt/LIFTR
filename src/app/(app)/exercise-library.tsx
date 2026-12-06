@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.accentText,
-    fontSize: 12,
+    fontSize: typography.size.eyebrow,
     fontFamily: typography.family.bold,
   },
 });

@@ -3,8 +3,11 @@
  * never hardcode hex values in UI files.
  *
  * Rules:
- * - `accent` (lime) means primary action, active state, progress or PR.
- *   It is never decoration.
+ * - `accent` (lime) means primary action, **selected/active** state, progress
+ *   or PR. Selected chips, segmented tabs, switches (default), and choice
+ *   cards all use accent — never a one-off white/inverted fill.
+ * - Semantic tones (`warning`, `danger`) are for meaning, not decoration
+ *   (e.g. a pain-flag switch).
  * - Icons are monochrome (`textSecondary`) unless they carry meaning.
  */
 export const colors = {
@@ -23,6 +26,7 @@ export const colors = {
   accentPressed: "#B3DE28",
   accentText: "#0A0A0B",
   accentSoft: "rgba(198, 244, 50, 0.12)",
+  accentBorder: "rgba(198, 244, 50, 0.28)",
 
   danger: "#FF5C5C",
   dangerSoft: "rgba(255, 92, 92, 0.14)",

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   index: {
     fontFamily: typography.family.bold,
-    fontSize: 13,
+    fontSize: typography.size.caption,
     color: colors.textSecondary,
     fontVariant: ["tabular-nums"],
   },
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.family.semibold,
-    fontSize: 16,
+    fontSize: typography.size.body,
     color: colors.text,
   },
   strip: {

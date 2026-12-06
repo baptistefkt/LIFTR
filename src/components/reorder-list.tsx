@@ -14,7 +14,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import * as Haptics from "@/lib/haptics";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, spacing } from "@/theme";
+import { colors, radius, spacing, typography } from "@/theme";
 
 export type ReorderItem = {
   id: string;
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   title: {
-    fontSize: 16,
+    fontSize: typography.size.body,
   },
   handle: {
     width: 56,

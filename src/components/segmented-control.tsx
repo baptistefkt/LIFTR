@@ -12,7 +12,11 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-/** Equal-width segmented control. */
+/**
+ * Exclusive equal-width mode control. Selected segment is always accent —
+ * same selected language as Chip. Prefer this for 2–4 mutually exclusive
+ * modes; use Chip for wrap/filter/multi-select.
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,

@@ -1,18 +1,34 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Text } from "@/components/text";
 import { colors, radius, spacing, typography } from "@/theme";
 
+type Size = "md" | "sm";
+
 type Props = {
   label: string;
   selected?: boolean;
   onPress: () => void;
+  /** `sm` for compact day/letter chips; `md` for filter and option chips. */
+  size?: Size;
   maxWidth?: number;
+  style?: StyleProp<ViewStyle>;
 };
 
-/** Selection chip. Selected state is inverted (light on dark), not accent. */
-export function Chip({ label, selected = false, onPress, maxWidth }: Props) {
+/**
+ * Selection chip. Selected fill is always accent — same language as
+ * SegmentedControl and WeekdayPicker. Use SegmentedControl for exclusive
+ * equal-width modes; use Chip for wrap/filter/multi-select.
+ */
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  size = "md",
+  maxWidth,
+  style,
+}: Props) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -21,11 +37,21 @@ export function Chip({ label, selected = false, onPress, maxWidth }: Props) {
         void Haptics.selectionAsync();
         onPress();
       }}
-      style={[styles.chip, selected && styles.selected, maxWidth ? { maxWidth } : null]}
+      style={[
+        styles.chip,
+        size === "sm" && styles.chipSm,
+        selected && styles.selected,
+        maxWidth ? { maxWidth } : null,
+        style,
+      ]}
     >
       <Text
         numberOfLines={1}
-        style={[styles.label, selected && styles.selectedLabel]}
+        style={[
+          styles.label,
+          size === "sm" && styles.labelSm,
+          selected && styles.selectedLabel,
+        ]}
       >
         {label}
       </Text>
@@ -42,15 +68,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  chipSm: {
+    minHeight: 32,
+    minWidth: 40,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+  },
   selected: {
-    backgroundColor: colors.text,
+    backgroundColor: colors.accent,
   },
   label: {
     fontFamily: typography.family.semibold,
     fontSize: typography.size.label,
     color: colors.textSecondary,
   },
+  labelSm: {
+    fontFamily: typography.family.bold,
+    fontSize: typography.size.eyebrow,
+  },
   selectedLabel: {
-    color: colors.bg,
+    color: colors.accentText,
   },
 });

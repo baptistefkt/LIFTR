@@ -23,6 +23,8 @@ export const typography = {
     title: 22,
     headline: 28,
     largeTitle: 32,
+    /** Celebration / session-complete hero between title and display. */
+    hero: 48,
     display: 64,
   },
   /** Letter-spacing tightens as the size grows. */

@@ -7,7 +7,6 @@ import {
 } from "react";
 import {
   StyleSheet,
-  Switch,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -29,6 +28,7 @@ import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
 import { Pill } from "@/components/pill";
 import { SegmentedControl } from "@/components/segmented-control";
+import { ThemedSwitch } from "@/components/themed-switch";
 import { StatSummary } from "@/components/stat-summary";
 import { TextField } from "@/components/text-field";
 import { FadeIn } from "@/components/fade-in";
@@ -41,7 +41,7 @@ import {
   type ActiveSetState,
 } from "@/domain/session/runtime";
 import { useT } from "@/providers/i18n-provider";
-import { colors, motion, spacing } from "@/theme";
+import { colors, motion, spacing, typography } from "@/theme";
 
 type Feel = "Easy" | "Solid" | "Hard";
 
@@ -317,19 +317,14 @@ export function SessionComplete({ state, clock }: Props) {
                     <Text>{t("session.somethingHurt")}</Text>
                     <Text variant="caption">{t("session.painCaption")}</Text>
                   </View>
-                  <Switch
+                  <ThemedSwitch
                     accessibilityLabel={t("session.flagPain")}
+                    tone="warning"
                     value={pain}
                     onValueChange={(value) => {
                       setPain(value);
                       setReviewError(null);
                     }}
-                    trackColor={{
-                      false: colors.surfacePressed,
-                      true: colors.warning,
-                    }}
-                    thumbColor={colors.white}
-                    ios_backgroundColor={colors.surfacePressed}
                   />
                 </View>
                 {pain ? (
@@ -405,14 +400,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   eyebrow: {
-    fontSize: 14,
-    letterSpacing: 2,
+    letterSpacing: typography.tracking.wide * 2.5,
     textAlign: "center",
   },
   title: {
     textAlign: "center",
-    fontSize: 48,
-    lineHeight: 52,
+    fontSize: typography.size.hero,
+    lineHeight: typography.size.hero + 4,
   },
   flex: {
     flex: 1,

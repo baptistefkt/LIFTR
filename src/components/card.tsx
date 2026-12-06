@@ -10,11 +10,15 @@ import { colors, radius, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
-  /** `accent` is a quiet tint for callouts that need attention. */
+  /**
+   * `raised` = elevated surface. `accent` = soft lime tint + solid accent
+   * outline — for selected choice cards (clearly distinct from idle).
+   */
   tone?: "default" | "raised" | "accent";
   padded?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityState?: { selected?: boolean; disabled?: boolean };
   style?: StyleProp<ViewStyle>;
 };
 
@@ -24,6 +28,7 @@ export function Card({
   padded = true,
   onPress,
   accessibilityLabel,
+  accessibilityState,
   style,
 }: Props) {
   const cardStyle = [
@@ -39,6 +44,7 @@ export function Card({
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
         onPress={onPress}
         scaleTo={0.985}
         style={cardStyle}
@@ -64,7 +70,8 @@ const styles = StyleSheet.create({
   },
   accent: {
     backgroundColor: colors.accentSoft,
-    borderColor: "rgba(198, 244, 50, 0.24)",
+    borderWidth: 2,
+    borderColor: colors.accent,
   },
   padded: {
     padding: spacing.md,

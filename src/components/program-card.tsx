@@ -137,8 +137,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.family.bold,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: typography.size.title,
+    lineHeight: typography.size.title + 4,
     letterSpacing: typography.tracking.snug,
     color: colors.text,
   },
@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
   },
   preview: {
     fontFamily: typography.family.medium,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: typography.size.body,
+    lineHeight: typography.size.body + 4,
     color: colors.textSecondary,
   },
   previewInactive: {

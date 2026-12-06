@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   index: {
     fontFamily: typography.family.bold,
-    fontSize: 18,
+    fontSize: typography.size.heading,
     color: colors.text,
     fontVariant: ["tabular-nums"],
   },
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: typography.family.semibold,
-    fontSize: 17,
+    fontSize: typography.size.heading,
     color: colors.text,
   },
   meta: {

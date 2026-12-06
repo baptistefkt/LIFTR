@@ -5,7 +5,7 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { Icon, icons, type IconName } from "@/components/icon";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing } from "@/theme";
+import { colors, spacing, typography } from "@/theme";
 
 export type MoreMenuAction = {
   id: string;
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-    fontSize: 17,
+    fontSize: typography.size.heading,
     color: colors.text,
   },
   destructive: {

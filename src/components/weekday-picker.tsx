@@ -1,14 +1,15 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "@/components/text";
+import { StyleSheet, View } from "react-native";
+import { Chip } from "@/components/chip";
 import { weekdayShortLabel, type WeekdayIndex } from "@/lib/weekdays";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, typography } from "@/theme";
+import { spacing } from "@/theme";
 
 type Props = {
   value: number[];
   onChange: (next: number[]) => void;
 };
 
+/** Compact multi-select day chips — same accent selected language as `Chip`. */
 export function WeekdayPicker({ value, onChange }: Props) {
   const t = useT();
   void t; // ensure re-render on locale change
@@ -27,16 +28,13 @@ export function WeekdayPicker({ value, onChange }: Props) {
         const label = weekdayShortLabel(day);
         const on = selected.has(day);
         return (
-          <Pressable
+          <Chip
             key={day}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={label}
+            label={label}
+            size="sm"
+            selected={on}
             onPress={() => toggle(day)}
-            style={[styles.chip, on && styles.chipOn]}
-          >
-            <Text style={[styles.label, on && styles.labelOn]}>{label}</Text>
-          </Pressable>
+          />
         );
       })}
     </View>
@@ -48,24 +46,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.xs,
-  },
-  chip: {
-    minWidth: 40,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: "center",
-  },
-  chipOn: {
-    backgroundColor: colors.accent,
-  },
-  label: {
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.eyebrow,
-    color: colors.textSecondary,
-  },
-  labelOn: {
-    color: colors.accentText,
   },
 });

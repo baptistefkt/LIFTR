@@ -4,7 +4,7 @@ import { Text } from "@/components/text";
 import { Icon, icons, type IconName } from "@/components/icon";
 import { IconWell } from "@/components/icon-well";
 import { Card } from "@/components/card";
-import { colors, spacing } from "@/theme";
+import { colors, spacing, typography } from "@/theme";
 
 type RowProps = {
   title: string;
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontSize: 16,
+    fontSize: typography.size.body,
   },
   separator: {
     height: StyleSheet.hairlineWidth,

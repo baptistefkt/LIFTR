@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import * as Haptics from "@/lib/haptics";
+import { Card } from "@/components/card";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import {
@@ -8,7 +9,7 @@ import {
   TRAINING_LEVEL_OPTIONS,
   type TrainingLevel,
 } from "@/domain/athlete-profile";
-import { colors, radius, spacing, typography } from "@/theme";
+import { spacing, typography } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
   onChange: (level: TrainingLevel) => void;
 };
 
+/** Exclusive choice cards — selected uses Card `accent` tone (soft fill + accent border). */
 export function ExperienceStep({ value, onChange }: Props) {
   const t = useT();
   return (
@@ -28,26 +30,25 @@ export function ExperienceStep({ value, onChange }: Props) {
         {TRAINING_LEVEL_OPTIONS.map((option) => {
           const selected = value === option.value;
           return (
-            <Pressable
+            <Card
               key={option.value}
-              accessibilityRole="button"
+              tone={selected ? "accent" : "raised"}
+              accessibilityLabel={levelLabel(option.value)}
               accessibilityState={{ selected }}
               onPress={() => {
                 void Haptics.selectionAsync();
                 onChange(option.value);
               }}
-              style={[styles.card, selected && styles.cardSelected]}
+              style={[styles.card, !selected && styles.cardIdle]}
             >
-              <Text style={[styles.label, selected && styles.labelSelected]}>
+              <Text
+                variant="heading"
+                style={selected ? styles.labelSelected : undefined}
+              >
                 {levelLabel(option.value)}
               </Text>
-              <Text
-                variant="caption"
-                style={selected ? styles.descSelected : undefined}
-              >
-                {levelDescription(option.value)}
-              </Text>
-            </Pressable>
+              <Text variant="caption">{levelDescription(option.value)}</Text>
+            </Card>
           );
         })}
       </Stack>
@@ -58,25 +59,13 @@ export function ExperienceStep({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   card: {
     gap: spacing.xxs,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
+  },
+  /** Match selected 2px outline width so choosing an option doesn’t shift layout. */
+  cardIdle: {
+    borderWidth: 2,
     borderColor: "transparent",
-  },
-  cardSelected: {
-    borderColor: colors.text,
-    backgroundColor: colors.surface,
-  },
-  label: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.body,
-    color: colors.text,
   },
   labelSelected: {
     fontFamily: typography.family.bold,
-  },
-  descSelected: {
-    color: colors.textSecondary,
   },
 });
