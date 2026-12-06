@@ -243,7 +243,6 @@ const en = {
     upNext: "Up next",
     setOf: "Set %{current} of %{total}",
     secondsLeft: "seconds left",
-    secondsOver: "seconds over target",
     rep: {
       one: "rep",
       other: "reps",

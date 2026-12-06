@@ -78,6 +78,7 @@ export default function SessionScreen() {
   const [restTotal, setRestTotal] = useState(1);
   const busy = useRef(false);
   const restEnding = useRef(false);
+  const durationEnding = useRef(false);
   const lastRestEnd = useRef<number | null>(null);
 
   const feels = useMemo(
@@ -158,6 +159,36 @@ export default function SessionScreen() {
     if (now < state.restEndsAt || restEnding.current) return;
     restEnding.current = true;
     void endRest(state).then(setState);
+  }, [now, state]);
+
+  // Duration sets finish at 0 — no overtime; advance to rest / next set.
+  useEffect(() => {
+    if (
+      !state ||
+      state.phase !== "work" ||
+      state.pausedAt != null ||
+      state.workStartedAt == null
+    ) {
+      durationEnding.current = false;
+      return;
+    }
+    const exercise = state.exercises[state.exerciseIndex];
+    if (exercise?.tracking_mode !== "duration") {
+      durationEnding.current = false;
+      return;
+    }
+    const targetSec = exercise.target_duration_sec ?? 0;
+    if (targetSec <= 0) {
+      durationEnding.current = false;
+      return;
+    }
+    const endsAt = state.workStartedAt + targetSec * 1000;
+    if (now < endsAt || durationEnding.current) return;
+    durationEnding.current = true;
+    void run(async () => {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      return completeCurrentSet(state, { actualDurationSec: targetSec });
+    });
   }, [now, state]);
 
   // Track the full rest length (including +15s extensions) for the ring.
@@ -406,8 +437,6 @@ export default function SessionScreen() {
     elapsedSec == null
       ? durationTarget
       : Math.max(0, durationTarget - elapsedSec);
-  const durationOver =
-    elapsedSec != null && durationTarget > 0 && elapsedSec > durationTarget;
   const plannedReps = current.target_reps ?? 0;
   const reps = Math.max(0, plannedReps + repsDelta);
   const currentName = displayName(current.exercise_name, t("common.exercise"));
@@ -519,14 +548,10 @@ export default function SessionScreen() {
                 {isDuration ? (
                   <View style={styles.target}>
                     <Text variant="display" tabular>
-                      {durationOver
-                        ? `+${(elapsedSec ?? 0) - durationTarget}`
-                        : durationRemaining}
+                      {durationRemaining}
                     </Text>
                     <Text variant="bodySecondary">
-                      {durationOver
-                        ? t("session.secondsOver")
-                        : t("session.secondsLeft")}
+                      {t("session.secondsLeft")}
                     </Text>
                   </View>
                 ) : (

@@ -248,7 +248,6 @@ const fr = {
     upNext: "À venir",
     setOf: "Série %{current} sur %{total}",
     secondsLeft: "secondes restantes",
-    secondsOver: "secondes au-delà de la cible",
     rep: {
       one: "rep",
       other: "reps",
