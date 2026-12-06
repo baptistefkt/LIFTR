@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -31,7 +31,9 @@ import {
 import {
   addWorkoutExercise,
   createCustomExercise,
+  deleteWorkoutExercise,
   listExercises,
+  listWorkoutExercises,
   type Exercise,
 } from "@/db/repositories";
 import { colors, radius, spacing, typography } from "@/theme";
@@ -44,6 +46,9 @@ import { useT } from "@/providers/i18n-provider";
 
 type Mode = "reps" | "duration";
 
+/** Workout-exercise ids currently on the session, keyed by exercise id. */
+type SelectedMap = Record<string, string[]>;
+
 export default function ExerciseLibraryScreen() {
   const t = useT();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
@@ -53,8 +58,11 @@ export default function ExerciseLibraryScreen() {
   const [equipment, setEquipment] = useState<LibraryEquipmentFilter | null>(
     null,
   );
-  const [added, setAdded] = useState<Record<string, number>>({});
+  const [selected, setSelected] = useState<SelectedMap>({});
+  const [initialSelected, setInitialSelected] = useState<SelectedMap>({});
   const [creating, setCreating] = useState(false);
+  const selectedRef = useRef<SelectedMap>({});
+  const busyRef = useRef(new Set<string>());
 
   const modes = useMemo(
     () =>
@@ -79,10 +87,24 @@ export default function ExerciseLibraryScreen() {
           setAvailableEquipment(profile?.availableEquipment ?? []);
         }
       });
+      if (sessionId) {
+        void listWorkoutExercises(sessionId).then((rows) => {
+          if (!alive) return;
+          const map: SelectedMap = {};
+          for (const row of rows) {
+            const list = map[row.exercise_id] ?? [];
+            list.push(row.id);
+            map[row.exercise_id] = list;
+          }
+          selectedRef.current = map;
+          setSelected(map);
+          setInitialSelected(map);
+        });
+      }
       return () => {
         alive = false;
       };
-    }, []),
+    }, [sessionId]),
   );
 
   const filtered = useMemo(() => {
@@ -147,21 +169,47 @@ export default function ExerciseLibraryScreen() {
     );
   }, [exercises, query, equipment, availableEquipment]);
 
-  const addExercise = useCallback(
+  const toggleExercise = useCallback(
     async (exercise: Pick<Exercise, "id" | "tracking_mode">) => {
-      if (!sessionId) return;
-      const defaults = defaultPrescription(exercise.tracking_mode);
-      await addWorkoutExercise({
-        sessionId,
-        exerciseId: exercise.id,
-        trackingMode: exercise.tracking_mode,
-        ...defaults,
-      });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setAdded((current) => ({
-        ...current,
-        [exercise.id]: (current[exercise.id] ?? 0) + 1,
-      }));
+      if (!sessionId || busyRef.current.has(exercise.id)) return;
+      busyRef.current.add(exercise.id);
+      try {
+        const currentIds = selectedRef.current[exercise.id] ?? [];
+        if (currentIds.length > 0) {
+          const removedId = currentIds[currentIds.length - 1];
+          await deleteWorkoutExercise(removedId);
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          const nextIds = (selectedRef.current[exercise.id] ?? []).filter(
+            (id) => id !== removedId,
+          );
+          const nextSelected = { ...selectedRef.current };
+          if (nextIds.length === 0) delete nextSelected[exercise.id];
+          else nextSelected[exercise.id] = nextIds;
+          selectedRef.current = nextSelected;
+          setSelected(nextSelected);
+          return;
+        }
+
+        const defaults = defaultPrescription(exercise.tracking_mode);
+        const workoutExerciseId = await addWorkoutExercise({
+          sessionId,
+          exerciseId: exercise.id,
+          trackingMode: exercise.tracking_mode,
+          ...defaults,
+        });
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        const nextSelected = {
+          ...selectedRef.current,
+          [exercise.id]: [
+            ...(selectedRef.current[exercise.id] ?? []),
+            workoutExerciseId,
+          ],
+        };
+        selectedRef.current = nextSelected;
+        setSelected(nextSelected);
+      } finally {
+        busyRef.current.delete(exercise.id);
+      }
     },
     [sessionId],
   );
@@ -186,7 +234,14 @@ export default function ExerciseLibraryScreen() {
     </PressableScale>
   );
 
-  const totalAdded = Object.values(added).reduce((sum, n) => sum + n, 0);
+  const netAdded = useMemo(() => {
+    let count = 0;
+    for (const [exerciseId, ids] of Object.entries(selected)) {
+      const initialCount = initialSelected[exerciseId]?.length ?? 0;
+      count += Math.max(0, ids.length - initialCount);
+    }
+    return count;
+  }, [selected, initialSelected]);
 
   return (
     <>
@@ -197,11 +252,11 @@ export default function ExerciseLibraryScreen() {
           <Button
             size="lg"
             label={
-              totalAdded > 0
-                ? t("library.doneAdded", { count: totalAdded })
+              netAdded > 0
+                ? t("library.doneAdded", { count: netAdded })
                 : t("library.done")
             }
-            variant={totalAdded > 0 ? "primary" : "secondary"}
+            variant={netAdded > 0 ? "primary" : "secondary"}
             onPress={() => router.back()}
           />
         }
@@ -262,7 +317,7 @@ export default function ExerciseLibraryScreen() {
             />
           }
           renderItem={({ item, index }) => {
-            const count = added[item.id] ?? 0;
+            const count = selected[item.id]?.length ?? 0;
             const name = exerciseDisplayName(item.name, item.origin);
             return (
               <ListRow
@@ -271,9 +326,13 @@ export default function ExerciseLibraryScreen() {
                 right={<AddBadge count={count} />}
                 showChevron={false}
                 onPress={() => {
-                  void addExercise(item);
+                  void toggleExercise(item);
                 }}
-                accessibilityLabel={t("library.addA11y", { name })}
+                accessibilityLabel={
+                  count > 0
+                    ? t("library.removeA11y", { name })
+                    : t("library.addA11y", { name })
+                }
                 last={index === filtered.length - 1}
               />
             );
@@ -288,7 +347,7 @@ export default function ExerciseLibraryScreen() {
         onCancel={() => setCreating(false)}
         onCreate={async (name, mode) => {
           const exerciseId = await createCustomExercise(name, mode);
-          await addExercise({ id: exerciseId, tracking_mode: mode });
+          await toggleExercise({ id: exerciseId, tracking_mode: mode });
           setCreating(false);
           setExercises(await listExercises());
         }}

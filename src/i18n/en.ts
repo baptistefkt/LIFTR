@@ -558,6 +558,7 @@ const en = {
     trackedBy: "Tracked by",
     createAndAdd: "Create and add",
     addA11y: "Add %{name}",
+    removeA11y: "Remove %{name}",
     equipment: {
       dumbbell: "Dumbbell",
       barbell: "Barbell",

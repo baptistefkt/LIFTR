@@ -571,6 +571,7 @@ const fr = {
     trackedBy: "Suivi par",
     createAndAdd: "Créer et ajouter",
     addA11y: "Ajouter %{name}",
+    removeA11y: "Retirer %{name}",
     equipment: {
       dumbbell: "Haltères",
       barbell: "Barre",
