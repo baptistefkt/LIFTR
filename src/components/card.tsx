@@ -67,6 +67,8 @@ const styles = StyleSheet.create({
   },
   raised: {
     backgroundColor: colors.surfaceRaised,
+    // Slightly stronger edge so elevated cards don’t melt into the page.
+    borderColor: colors.hairlineStrong,
   },
   accent: {
     backgroundColor: colors.accentSoft,

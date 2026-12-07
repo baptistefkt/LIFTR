@@ -34,7 +34,7 @@ export function WorkoutLogRow({ log, last, onPressUnfinished }: Props) {
       title={log.session_name ?? t("common.workout")}
       subtitle={completed ? when : `${workoutStatusLabel(log.status)} · ${when}`}
       icon={completed ? icons.checkmark : unfinished ? icons.timer : icons.pending}
-      iconTone={unfinished ? "warning" : "neutral"}
+      iconTone={unfinished ? "warning" : completed ? "accent" : "neutral"}
       right={formatWorkoutLength(log.started_at, log.completed_at)}
       onPress={unfinished ? onPressUnfinished : undefined}
       showChevron={unfinished && !!onPressUnfinished}

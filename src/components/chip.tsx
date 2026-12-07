@@ -65,6 +65,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -76,6 +78,7 @@ const styles = StyleSheet.create({
   },
   selected: {
     backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   label: {
     fontFamily: typography.family.semibold,

@@ -58,22 +58,25 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   todayLabel: {
-    color: colors.text,
+    color: colors.accent,
   },
   dot: {
     width: DOT,
     height: DOT,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
     alignItems: "center",
     justifyContent: "center",
   },
   dotTrained: {
     backgroundColor: colors.accent,
+    borderColor: colors.accent,
   },
   dotToday: {
     backgroundColor: "transparent",
     borderWidth: 1.5,
-    borderColor: colors.hairlineStrong,
+    borderColor: colors.accentBorder,
   },
 });

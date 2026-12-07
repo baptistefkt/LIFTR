@@ -12,12 +12,28 @@ type Props = {
 
 const TONE: Record<
   NonNullable<Props["tone"]>,
-  { bg: string; icon: IconTone }
+  { bg: string; icon: IconTone; border: string }
 > = {
-  neutral: { bg: colors.surfaceRaised, icon: "default" },
-  accent: { bg: colors.accentSoft, icon: "accent" },
-  warning: { bg: colors.warningSoft, icon: "warning" },
-  danger: { bg: colors.dangerSoft, icon: "danger" },
+  neutral: {
+    bg: colors.surfaceRaised,
+    icon: "default",
+    border: colors.hairline,
+  },
+  accent: {
+    bg: colors.accentSoft,
+    icon: "accent",
+    border: colors.accentBorder,
+  },
+  warning: {
+    bg: colors.warningSoft,
+    icon: "warning",
+    border: colors.warningBorder,
+  },
+  danger: {
+    bg: colors.dangerSoft,
+    icon: "danger",
+    border: colors.dangerBorder,
+  },
 };
 
 /** Rounded square that gives every icon the same footprint in rows and cards. */
@@ -32,6 +48,7 @@ export function IconWell({ icon, tone = "neutral", size = 36, round }: Props) {
           height: size,
           borderRadius: round ? radius.full : radius.sm,
           backgroundColor: t.bg,
+          borderColor: t.border,
         },
       ]}
     >
@@ -45,5 +62,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
   },
 });

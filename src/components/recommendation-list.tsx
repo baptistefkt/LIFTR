@@ -81,7 +81,7 @@ export function RecommendationList({ items, onChanged }: Props) {
       {items.map((rec) => {
         const suffix = unit(rec.field);
         return (
-          <Card key={rec.id}>
+          <Card key={rec.id} style={styles.card}>
             <Stack gap="md">
               <View style={styles.header}>
                 <IconWell icon={icons.sparkles} tone="accent" />
@@ -106,9 +106,11 @@ export function RecommendationList({ items, onChanged }: Props) {
                     {suffix}
                   </Text>
                 </View>
-                <Icon name={icons.arrowRight} size={16} tone="muted" />
-                <View style={styles.diffBlock}>
-                  <Text variant="caption">{t("recommendations.suggested")}</Text>
+                <Icon name={icons.arrowRight} size={16} tone="accent" />
+                <View style={[styles.diffBlock, styles.diffProposed]}>
+                  <Text variant="caption" style={styles.proposedLabel}>
+                    {t("recommendations.suggested")}
+                  </Text>
                   <Text style={[styles.diffValue, styles.proposed]} tabular>
                     {formatNumber(rec.proposed_value)}
                     {suffix}
@@ -198,6 +200,9 @@ export function RecommendationList({ items, onChanged }: Props) {
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderColor: colors.accentBorder,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -219,11 +224,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
     borderCurve: "continuous",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
     padding: spacing.md,
   },
   diffBlock: {
     flex: 1,
     gap: 2,
+  },
+  diffProposed: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    marginHorizontal: -spacing.sm,
+    marginVertical: -spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
   },
   diffValue: {
     fontFamily: typography.family.extrabold,
@@ -232,6 +247,9 @@ const styles = StyleSheet.create({
   current: {
     color: colors.textMuted,
     textDecorationLine: "line-through",
+  },
+  proposedLabel: {
+    color: colors.accent,
   },
   proposed: {
     color: colors.accent,

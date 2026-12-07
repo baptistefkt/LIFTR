@@ -22,7 +22,7 @@ export function EmptyState({
 }: Props) {
   return (
     <View style={styles.wrap}>
-      <IconWell icon={icon} size={56} round />
+      <IconWell icon={icon} tone="accent" size={56} round />
       <View style={styles.copy}>
         <Text variant="title" style={styles.center}>
           {title}

@@ -116,7 +116,7 @@ function HeroCard({
       ? exerciseDisplayName(rawName)
       : t("home.hero.pickUp");
     return (
-      <Card tone="raised" style={styles.hero}>
+      <Card tone="raised" style={[styles.hero, styles.heroResume]}>
         <Stack gap="md">
           <View style={styles.heroTop}>
             <Pill
@@ -165,15 +165,27 @@ function HeroCard({
   const durationLabel = formatEstimatedDuration(
     session.estimated_duration_sec ?? 0,
   );
-  const pill =
-    card.kind === "scheduled" ? (
-      <Pill label={t("home.hero.scheduledToday")} tone="accent" />
-    ) : (
-      <Pill label={t("home.hero.upNext")} tone="neutral" />
-    );
+  const scheduled = card.kind === "scheduled";
+  const pill = scheduled ? (
+    <Pill
+      label={t("home.hero.scheduledToday")}
+      tone="accent"
+      icon={icons.calendar}
+      solid
+    />
+  ) : (
+    <Pill
+      label={t("home.hero.upNext")}
+      tone="accent"
+      icon={icons.play}
+    />
+  );
 
   return (
-    <Card tone="raised" style={styles.hero}>
+    <Card
+      tone="raised"
+      style={[styles.hero, scheduled && styles.heroScheduled]}
+    >
       <Stack gap="md">
         <View style={styles.heroTop}>{pill}</View>
         <Stack gap="xxs">
@@ -221,6 +233,12 @@ const styles = StyleSheet.create({
   hero: {
     padding: spacing.lg,
     borderRadius: radius.xl,
+  },
+  heroScheduled: {
+    borderColor: colors.accentBorder,
+  },
+  heroResume: {
+    borderColor: colors.warningBorder,
   },
   heroTop: {
     flexDirection: "row",

@@ -9,17 +9,22 @@ type Props = {
   items: Item[];
 };
 
-/** One card, N big numbers separated by hairlines. */
+/** One card, N big numbers separated by hairlines. Lead value carries accent. */
 export function StatSummary({ items }: Props) {
   return (
-    <Card padded={false}>
+    <Card padded={false} style={styles.card}>
       <View style={styles.row}>
         {items.map((item, index) => (
           <View
             key={item.label}
             style={[styles.cell, index > 0 && styles.divider]}
           >
-            <Text variant="headline" tabular numberOfLines={1}>
+            <Text
+              variant="headline"
+              tabular
+              numberOfLines={1}
+              style={index === 0 ? styles.leadValue : undefined}
+            >
               {item.value}
             </Text>
             <Text variant="caption" numberOfLines={1}>
@@ -33,6 +38,9 @@ export function StatSummary({ items }: Props) {
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderColor: colors.accentBorder,
+  },
   row: {
     flexDirection: "row",
   },
@@ -41,6 +49,9 @@ const styles = StyleSheet.create({
     gap: 2,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
+  },
+  leadValue: {
+    color: colors.accent,
   },
   divider: {
     borderLeftWidth: StyleSheet.hairlineWidth,

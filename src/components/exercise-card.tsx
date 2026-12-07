@@ -75,6 +75,8 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairlineStrong,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -106,7 +108,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.bg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
+    borderColor: colors.hairlineStrong,
   },
   metricText: {
     fontFamily: typography.family.medium,

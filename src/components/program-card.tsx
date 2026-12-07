@@ -47,12 +47,12 @@ export function ProgramCard({
     mode === "weekly"
       ? (weekdaysLabel ?? t("schedule.weekly"))
       : t("schedule.rotation");
-  const trainedLabel =
-    lastCompletedAt != null
-      ? t("programCard.lastTrained", {
-          when: formatRelativeDay(lastCompletedAt),
-        })
-      : t("programCard.notTrained");
+  const trained = lastCompletedAt != null;
+  const trainedLabel = trained
+    ? t("programCard.lastTrained", {
+        when: formatRelativeDay(lastCompletedAt),
+      })
+    : t("programCard.notTrained");
 
   return (
     <Card
@@ -63,7 +63,11 @@ export function ProgramCard({
           ? t("programCard.a11yActive", { name })
           : t("programCard.a11yInactive", { name })
       }
-      style={[styles.card, !active && styles.cardInactive]}
+      style={[
+        styles.card,
+        active && styles.cardActive,
+        !active && styles.cardInactive,
+      ]}
     >
       <View style={styles.header}>
         <View style={styles.headerCopy}>
@@ -74,7 +78,11 @@ export function ProgramCard({
             {name}
           </Text>
         </View>
-        <Icon name={icons.chevronRight} size={14} tone="muted" />
+        <Icon
+          name={icons.chevronRight}
+          size={14}
+          tone={active ? "default" : "muted"}
+        />
       </View>
 
       <Text
@@ -86,6 +94,7 @@ export function ProgramCard({
 
       <View style={[styles.meta, !active && styles.metaInactive]}>
         <Pill
+          icon={icons.dumbbell}
           label={
             exerciseCount === 0
               ? t("programCard.noExercises")
@@ -93,14 +102,25 @@ export function ProgramCard({
           }
         />
         <Pill
+          icon={mode === "weekly" ? icons.calendar : icons.reorder}
           label={scheduleLabel}
-          tone={active && mode === "weekly" ? "accent" : "neutral"}
+          tone={active ? "accent" : "neutral"}
         />
       </View>
 
       <View style={[styles.footer, !active && styles.footerInactive]}>
-        <Icon name={icons.clock} size={14} tone="muted" />
-        <Text variant="caption" style={styles.footerText}>
+        <Icon
+          name={icons.clock}
+          size={14}
+          tone={active && trained ? "accent" : "muted"}
+        />
+        <Text
+          variant="caption"
+          style={[
+            styles.footerText,
+            active && trained && styles.footerTextTrained,
+          ]}
+        >
           {trainedLabel}
         </Text>
       </View>
@@ -114,11 +134,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md + 2,
   },
+  cardActive: {
+    borderColor: colors.accentBorder,
+  },
   cardInactive: {
     opacity: 0.55,
     borderStyle: "dashed",
     borderColor: colors.hairlineStrong,
-    borderWidth: 1,
   },
   header: {
     flexDirection: "row",
@@ -129,11 +151,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xxs,
     minWidth: 0,
-  },
-  eyebrowRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
   },
   title: {
     fontFamily: typography.family.bold,
@@ -173,5 +190,8 @@ const styles = StyleSheet.create({
   },
   footerText: {
     flex: 1,
+  },
+  footerTextTrained: {
+    color: colors.textSecondary,
   },
 });

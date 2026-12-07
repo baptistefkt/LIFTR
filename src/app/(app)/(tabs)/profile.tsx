@@ -80,7 +80,7 @@ export default function ProfileScreen() {
     <Screen safeTop>
       <ScreenHeader title={t("profile.title")} />
       <Stack style={styles.sections}>
-        <Card>
+        <Card style={styles.identityCard}>
           <View style={styles.identity}>
             <View style={styles.avatar}>
               <Text style={styles.initial}>{initial}</Text>
@@ -101,6 +101,7 @@ export default function ProfileScreen() {
             title={t("profile.trainingProfile")}
             subtitle={trainingSubtitle}
             icon={icons.dumbbell}
+            iconTone={hasData ? "accent" : "neutral"}
             onPress={() =>
               router.push("/(app)/training-profile" as Href)
             }
@@ -154,6 +155,9 @@ const styles = StyleSheet.create({
   sections: {
     gap: sectionGap - spacing.sm,
   },
+  identityCard: {
+    borderColor: colors.accentBorder,
+  },
   identity: {
     flexDirection: "row",
     alignItems: "center",
@@ -164,6 +168,8 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: radius.full,
     backgroundColor: colors.accentSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.accentBorder,
     alignItems: "center",
     justifyContent: "center",
   },

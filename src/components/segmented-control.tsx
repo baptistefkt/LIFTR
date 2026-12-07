@@ -55,6 +55,8 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
   },
   segment: {
     flex: 1,
