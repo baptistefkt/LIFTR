@@ -16,6 +16,7 @@ import {
   type ScheduleMode,
 } from "@/lib/schedule-mode";
 import { estimateSessionDurationSec } from "@/lib/session-duration";
+import { resyncSessionReminders } from "@/lib/session-reminders";
 import type { ActiveSetState } from "@/domain/session/runtime";
 
 export type { ScheduleMode };
@@ -277,6 +278,7 @@ export async function updateProgramScheduleMode(
     operation: "upsert",
     payload: programSyncPayload(updated),
   });
+  void resyncSessionReminders();
 }
 
 export async function getSession(id: string) {
@@ -331,6 +333,7 @@ export async function createSession(
       scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
     },
   });
+  void resyncSessionReminders();
   return id;
 }
 
@@ -354,6 +357,7 @@ export async function setProgramStatus(
     operation: "upsert",
     payload: programSyncPayload({ ...current, status }),
   });
+  void resyncSessionReminders();
 }
 
 export async function updateSession(
@@ -393,6 +397,7 @@ export async function updateSession(
       scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
     },
   });
+  void resyncSessionReminders();
 }
 
 export async function listExercises() {
@@ -495,6 +500,7 @@ export async function addWorkoutExercise(input: {
       restSec: input.restSec,
     },
   });
+  void resyncSessionReminders();
   return id;
 }
 
@@ -631,6 +637,7 @@ export async function deleteWorkoutExercise(id: string) {
     operation: "delete",
     payload: {},
   });
+  void resyncSessionReminders();
 }
 
 /** Queues deletes for a template and its exercises. Caller owns the transaction. */
@@ -661,6 +668,7 @@ async function deleteSessionTemplateRows(id: string) {
 export async function deleteSessionTemplate(id: string) {
   const db = await getDb();
   await db.withTransactionAsync(() => deleteSessionTemplateRows(id));
+  void resyncSessionReminders();
 }
 
 /** Deletes a program and all of its sessions/exercises locally + via sync. History logs stay. */
@@ -682,6 +690,7 @@ export async function deleteProgram(id: string) {
       payload: {},
     });
   });
+  void resyncSessionReminders();
 }
 
 export type NextSession = SessionTemplate & {

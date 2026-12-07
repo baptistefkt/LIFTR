@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -9,6 +10,7 @@ import { flushSyncQueue } from "@/domain/sync/queue";
 import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { initHaptics } from "@/lib/haptics";
 import { initTimerSounds } from "@/lib/timer-sound";
+import { resyncSessionReminders } from "@/lib/session-reminders";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
@@ -80,6 +82,7 @@ export function AppProviders({ children }: Props) {
         await initHaptics();
         // Decode countdown samples at launch; play() must stay sync later.
         await initTimerSounds();
+        void resyncSessionReminders();
         if (!cancelled) setReady(true);
       } catch (e) {
         if (!cancelled) {
@@ -90,6 +93,14 @@ export function AppProviders({ children }: Props) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    const onChange = (status: AppStateStatus) => {
+      if (status === "active") void resyncSessionReminders();
+    };
+    const sub = AppState.addEventListener("change", onChange);
+    return () => sub.remove();
   }, []);
 
   if (!convexUrl || !client) {

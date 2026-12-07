@@ -56,6 +56,8 @@ export async function hydrateFromServer(client: ConvexReactClient) {
       cursor = page.continueCursor;
     }
   }
+  const { resyncSessionReminders } = await import("@/lib/session-reminders");
+  void resyncSessionReminders();
 }
 
 async function applyRemoteEntity(

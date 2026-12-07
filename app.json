@@ -53,6 +53,13 @@
         {
           "androidPermissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "color": "#0A0A0B"
+        }
       ]
     ],
     "experiments": {

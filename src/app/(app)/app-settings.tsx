@@ -10,15 +10,27 @@ import { ListGroup, ListRow } from "@/components/list-row";
 import { SegmentedControl } from "@/components/segmented-control";
 import { ThemedSwitch } from "@/components/themed-switch";
 import { Sheet } from "@/components/sheet";
+import { Stepper } from "@/components/stepper";
 import { Icon, icons } from "@/components/icon";
 import {
+  DEFAULT_REMINDER_HOUR,
+  DEFAULT_REMINDER_MINUTE,
   getHapticsEnabled,
+  getReminderTime,
+  getRemindersEnabled,
   getTimerSoundEnabled,
   setHapticsEnabled,
+  setReminderTime,
+  setRemindersEnabled,
   setTimerSoundEnabled,
 } from "@/lib/preferences";
 import { setHapticsEnabledCache } from "@/lib/haptics";
 import { setTimerSoundEnabledCache } from "@/lib/timer-sound";
+import {
+  hasReminderPermissions,
+  requestReminderPermissions,
+  resyncSessionReminders,
+} from "@/lib/session-reminders";
 import { sectionGap, spacing } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 import type { AppLocale } from "@/i18n";
@@ -28,22 +40,49 @@ const LOCALE_OPTIONS = [
   { value: "fr" as const, labelKey: "settings.localeFr" },
 ];
 
+function formatReminderTime(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
 export default function AppSettingsScreen() {
   const t = useT();
   const user = useQuery(api.users.currentUser);
   const updatePreferences = useMutation(api.users.updatePreferences);
   const [timerSound, setTimerSound] = useState(true);
   const [haptics, setHaptics] = useState(true);
+  const [reminders, setReminders] = useState(false);
+  const [remindersDenied, setRemindersDenied] = useState(false);
+  const [reminderHour, setReminderHour] = useState(DEFAULT_REMINDER_HOUR);
+  const [reminderMinute, setReminderMinute] = useState(
+    DEFAULT_REMINDER_MINUTE,
+  );
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [timeOpen, setTimeOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      void Promise.all([getTimerSoundEnabled(), getHapticsEnabled()]).then(
-        ([soundEnabled, hapticsEnabled]) => {
+      void Promise.all([
+        getTimerSoundEnabled(),
+        getHapticsEnabled(),
+        getRemindersEnabled(),
+        getReminderTime(),
+        hasReminderPermissions(),
+      ]).then(
+        ([
+          soundEnabled,
+          hapticsEnabled,
+          remindersEnabled,
+          reminderTime,
+          permitted,
+        ]) => {
           if (!alive) return;
           setTimerSound(soundEnabled);
           setHaptics(hapticsEnabled);
+          setReminders(remindersEnabled);
+          setReminderHour(reminderTime.hour);
+          setReminderMinute(reminderTime.minute);
+          setRemindersDenied(remindersEnabled && !permitted);
         },
       );
       return () => {
@@ -62,6 +101,35 @@ export default function AppSettingsScreen() {
 
   const localeLabel = (value: AppLocale) =>
     t(value === "fr" ? "settings.localeFr" : "settings.localeEn");
+
+  const onRemindersChange = async (value: boolean) => {
+    if (value) {
+      const granted = await requestReminderPermissions();
+      if (!granted) {
+        setReminders(false);
+        setRemindersDenied(true);
+        await setRemindersEnabled(false);
+        void resyncSessionReminders();
+        return;
+      }
+      setRemindersDenied(false);
+      setReminders(true);
+      await setRemindersEnabled(true);
+      void resyncSessionReminders();
+      return;
+    }
+    setReminders(false);
+    setRemindersDenied(false);
+    await setRemindersEnabled(false);
+    void resyncSessionReminders();
+  };
+
+  const saveReminderTime = async (hour: number, minute: number) => {
+    setReminderHour(hour);
+    setReminderMinute(minute);
+    await setReminderTime(hour, minute);
+    void resyncSessionReminders();
+  };
 
   return (
     <Screen>
@@ -101,6 +169,33 @@ export default function AppSettingsScreen() {
               />
             }
           />
+          <ListRow
+            title={t("settings.reminders")}
+            subtitle={
+              remindersDenied
+                ? t("settings.remindersDeniedSubtitle")
+                : t("settings.remindersSubtitle")
+            }
+            icon={icons.bell}
+            showChevron={false}
+            right={
+              <ThemedSwitch
+                accessibilityLabel={t("settings.reminders")}
+                value={reminders}
+                onValueChange={(value) => {
+                  void onRemindersChange(value);
+                }}
+              />
+            }
+          />
+          {reminders ? (
+            <ListRow
+              title={t("settings.reminderTime")}
+              icon={icons.clock}
+              right={formatReminderTime(reminderHour, reminderMinute)}
+              onPress={() => setTimeOpen(true)}
+            />
+          ) : null}
           <ListRow
             title={t("settings.language")}
             icon={icons.globe}
@@ -153,6 +248,38 @@ export default function AppSettingsScreen() {
           </ListGroup>
         </Stack>
       </Sheet>
+
+      <Sheet visible={timeOpen} onDismiss={() => setTimeOpen(false)} size="fit">
+        <Stack gap="md" style={styles.sheetBody}>
+          <Text variant="title">{t("settings.reminderTime")}</Text>
+          <Stack gap="sm" style={styles.timeRow}>
+            <Stepper
+              label={t("settings.reminderHour")}
+              value={reminderHour}
+              min={0}
+              max={23}
+              onChange={(hour) => {
+                void saveReminderTime(hour, reminderMinute);
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+            <Stepper
+              label={t("settings.reminderMinute")}
+              value={reminderMinute}
+              min={0}
+              max={59}
+              onChange={(minute) => {
+                void saveReminderTime(reminderHour, minute);
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+          </Stack>
+        </Stack>
+      </Sheet>
     </Screen>
   );
 }
@@ -164,5 +291,12 @@ const styles = StyleSheet.create({
   sheetBody: {
     paddingHorizontal: spacing.screen,
     paddingBottom: spacing.md,
+  },
+  timeRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  timeStepper: {
+    flex: 1,
   },
 });
