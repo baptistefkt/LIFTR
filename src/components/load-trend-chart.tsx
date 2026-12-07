@@ -5,7 +5,8 @@ import { Card } from "@/components/card";
 import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
-import type { LoadTrendPoint } from "@/db/repositories";
+import { SegmentedControl } from "@/components/segmented-control";
+import type { MetricTrendKind, MetricTrendPoint } from "@/db/repositories";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 import { colors, spacing, typography } from "@/theme";
@@ -13,23 +14,44 @@ import { colors, spacing, typography } from "@/theme";
 type ExerciseOption = {
   exercise_id: string;
   exercise_name: string;
+  tracking_mode?: "reps" | "duration";
 };
 
 type Props = {
   exercises: ExerciseOption[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  points: LoadTrendPoint[];
+  points: MetricTrendPoint[];
+  metric: MetricTrendKind;
+  onMetricChange: (metric: MetricTrendKind) => void;
 };
+
+function formatPointValue(metric: MetricTrendKind, value: number): string {
+  if (metric === "reps") {
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  }
+  return String(Math.round(value));
+}
 
 export function LoadTrendChart({
   exercises,
   selectedId,
   onSelect,
   points,
+  metric,
+  onMetricChange,
 }: Props) {
   const t = useT();
   const { width } = useWindowDimensions();
+  const selected = exercises.find((item) => item.exercise_id === selectedId);
+  const metricOptions = (
+    [
+      { value: "load" as const, label: t("progress.metricLoad") },
+      selected?.tracking_mode === "duration"
+        ? { value: "duration" as const, label: t("progress.metricDuration") }
+        : { value: "reps" as const, label: t("progress.metricReps") },
+    ] as const
+  ).filter(Boolean);
 
   if (exercises.length === 0) {
     return (
@@ -44,15 +66,26 @@ export function LoadTrendChart({
   }
 
   const chartWidth = Math.max(240, width - spacing.screen * 2 - spacing.md * 2);
-  const values = points.map((point) => point.loadKg);
+  const values = points.map((point) => point.value);
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 1;
-  const pad = Math.max((max - min) * 0.15, 2.5);
+  const pad = Math.max((max - min) * 0.15, metric === "load" ? 2.5 : 1);
+  const caption =
+    metric === "load"
+      ? t("progress.loadCaption")
+      : metric === "reps"
+        ? t("progress.repsCaption")
+        : t("progress.durationCaption");
 
   return (
     <Card>
       <View style={styles.wrap}>
-        <Text variant="caption">{t("progress.loadCaption")}</Text>
+        <SegmentedControl
+          options={metricOptions}
+          value={metric}
+          onChange={onMetricChange}
+        />
+        <Text variant="caption">{caption}</Text>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -76,9 +109,9 @@ export function LoadTrendChart({
         ) : (
           <LineChart
             data={points.map((point) => ({
-              value: point.loadKg,
+              value: point.value,
               label: point.label,
-              dataPointText: String(point.loadKg),
+              dataPointText: formatPointValue(metric, point.value),
             }))}
             width={chartWidth}
             height={150}

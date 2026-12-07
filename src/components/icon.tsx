@@ -88,5 +88,6 @@ export const icons = {
   speaker: { ios: "speaker.wave.2", android: "volume_up" },
   haptics: { ios: "hand.tap", android: "vibration" },
   bell: { ios: "bell", android: "notifications" },
+  moon: { ios: "moon.zzz", android: "bedtime" },
   circle: { ios: "circle", android: "radio_button_unchecked" },
 } as const satisfies Record<string, IconName>;

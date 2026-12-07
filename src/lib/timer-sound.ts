@@ -51,15 +51,8 @@ let AudioManager: AudioManagerLike | null | undefined;
 let ctx: AudioContextLike | null = null;
 let sessionReady = false;
 let soundEnabled = true;
-let lastError: string | null = null;
-
-function setError(error: unknown) {
-  lastError =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
-        : "Unknown audio error";
+function setError(_error: unknown) {
+  // Diagnostic hook for audio failures; intentionally unused for now.
 }
 
 function hasNativeAudioModule() {
@@ -83,7 +76,9 @@ function loadAudioApi(): {
   if (!hasNativeAudioModule()) {
     AudioContextClass = null;
     AudioManager = null;
-    lastError = `Native module ${NATIVE_MODULE_NAME} missing (Expo Go or APK built without react-native-audio-api)`;
+    setError(
+      `Native module ${NATIVE_MODULE_NAME} missing (Expo Go or APK built without react-native-audio-api)`,
+    );
     return { AudioContext: null, AudioManager: null };
   }
   try {
@@ -95,7 +90,7 @@ function loadAudioApi(): {
     AudioContextClass = mod.AudioContext ?? null;
     AudioManager = mod.AudioManager ?? null;
     if (!AudioContextClass) {
-      lastError = "react-native-audio-api loaded but AudioContext export missing";
+      setError("react-native-audio-api loaded but AudioContext export missing");
     }
   } catch (error) {
     setError(error);
@@ -114,7 +109,6 @@ function getContext(): AudioContextLike | null {
   if (!Ctor) return null;
   try {
     ctx = new Ctor({ latencyHint: "interactive" });
-    lastError = null;
     return ctx;
   } catch (error) {
     setError(error);
@@ -207,7 +201,6 @@ async function beepForMark(mark: number) {
   if (!audio) return;
   try {
     playTone(audio, mark === 0 ? 1760 : 880, 0.09, 0.45);
-    lastError = null;
   } catch (error) {
     setError(error);
   }

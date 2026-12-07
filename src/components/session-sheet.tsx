@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
@@ -37,6 +37,7 @@ export function SessionSheet({
     <Sheet visible={visible} onDismiss={onCancel} size="full">
       {visible ? (
         <SessionFormBody
+          key={`${initialName}|${initialWeekdays.join(",")}|${scheduleMode}`}
           title={title}
           submitLabel={submitLabel}
           scheduleMode={scheduleMode}
@@ -64,11 +65,6 @@ function SessionFormBody({
   const [weekdays, setWeekdays] = useState<number[]>(initialWeekdays);
   const [saving, setSaving] = useState(false);
   const weekly = scheduleMode === "weekly";
-
-  useEffect(() => {
-    setName(initialName);
-    setWeekdays(initialWeekdays);
-  }, [initialName, initialWeekdays]);
 
   async function submit() {
     const trimmed = name.trim();

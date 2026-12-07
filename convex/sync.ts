@@ -16,6 +16,7 @@ const entityTypeValidator = v.union(
   v.literal("setLog"),
   v.literal("sessionFeedback"),
   v.literal("recommendation"),
+  v.literal("scheduleEntry"),
 );
 
 const operationValidator = v.union(v.literal("upsert"), v.literal("delete"));
@@ -29,6 +30,7 @@ const tableMap = {
   setLog: "setLogs",
   sessionFeedback: "sessionFeedback",
   recommendation: "recommendations",
+  scheduleEntry: "scheduleEntries",
 } as const;
 
 type EntityType = keyof typeof tableMap;
@@ -295,6 +297,13 @@ async function findByLocalId(
     case "recommendations":
       return await ctx.db
         .query("recommendations")
+        .withIndex("by_user_local", (q) =>
+          q.eq("userId", userId).eq("localId", localId),
+        )
+        .unique();
+    case "scheduleEntries":
+      return await ctx.db
+        .query("scheduleEntries")
         .withIndex("by_user_local", (q) =>
           q.eq("userId", userId).eq("localId", localId),
         )

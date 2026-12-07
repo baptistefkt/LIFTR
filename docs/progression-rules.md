@@ -1,4 +1,4 @@
-# Progression rules (rules-v3)
+# Progression rules (rules-v4)
 
 On-device Progression Engine. Suggestions are **pending recommendations** only — never auto-applied. Users confirm, edit, or reject in the app.
 
@@ -6,7 +6,7 @@ On-device Progression Engine. Suggestions are **pending recommendations** only �
 
 | Constant | Value |
 | --- | --- |
-| `RULE_VERSION` | `rules-v3` |
+| `RULE_VERSION` | `rules-v4` |
 
 Defined in `src/domain/progression/decide.ts`, written onto each recommendation row and sync payload.
 
@@ -14,28 +14,31 @@ Defined in `src/domain/progression/decide.ts`, written onto each recommendation 
 
 | Source | Used? |
 | --- | --- |
-| Local SQLite `set_logs` + current `workout_exercises` prescription | Yes — hit rate, `avgDelta`, sessions at current prescription |
+| Local SQLite `set_logs` + current `workout_exercises` prescription | Yes — hit rate, `avgDelta`, sessions at current prescription, sets |
 | Session feedback pain + `pain_exercise_id` | Yes — hard-skip that exercise (FR-09) |
+| Session feedback feel (`Easy` / `Solid` / `Hard`) | Yes — adjusts upward cadence |
+| Avg `rest_extra_sec` on completed sets | Yes — ≥ 60s blocks upward |
+| Skip reason + skipped sets on this exercise | Yes — holds upward when targets were not hit |
 | Cached athlete profile (`meta.athlete_profile`) | Yes — primary goal, level, limitations text |
-| Secondary goals, availability, measurements | No (v3) |
+| Secondary goals, availability, measurements | No (v4) |
 
 Profile is mirrored from Convex (`athleteProfiles.mine` / onboarding & training-profile saves) into SQLite so the engine stays offline-capable.
 
 ## Goal strategies (upward)
 
-When targets are hit for enough sessions and `avgDelta >= 0`:
+When targets are hit for enough sessions and `avgDelta >= 0` (and upward is not blocked):
 
 | Primary goal | Prefer | Increment |
 | --- | --- | --- |
 | `strength` | `loadKg` first; reps only if no usable load | +2.5 kg |
-| `hypertrophy` | Double progression: `targetReps +1` while reps &lt; 12; else `loadKg +2.5` | Reason `double_progression_load` when flipping to load |
+| `hypertrophy` | Double progression: `targetReps +1` while reps &lt; 12; else `loadKg +2.5`; if load blocked and reps ≥ 12 → `sets +1` (cap 5) | — |
 | `endurance` | `targetReps +2` or `targetDurationSec +10`; load only if neither | — |
 | `fat_loss` / `general_fitness` | Same field preference as hypertrophy | Slower cadence (see below) |
 | Custom / missing primary | Same as `general_fitness` | — |
 
-Duration-mode: `endurance` → +10s; other strategies → +5s (`strength` rarely applies; if only duration exists, +5s).
+Duration-mode: `endurance` → +10s; other strategies → +5s.
 
-Secondary goals are ignored in v3 when a primary is set.
+Secondary goals are ignored in v4 when a primary is set.
 
 ## Level → upward cadence
 
@@ -51,6 +54,13 @@ Then:
 
 - **+1** if limitations text is non-empty
 - **+1** if primary strategy is `fat_loss` or `general_fitness`
+- **+1** if feel is `Hard`
+- **−1** (floor 1) if feel is `Easy` and all targets were hit
+
+### Fatigue / skip signals
+
+- Avg extra rest ≥ **60s** → block upward (deload still allowed)
+- Exercise had skipped sets **and** a skip reason, and targets were not all hit → skip upward
 
 ### Missing profile cache
 
@@ -61,7 +71,7 @@ If `athlete_profile` meta is absent → strategy `general_fitness` with a **fixe
 Non-empty limitations text:
 
 - Raises the upward session threshold by 1
-- **Never** proposes load increases (reps / duration micro-progress still allowed)
+- **Never** proposes load increases (reps / duration / sets micro-progress still allowed)
 - Does **not** block load or duration reductions
 
 ## Pain (hard block)
@@ -103,8 +113,6 @@ Defined in `src/domain/load.ts`. **No per-user / per-equipment plate configurati
 | Edit / log | `0.5` kg (`LOAD_EDIT_STEP_KG`) | Session prescription steppers and recommendation edits; values normalized on write |
 | Progression proposals | `2.5` kg (`PROGRESSION_LOAD_STEP_KG`) | Engine suggestions and deloads; user can edit before accepting |
 
-Later, if micro-loads feel wrong for some gear, map `exercise.equipment →` default step in the engine only — still without profile settings.
-
 ## Reason codes
 
 | Code | Typical meaning |
@@ -113,6 +121,7 @@ Later, if micro-loads feel wrong for some gear, map `exercise.equipment →` def
 | `double_progression_load` | Hypertrophy-family flip from top of rep range → load |
 | `add_rep` | Rep target increase |
 | `add_duration` | Duration target increase |
+| `add_set` | Set count increase (hypertrophy family at ceiling) |
 | `load_reduction` | Slight deload after missed reps |
 | `duration_reduction` | Shorter hold after missed duration targets |
 
@@ -122,7 +131,7 @@ Localized in `src/i18n/en.ts` / `fr.ts` under `progression.reasons`.
 
 `decideProgression` / `decideFromCachedProfile` in `src/domain/progression/decide.ts` are DB-free and unit-tested. `runProgressionEngine` loads SQLite + profile cache, then calls those helpers.
 
-## Deliberately not in v3
+## Deliberately not in v4
 
 - Secondary-goal weighted blending
 - NLP / body-part matching on free-text limitations

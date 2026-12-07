@@ -207,6 +207,23 @@ export default defineSchema({
     .index("by_user_local", ["userId", "localId"])
     .index("by_user_status", ["userId", "status"]),
 
+  scheduleEntries: defineTable({
+    userId: v.id("users"),
+    localId: v.string(),
+    sessionTemplateLocalId: v.string(),
+    /** Local calendar date `YYYY-MM-DD`. */
+    plannedDate: v.string(),
+    status: v.union(
+      v.literal("planned"),
+      v.literal("cancelled"),
+      v.literal("completed"),
+    ),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_local", ["userId", "localId"])
+    .index("by_user_date", ["userId", "plannedDate"]),
+
   // Idempotency log only — payloads live on the entity tables, not here.
   // `payload` is optional for docs written before we stopped storing it.
   syncOperations: defineTable({

@@ -22,9 +22,13 @@ function baseUp(
     loadKg: 60,
     targetReps: 8,
     targetDurationSec: null,
+    sets: 3,
     sessionsHit: 3,
     allHitTargets: true,
     avgDelta: 0,
+    avgRestExtraSec: 0,
+    feel: null,
+    hadSkipWithReason: false,
     ...overrides,
   };
 }
@@ -72,29 +76,29 @@ describe("sessionsRequired", () => {
 describe("pickUpwardField / strategy field choice", () => {
   it("strength prefers load then reps", () => {
     assert.deepEqual(
-      pickUpwardField("strength", "reps", 100, 5, null, false),
+      pickUpwardField("strength", "reps", 100, 5, null, false, 3),
       { field: "loadKg", reason: "load_increase" },
     );
     assert.deepEqual(
-      pickUpwardField("strength", "reps", null, 5, null, false),
+      pickUpwardField("strength", "reps", null, 5, null, false, 3),
       { field: "targetReps", reason: "add_rep" },
     );
   });
 
   it("hypertrophy double-progression flips at 12 reps", () => {
     assert.deepEqual(
-      pickUpwardField("hypertrophy", "reps", 60, 11, null, false),
+      pickUpwardField("hypertrophy", "reps", 60, 11, null, false, 3),
       { field: "targetReps", reason: "add_rep" },
     );
     assert.deepEqual(
-      pickUpwardField("hypertrophy", "reps", 60, 12, null, false),
+      pickUpwardField("hypertrophy", "reps", 60, 12, null, false, 3),
       { field: "loadKg", reason: "double_progression_load" },
     );
   });
 
   it("endurance prefers reps/duration over load", () => {
     assert.deepEqual(
-      pickUpwardField("endurance", "reps", 40, 15, null, false),
+      pickUpwardField("endurance", "reps", 40, 15, null, false, 3),
       { field: "targetReps", reason: "add_rep" },
     );
     assert.equal(upwardDelta("endurance", "targetReps"), 2);
@@ -103,12 +107,19 @@ describe("pickUpwardField / strategy field choice", () => {
 
   it("limitations block load increases but allow reps", () => {
     assert.deepEqual(
-      pickUpwardField("strength", "reps", 100, 5, null, true),
+      pickUpwardField("strength", "reps", 100, 5, null, true, 3),
       { field: "targetReps", reason: "add_rep" },
     );
     assert.equal(
-      pickUpwardField("strength", "reps", 100, null, null, true),
+      pickUpwardField("strength", "reps", 100, null, null, true, 3),
       null,
+    );
+  });
+
+  it("hypertrophy proposes add_set when load is blocked at rep cap", () => {
+    assert.deepEqual(
+      pickUpwardField("hypertrophy", "reps", 60, 12, null, true, 3),
+      { field: "sets", reason: "add_set" },
     );
   });
 });
@@ -224,9 +235,13 @@ describe("decideProgression", () => {
       loadKg: 50,
       targetReps: 8,
       targetDurationSec: null,
+      sets: 3,
       sessionsHit: 2,
       allHitTargets: true,
       avgDelta: 0,
+      avgRestExtraSec: 0,
+      feel: null,
+      hadSkipWithReason: false,
     });
     assert.equal(fromNull, null);
 
@@ -235,9 +250,13 @@ describe("decideProgression", () => {
       loadKg: 50,
       targetReps: 8,
       targetDurationSec: null,
+      sets: 3,
       sessionsHit: 3,
       allHitTargets: true,
       avgDelta: 0,
+      avgRestExtraSec: 0,
+      feel: null,
+      hadSkipWithReason: false,
     });
     // Double progression: reps < 12 → add_rep
     assert.deepEqual(ready, {
@@ -252,9 +271,13 @@ describe("decideProgression", () => {
       loadKg: 50,
       targetReps: 8,
       targetDurationSec: null,
+      sets: 3,
       sessionsHit: 2,
       allHitTargets: true,
       avgDelta: 0,
+      avgRestExtraSec: 0,
+      feel: null,
+      hadSkipWithReason: false,
     });
     // empty profile exists → beginner base 2 + general_fitness +1 = 3; sessionsHit 2 → null
     assert.equal(empty, null);
@@ -336,6 +359,78 @@ describe("decideProgression", () => {
       current: 12,
       proposed: 5,
       reason: "duration_reduction",
+    });
+  });
+
+  it("Hard feel raises upward threshold", () => {
+    assert.equal(
+      decideProgression(
+        baseUp({
+          strategy: "strength",
+          targetReps: 5,
+          sessionsHit: 3,
+          feel: "Hard",
+        }),
+      ),
+      null,
+    );
+    assert.ok(
+      decideProgression(
+        baseUp({
+          strategy: "strength",
+          targetReps: 5,
+          sessionsHit: 4,
+          feel: "Hard",
+        }),
+      ),
+    );
+  });
+
+  it("extra rest blocks upward but still allows deload", () => {
+    assert.equal(
+      decideProgression(
+        baseUp({
+          strategy: "strength",
+          targetReps: 5,
+          sessionsHit: 5,
+          avgRestExtraSec: 60,
+        }),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      decideProgression(
+        baseUp({
+          allHitTargets: false,
+          avgDelta: -1.5,
+          avgRestExtraSec: 90,
+          sessionsHit: 1,
+        }),
+      ),
+      {
+        field: "loadKg",
+        current: 60,
+        proposed: 57.5,
+        reason: "load_reduction",
+      },
+    );
+  });
+
+  it("proposes add_set at hypertrophy ceiling without load ups", () => {
+    const result = decideProgression(
+      baseUp({
+        strategy: "hypertrophy",
+        hasLimitations: true,
+        targetReps: 12,
+        sets: 3,
+        sessionsHit: 4,
+      }),
+    );
+    assert.deepEqual(result, {
+      field: "sets",
+      current: 3,
+      proposed: 4,
+      reason: "add_set",
     });
   });
 });

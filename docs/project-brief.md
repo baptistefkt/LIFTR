@@ -44,7 +44,7 @@ People who follow a structured strength or conditioning program and want to log 
 - Users pick exercises from a built-in library or create custom ones.
 - They configure sets, reps or duration, optional load, and rest.
 - Each program is either a weekly schedule or a simple rotation; users can still start any session off-plan from Calendar.
-- Pending progression suggestions surface on Home and in a pre-start sheet when relevant.
+- Pending progression suggestions surface in a soft post-session prompt, on Home, and in a pre-start sheet when relevant.
 
 ### During the session
 
@@ -81,7 +81,7 @@ People who follow a structured strength or conditioning program and want to log 
 | Rep and duration tracking, timers | Live coaching features |
 | Quick feedback + optional session review | Heavy per-set advanced logging |
 | Per-exercise progression suggestions with confirmation | Conversational AI assistant |
-| Flexible calendar, reminders, notifications | Advanced automations and custom reports |
+| Flexible calendar, ScheduleEntry reschedule, reminders (quiet hours, missed nudge, analysis ready) | Weekly summary, advanced automations and custom reports |
 | History, charts, records | Advanced predictive analytics |
 | Offline-first on **one device**; cloud sync for signed-in users | Multi-device sync |
 | EN / FR, metric default + imperial toggle | Extra locales |
@@ -123,14 +123,15 @@ Goals under consideration: hypertrophy, strength, muscular endurance, fat loss /
 | UI system | **Locked:** StyleSheet + `@expo/ui` + strict tokens |
 | Navigation | **Locked:** 4 tabs; session modal; Calendar from Home |
 | Active session | **Locked:** Single-set focus; auto-rest; resume/discard |
-| Recommendations UX | **Locked:** Home teaser + Progress inbox + pre-start sheet |
+| Recommendations UX | **Locked:** Soft post-session prompt + Home teaser + Progress inbox + pre-start sheet |
 | Distribution | **Locked:** Free MVP; open-source; later BYOK for AI |
 | Languages | **Locked:** English and French at launch |
 | Units | **Locked:** Metric default, imperial available |
-| Health data | Open: retention, export, deletion, consent policy |
-| Notifications | Open: channels, quiet hours, frequency |
-| Duration feedback UX | Open: exact over/under duration controls |
-| Progression thresholds | Open: exact increments / deload / plateaus |
+| Notifications | **Locked:** Session reminder, missed nudge, analysis ready; quiet hours; no weekly summary |
+| Progression thresholds | **Locked:** Documented in `progression-rules.md` (rules-v4+) |
+| Health data retention/export/delete | **Won't do (MVP)** — see PRD §11 |
+| Duration over/under mid-session UX | **Won't do (MVP)** — see PRD §11 |
+| Product observability/telemetry | **Won't do (MVP)** — see PRD §11 |
 
 ## 12. Success indicators (proposed)
 

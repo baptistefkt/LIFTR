@@ -131,7 +131,7 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 - Request extra rest between sets.
 - Skip a set or an exercise.
 - Actions must be fast; no detailed form required mid-set.
-- Duration over/under-target quick feedback UX is included as a need; exact controls TBD.
+- Duration work completes at the prescribed target (no mid-set over/under controls in MVP).
 
 ### FR-07 — End-of-session review
 
@@ -145,7 +145,7 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 
 - After a completed session, the **on-device** rules engine analyzes results and prepares suggestions.
 - Analysis is independent per exercise.
-- Inputs include recent and historical performance, rep/duration deltas, extended rest, skips, optional review, and goals.
+- Inputs include recent and historical performance, rep/duration deltas, extended rest, skips (+ reason), optional review (feel/pain), and primary goal / level / limitations (rules-v4).
 - May propose changes to load, reps, duration, or set count when the strategy justifies it.
 - Avoid overreacting to a single session; favor gradual progressive overload.
 - Each recommendation shows current value, proposed value, and a short reason.
@@ -161,15 +161,17 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 - Do not recommend load increases on an exercise tied to unresolved pain.
 - Depending on safety rules: suspend recommendation, suggest maintain/reduce, or invite the user to seek professional advice.
 - App does not diagnose or replace clinical care.
-- Pain and limitation data need appropriate protection and retention policy.
+- Pain and limitation fields are minimized and access-controlled; formal retention/export/delete product flows are out of MVP (see §11).
 
 ### FR-10 — Calendar and notifications
 
 - In weekly programs, sessions are assigned to one or more weekdays; Home prioritizes remaining sessions scheduled for today.
 - Start off-plan from Calendar (any session of an active program).
 - Calendar lists active programs’ sessions with weekday labels (weekly) or rotation / “next up” (rotation).
-- Candidate notifications: session reminder, missed/rescheduled follow-up, weekly summary, analysis ready.
-- Preferences, quiet hours, one-off reschedule (`ScheduleEntry`), and exact frequency remain to refine.
+- One-off reschedule via `ScheduleEntry` (planned local date); calendar can move/cancel; Home and reminders honor the day plan.
+- Notifications (local): session reminder, missed-session nudge, analysis ready.
+- Preferences: enable/disable, reminder time, quiet hours.
+- Weekly summary notifications are out of MVP.
 
 ### FR-11 — History and statistics
 
@@ -239,7 +241,7 @@ The engine must distinguish:
 | Privacy | Data minimization, clear consent, careful handling of sensitive health-related fields |
 | Accessibility | Readable contrast, adequate touch targets, plain language |
 | Maintainability | Separate UI, domain logic, local persistence, sync, and Progression Engine |
-| Observability | Track errors, sync failures, and progression-job failures without leaking sensitive payloads |
+| Observability | Out of MVP — no product telemetry stack required for launch (see §11) |
 | i18n | EN/FR strings from launch; unit formatting respects locale/settings |
 
 ## 9. Conceptual data model
@@ -256,7 +258,7 @@ The engine must distinguish:
 | SetLog | Exercise, set number, result, delta, duration, load, completed/skipped |
 | SessionFeedback | Feel, pain, comment, skip reason, timestamp |
 | ProgressionRecommendation | Exercise, current value, proposed value, reason, status, rule version |
-| ScheduleEntry | Session, planned datetime, status, reschedule info |
+| ScheduleEntry | Session template, planned local date (`YYYY-MM-DD`), status (`planned` \| `cancelled` \| `completed`) |
 | SyncOperation | Unique id, operation type, state, timestamps, attempts |
 
 Conceptual only; normalize against Convex schema and SQLite.
@@ -294,16 +296,25 @@ Conceptual only; normalize against Convex schema and SQLite.
 - Paid monetization in MVP (product is free and open-source)
 - Apple/Google OAuth (Auth 2.0 supports later)
 
+### Won't do (MVP)
+
+Explicitly closed for this release — do not implement or leave as open questions:
+
+- Mid-session duration over/under-target quick-feedback controls (duration sets complete at the prescribed target)
+- Product observability / telemetry stack (error, sync, progression-job analytics)
+- Formal health-data retention, export, and account-deletion product flows
+- Weekly summary notifications
+
 ## 12. Risks and dependencies
 
 | Risk / dependency | Mitigation |
 | --- | --- |
 | Unsafe or aggressive progression | Explicit rules, safety bounds, user confirmation, training-expert review |
-| Sensitive health-related data | Minimization, access control, consent, retention/deletion policy |
-| Sync complexity | Keep MVP single-device; idempotent ops for cloud backup |
+| Sensitive health-related data | Minimization and access control in MVP; formal retention/export later |
+| Sync complexity | Keep MVP single-device; idempotent ops for cloud backup; Profile sync status + retry |
 | AI/ML complexity | Ship rules engine first; add ML only with measurable benefit |
 | Over-complex in-session UI | Prioritize quick actions; test in real gym conditions |
-| Intrusive notifications | Configurable preferences and frequency caps |
+| Intrusive notifications | Preferences, quiet hours, limited notification kinds |
 | BYOK / open-source packaging | Keep core free and open-source; isolate optional AI behind user-supplied keys |
 | Inconsistent UI | Strict token system; shared primitives; no hardcoded screen styles |
 
@@ -311,11 +322,6 @@ Conceptual only; normalize against Convex schema and SQLite.
 
 | Topic | Questions |
 | --- | --- |
-| Progression thresholds | Load increments, double progression, deload, plateaus |
-| Goals | Precise definitions and impact on progression logic |
-| Health data | What to collect, how long to keep, export/delete flows |
-| Notifications | Channels, quiet hours, reminder cases |
-| Duration feedback | Exact quick-action design for over/under target time |
 | Design brand | Final visual identity values on top of token structure |
 
 ## 14. Delivery phases
@@ -340,7 +346,7 @@ Conceptual only; normalize against Convex schema and SQLite.
 - Local store: **SQLite** + custom single-device sync
 - UI: StyleSheet + `@expo/ui` + strict `src/theme/` tokens
 - Navigation: 4 tabs; Calendar from Home; Active Session modal; single-set focus
-- Recommendations: Home teaser + Progress inbox + pre-start sheet
+- Recommendations: soft post-session prompt + Home teaser + Progress inbox + pre-start sheet
 - Manual programs in MVP; AI generation later (BYOK)
 - Multiple programs / sessions / exercises per user
 - Built-in library + custom exercises

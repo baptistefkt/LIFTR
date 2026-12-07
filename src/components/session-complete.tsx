@@ -32,10 +32,16 @@ import { ThemedSwitch } from "@/components/themed-switch";
 import { StatSummary } from "@/components/stat-summary";
 import { TextField } from "@/components/text-field";
 import { FadeIn } from "@/components/fade-in";
+import { RecommendationList } from "@/components/recommendation-list";
 import { icons } from "@/components/icon";
 import * as Haptics from "@/lib/haptics";
 import { formatDuration } from "@/lib/format";
 import { exerciseDisplayName } from "@/i18n/display";
+import { scheduleAnalysisReadyNotification } from "@/lib/session-reminders";
+import {
+  listRecommendationsByIds,
+  type Recommendation,
+} from "@/db/repositories";
 import {
   finishSession,
   type ActiveSetState,
@@ -74,6 +80,9 @@ export function SessionComplete({ state, clock }: Props) {
   const [painExerciseId, setPainExerciseId] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(!!reduced);
+  const [step, setStep] = useState<"review" | "recommendations">("review");
+  const [recs, setRecs] = useState<Recommendation[]>([]);
+  const createdRecIds = useRef<string[]>([]);
   const busy = useRef(false);
   const sequenceStarted = useRef(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,6 +119,30 @@ export function SessionComplete({ state, clock }: Props) {
     };
   }, []);
 
+  const goHome = () => {
+    router.replace("/(app)/(tabs)/home");
+  };
+
+  const leaveWithPendingRecs = async () => {
+    const pending = recs.filter((row) => row.status === "pending");
+    if (pending.length > 0 || createdRecIds.current.length > 0) {
+      const stillPending = await listRecommendationsByIds(createdRecIds.current);
+      if (stillPending.some((row) => row.status === "pending")) {
+        void scheduleAnalysisReadyNotification();
+      }
+    }
+    goHome();
+  };
+
+  const reloadRecs = async () => {
+    const rows = await listRecommendationsByIds(createdRecIds.current);
+    const pending = rows.filter((row) => row.status === "pending");
+    setRecs(pending);
+    if (pending.length === 0) {
+      goHome();
+    }
+  };
+
   const finish = async (withReview: boolean) => {
     if (busy.current) return;
     if (withReview && pain && !painExerciseId) {
@@ -118,18 +151,28 @@ export function SessionComplete({ state, clock }: Props) {
     }
     busy.current = true;
     try {
-      if (!withReview) {
-        await finishSession(state);
-      } else {
-        await finishSession(state, {
-          feel: feel || undefined,
-          comment: comment || undefined,
-          pain,
-          painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
-          skipReason: skipReason || undefined,
-        });
+      const result = !withReview
+        ? await finishSession(state)
+        : await finishSession(state, {
+            feel: feel || undefined,
+            comment: comment || undefined,
+            pain,
+            painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
+            skipReason: skipReason || undefined,
+          });
+      createdRecIds.current = result.recommendationIds;
+      if (result.recommendationIds.length === 0) {
+        goHome();
+        return;
       }
-      router.replace("/(app)/(tabs)/home");
+      const rows = await listRecommendationsByIds(result.recommendationIds);
+      const pending = rows.filter((row) => row.status === "pending");
+      if (pending.length === 0) {
+        goHome();
+        return;
+      }
+      setRecs(pending);
+      setStep("recommendations");
     } catch {
       setReviewError(t("session.saveFailed"));
     } finally {
@@ -197,26 +240,59 @@ export function SessionComplete({ state, clock }: Props) {
     opacity: haloOpacity.get(),
   }));
 
-  const footer = revealed ? (
-    <FadeIn duration={REVEAL_MS} fromY={REVEAL_FROM_Y} delay={80}>
+  const footer =
+    step === "recommendations" ? (
       <Stack gap="sm">
         <Button
           size="lg"
-          label={t("session.saveFinish")}
+          label={t("session.recsDone")}
           onPress={() => {
-            void finish(true);
+            void leaveWithPendingRecs();
           }}
         />
         <Button
-          label={t("session.skipReview")}
+          label={t("session.recsLater")}
           variant="tertiary"
           onPress={() => {
-            void finish(false);
+            void leaveWithPendingRecs();
           }}
         />
       </Stack>
-    </FadeIn>
-  ) : undefined;
+    ) : revealed ? (
+      <FadeIn duration={REVEAL_MS} fromY={REVEAL_FROM_Y} delay={80}>
+        <Stack gap="sm">
+          <Button
+            size="lg"
+            label={t("session.saveFinish")}
+            onPress={() => {
+              void finish(true);
+            }}
+          />
+          <Button
+            label={t("session.skipReview")}
+            variant="tertiary"
+            onPress={() => {
+              void finish(false);
+            }}
+          />
+        </Stack>
+      </FadeIn>
+    ) : undefined;
+
+  if (step === "recommendations") {
+    return (
+      <Screen safe footer={footer}>
+        <Stack gap="md">
+          <Stack gap="xxs">
+            <Text variant="eyebrow">{t("session.recsEyebrow")}</Text>
+            <Text variant="title">{t("session.recsTitle")}</Text>
+            <Text variant="bodySecondary">{t("session.recsBody")}</Text>
+          </Stack>
+          <RecommendationList items={recs} onChanged={reloadRecs} />
+        </Stack>
+      </Screen>
+    );
+  }
 
   return (
     <Screen safe footer={footer} scrollEnabled={revealed}>

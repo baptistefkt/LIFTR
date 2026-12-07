@@ -11,7 +11,8 @@ export type SyncEntityType =
   | "workoutLog"
   | "setLog"
   | "sessionFeedback"
-  | "recommendation";
+  | "recommendation"
+  | "scheduleEntry";
 
 export async function enqueueSync(input: {
   entityType: SyncEntityType;
@@ -134,9 +135,35 @@ async function flushBatch(client: ConvexReactClient) {
 }
 
 export async function getSyncQueueCount() {
+  const status = await getSyncStatus();
+  return status.pendingCount;
+}
+
+export type SyncStatus = {
+  pendingCount: number;
+  failedCount: number;
+  lastError: string | null;
+};
+
+/** Pending queue depth plus whether any rows have recorded a sync failure. */
+export async function getSyncStatus(): Promise<SyncStatus> {
   const db = await getDb();
-  const row = await db.getFirstAsync<{ c: number }>(
+  const pending = await db.getFirstAsync<{ c: number }>(
     "SELECT COUNT(*) as c FROM sync_queue",
   );
-  return row?.c ?? 0;
+  const failed = await db.getFirstAsync<{ c: number }>(
+    `SELECT COUNT(*) as c FROM sync_queue
+     WHERE attempts > 0 AND last_error IS NOT NULL`,
+  );
+  const latestError = await db.getFirstAsync<{ last_error: string | null }>(
+    `SELECT last_error FROM sync_queue
+     WHERE last_error IS NOT NULL
+     ORDER BY attempts DESC, updated_at DESC
+     LIMIT 1`,
+  );
+  return {
+    pendingCount: pending?.c ?? 0,
+    failedCount: failed?.c ?? 0,
+    lastError: latestError?.last_error ?? null,
+  };
 }

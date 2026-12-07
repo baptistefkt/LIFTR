@@ -14,7 +14,10 @@ import { Button } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
 import { SessionCard } from "@/components/session-card";
 import { SessionSheet } from "@/components/session-sheet";
+import { SectionHeader } from "@/components/section-header";
+import { ReorderList } from "@/components/reorder-list";
 import { Stack } from "@/components/stack";
+import { Text } from "@/components/text";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
 import { openSession } from "@/lib/open-session";
@@ -29,6 +32,7 @@ import {
   deleteProgram,
   getProgram,
   listSessionSummaries,
+  reorderSessions,
   setProgramStatus,
   updateProgramScheduleMode,
   type Program,
@@ -41,8 +45,11 @@ export default function ProgramDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [program, setProgram] = useState<Program | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [draft, setDraft] = useState<SessionSummary[]>([]);
   const [creating, setCreating] = useState(false);
   const [ready, setReady] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -75,6 +82,67 @@ export default function ProgramDetailScreen() {
     ].sort((a, b) => a - b);
     return formatWeekdaysShort(days);
   }, [scheduleMode, sessions]);
+
+  const reorderItems = useMemo(
+    () =>
+      draft.map((session) => {
+        const days = parseWeekdays(session.schedule_weekdays);
+        const daysLabel = formatWeekdaysShort(days);
+        const scheduleLabel =
+          scheduleMode === "weekly"
+            ? (daysLabel ?? t("sessionEdit.needsSchedule"))
+            : null;
+        return {
+          id: session.id,
+          title: session.name,
+          subtitle: [
+            t("programDetail.exerciseCount", {
+              count: session.exercise_count,
+            }),
+            scheduleLabel,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        };
+      }),
+    [draft, scheduleMode, t],
+  );
+
+  function startReordering() {
+    setDraft(sessions);
+    setReordering(true);
+  }
+
+  function cancelReordering() {
+    setReordering(false);
+    setDragging(false);
+  }
+
+  async function saveOrder() {
+    if (!id) return;
+    const changed = draft.some(
+      (session, index) => session.id !== sessions[index]?.id,
+    );
+    setSessions(draft);
+    setReordering(false);
+    setDragging(false);
+    if (changed) {
+      await reorderSessions(
+        id,
+        draft.map((session) => session.id),
+      );
+    }
+  }
+
+  function applyDrop(orderedIds: string[]) {
+    setDraft((current) => {
+      const byId = new Map(current.map((session) => [session.id, session]));
+      const next = orderedIds
+        .map((sessionId) => byId.get(sessionId))
+        .filter((session): session is SessionSummary => session != null);
+      return next.length === current.length ? next : current;
+    });
+  }
 
   const confirmDeleteProgram = () => {
     showDialog({
@@ -147,55 +215,83 @@ export default function ProgramDetailScreen() {
     <>
       <RouterStack.Screen options={{ title: "" }} />
       <Screen
+        scrollEnabled={!dragging}
         footer={
-          <Button
-            size="lg"
-            label={t("programDetail.addSession")}
-            icon={icons.plus}
-            onPress={() => setCreating(true)}
-          />
+          reordering ? (
+            <>
+              <Button
+                size="lg"
+                label={t("programDetail.saveOrder")}
+                onPress={() => void saveOrder()}
+              />
+              <Button
+                label={t("common.cancel")}
+                variant="tertiary"
+                onPress={cancelReordering}
+              />
+            </>
+          ) : (
+            <Button
+              size="lg"
+              label={t("programDetail.addSession")}
+              icon={icons.plus}
+              onPress={() => setCreating(true)}
+            />
+          )
         }
       >
         <ScreenHeader
           title={name}
           subtitle={subtitle}
           right={
-            <MoreMenu
-              label={t("programDetail.options")}
-              actions={[
-                {
-                  id: "toggle-mode",
-                  title:
-                    scheduleMode === "weekly"
-                      ? t("programDetail.useRotation")
-                      : t("programDetail.useWeekly"),
-                  icon:
-                    scheduleMode === "weekly" ? icons.reorder : icons.calendar,
-                  onPress: confirmSwitchMode,
-                },
-                {
-                  id: "toggle-active",
-                  title: isActive
-                    ? t("programDetail.deactivate")
-                    : t("programDetail.activate"),
-                  icon: isActive ? icons.pause : icons.play,
-                  onPress: () => {
-                    if (!id) return;
-                    void setProgramStatus(
-                      id,
-                      isActive ? "archived" : "active",
-                    ).then(reload);
+            reordering ? undefined : (
+              <MoreMenu
+                label={t("programDetail.options")}
+                actions={[
+                  ...(sessions.length >= 2
+                    ? [
+                        {
+                          id: "reorder",
+                          title: t("programDetail.reorderSessions"),
+                          icon: icons.reorder,
+                          onPress: startReordering,
+                        },
+                      ]
+                    : []),
+                  {
+                    id: "toggle-mode",
+                    title:
+                      scheduleMode === "weekly"
+                        ? t("programDetail.useRotation")
+                        : t("programDetail.useWeekly"),
+                    icon:
+                      scheduleMode === "weekly" ? icons.reorder : icons.calendar,
+                    onPress: confirmSwitchMode,
                   },
-                },
-                {
-                  id: "delete",
-                  title: t("programDetail.deleteAction"),
-                  icon: icons.trash,
-                  destructive: true,
-                  onPress: confirmDeleteProgram,
-                },
-              ]}
-            />
+                  {
+                    id: "toggle-active",
+                    title: isActive
+                      ? t("programDetail.deactivate")
+                      : t("programDetail.activate"),
+                    icon: isActive ? icons.pause : icons.play,
+                    onPress: () => {
+                      if (!id) return;
+                      void setProgramStatus(
+                        id,
+                        isActive ? "archived" : "active",
+                      ).then(reload);
+                    },
+                  },
+                  {
+                    id: "delete",
+                    title: t("programDetail.deleteAction"),
+                    icon: icons.trash,
+                    destructive: true,
+                    onPress: confirmDeleteProgram,
+                  },
+                ]}
+              />
+            )
           }
         />
         {!ready ? (
@@ -206,6 +302,18 @@ export default function ProgramDetailScreen() {
             title={t("programDetail.emptyTitle")}
             body={t("programDetail.emptyBody")}
           />
+        ) : reordering ? (
+          <FadeIn>
+            <Stack gap="sm">
+              <SectionHeader title={t("programDetail.sessionsHeading")} />
+              <Text variant="caption">{t("programDetail.reorderHint")}</Text>
+              <ReorderList
+                items={reorderItems}
+                onReorder={applyDrop}
+                onDragActiveChange={setDragging}
+              />
+            </Stack>
+          </FadeIn>
         ) : (
           <FadeIn>
             <Stack gap="sm">

@@ -5,6 +5,7 @@ import { getCachedAthleteProfile } from "@/domain/athlete-profile-store";
 import {
   RULE_VERSION,
   decideFromCachedProfile,
+  type SessionFeel,
 } from "@/domain/progression/decide";
 
 export { RULE_VERSION };
@@ -32,8 +33,13 @@ type WorkoutExerciseRow = {
   load_kg: number | null;
 };
 
+function parseFeel(value: string | null | undefined): SessionFeel | null {
+  if (value === "Easy" || value === "Solid" || value === "Hard") return value;
+  return null;
+}
+
 /**
- * Rules-first Progression Engine (rules-v3).
+ * Rules-first Progression Engine (rules-v4).
  * Creates pending recommendations; never auto-applies.
  * Uses locally cached athlete profile for goal/level/limitation strategies.
  */
@@ -44,8 +50,11 @@ export async function runProgressionEngine(workoutLogId: string) {
   const feedback = await db.getFirstAsync<{
     pain: number | null;
     pain_exercise_id: string | null;
+    feel: string | null;
+    skip_reason: string | null;
   }>(
-    "SELECT pain, pain_exercise_id FROM session_feedback WHERE workout_log_id = ?",
+    `SELECT pain, pain_exercise_id, feel, skip_reason
+     FROM session_feedback WHERE workout_log_id = ?`,
     workoutLogId,
   );
 
@@ -61,6 +70,13 @@ export async function runProgressionEngine(workoutLogId: string) {
     byExercise.set(set.exercise_id, list);
   }
 
+  const feel = parseFeel(feedback?.feel);
+  const skipReason =
+    typeof feedback?.skip_reason === "string" &&
+    feedback.skip_reason.trim().length > 0
+      ? feedback.skip_reason.trim()
+      : null;
+
   const created: string[] = [];
 
   for (const [exerciseId, exerciseSets] of byExercise) {
@@ -75,6 +91,7 @@ export async function runProgressionEngine(workoutLogId: string) {
     if (!we) continue;
 
     const completed = exerciseSets.filter((s) => s.status === "completed");
+    const skipped = exerciseSets.filter((s) => s.status === "skipped");
     if (completed.length === 0) continue;
 
     // Only sessions trained at the *current* prescription count. Otherwise a
@@ -114,14 +131,24 @@ export async function runProgressionEngine(workoutLogId: string) {
         : completed.reduce((sum, s) => sum + (s.reps_delta ?? 0), 0) /
           Math.max(completed.length, 1);
 
+    const avgRestExtraSec =
+      completed.reduce((sum, s) => sum + (s.rest_extra_sec ?? 0), 0) /
+      Math.max(completed.length, 1);
+
+    const hadSkipWithReason = skipped.length > 0 && skipReason != null;
+
     const decision = decideFromCachedProfile(profile, {
       trackingMode: we.tracking_mode,
       loadKg: we.load_kg,
       targetReps: we.target_reps,
       targetDurationSec: we.target_duration_sec,
+      sets: we.sets,
       sessionsHit,
       allHitTargets,
       avgDelta,
+      avgRestExtraSec,
+      feel,
+      hadSkipWithReason,
     });
 
     if (!decision) continue;

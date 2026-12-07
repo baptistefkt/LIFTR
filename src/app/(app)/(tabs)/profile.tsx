@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useQuery } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
@@ -14,33 +14,55 @@ import { Card } from "@/components/card";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { icons } from "@/components/icon";
 import { showDialog } from "@/lib/dialog";
-import { getSyncQueueCount } from "@/domain/sync/queue";
+import { showToast } from "@/lib/toast";
+import {
+  flushSyncQueue,
+  getSyncStatus,
+  type SyncStatus,
+} from "@/domain/sync/queue";
 import { hasTrainingProfileData } from "@/domain/athlete-profile";
 import { colors, radius, sectionGap, spacing, typography } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 
+const EMPTY_SYNC: SyncStatus = {
+  pendingCount: 0,
+  failedCount: 0,
+  lastError: null,
+};
+
 export default function ProfileScreen() {
   const t = useT();
+  const client = useConvex();
   const user = useQuery(api.users.currentUser);
   const profile = useQuery(api.athleteProfiles.mine);
   const { signOut } = useAuthActions();
-  const [queueCount, setQueueCount] = useState(0);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(EMPTY_SYNC);
+  const [syncing, setSyncing] = useState(false);
+
+  const refreshSync = useCallback(async () => {
+    const next = await getSyncStatus();
+    setSyncStatus(next);
+    return next;
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      getSyncQueueCount().then((count) => {
-        if (alive) setQueueCount(count);
+      void refreshSync().then((status) => {
+        if (!alive) return;
+        setSyncStatus(status);
       });
       return () => {
         alive = false;
       };
-    }, []),
+    }, [refreshSync]),
   );
 
   const email = user?.email ?? null;
   const initial = (email ?? "L").trim().charAt(0).toUpperCase();
+  const queueCount = syncStatus.pendingCount;
   const synced = queueCount === 0;
+  const hasFailures = syncStatus.failedCount > 0;
   const hasData = hasTrainingProfileData(profile);
 
   const trainingSubtitle = (() => {
@@ -54,6 +76,54 @@ export default function ProfileScreen() {
       ? parts.join(" · ")
       : t("profile.trainingSubtitleReview");
   })();
+
+  const syncTitle = synced
+    ? t("profile.syncUpToDate")
+    : hasFailures
+      ? t("profile.syncFailed")
+      : t("profile.syncWaiting");
+
+  const syncSubtitle = (() => {
+    if (synced) return t("profile.syncSubtitleOk");
+    if (hasFailures && syncStatus.lastError) {
+      const truncated =
+        syncStatus.lastError.length > 80
+          ? `${syncStatus.lastError.slice(0, 77)}…`
+          : syncStatus.lastError;
+      return t("profile.syncSubtitleFailed", { error: truncated });
+    }
+    return t("profile.syncSubtitlePending", { count: queueCount });
+  })();
+
+  const retrySync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      await flushSyncQueue(client);
+      const next = await refreshSync();
+      if (next.pendingCount === 0) {
+        showToast({
+          message: t("profile.syncRetryOk"),
+          tone: "accent",
+        });
+      } else if (next.failedCount > 0) {
+        showToast({
+          message: t("profile.syncRetryFailed"),
+          tone: "warning",
+        });
+      } else {
+        showToast({ message: t("profile.syncRetryPending") });
+      }
+    } catch {
+      await refreshSync();
+      showToast({
+        message: t("profile.syncRetryFailed"),
+        tone: "danger",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const confirmSignOut = () => {
     showDialog({
@@ -119,17 +189,14 @@ export default function ProfileScreen() {
           <Text variant="eyebrow">{t("profile.sync")}</Text>
           <ListGroup>
             <ListRow
-              title={
-                synced ? t("profile.syncUpToDate") : t("profile.syncWaiting")
-              }
-              subtitle={
-                synced
-                  ? t("profile.syncSubtitleOk")
-                  : t("profile.syncSubtitlePending", { count: queueCount })
-              }
+              title={syncTitle}
+              subtitle={syncSubtitle}
               icon={synced ? icons.cloudDone : icons.cloud}
-              iconTone={synced ? "accent" : "warning"}
-              showChevron={false}
+              iconTone={
+                synced ? "accent" : hasFailures ? "warning" : "warning"
+              }
+              showChevron={!synced}
+              onPress={synced ? undefined : () => void retrySync()}
               last
             />
           </ListGroup>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Screen } from "@/components/screen";
@@ -13,6 +13,7 @@ import { RecommendationList } from "@/components/recommendation-list";
 import { SectionHeader } from "@/components/section-header";
 import { StatSummary } from "@/components/stat-summary";
 import { WorkoutLogRow } from "@/components/workout-log-row";
+import { WorkoutComparisonSheet } from "@/components/workout-comparison-sheet";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { EmptyState } from "@/components/empty-state";
@@ -23,18 +24,21 @@ import { confirmUnfinishedSession } from "@/lib/confirm-discard";
 import { formatWhen } from "@/lib/format";
 import {
   getProgressSnapshot,
-  listExerciseLoadTrend,
+  getWorkoutComparison,
+  listExerciseMetricTrend,
   listPendingRecommendations,
   listPersonalRecords,
   listRecentWorkoutLogs,
   listTopExercisesForTrends,
   listWeeklyVolume,
   loadActiveSession,
-  type LoadTrendPoint,
+  type MetricTrendKind,
+  type MetricTrendPoint,
   type PersonalRecord,
   type ProgressSnapshot,
   type Recommendation,
   type WeeklyVolumePoint,
+  type WorkoutComparison,
 } from "@/db/repositories";
 import type { ActiveSetState } from "@/domain/session/runtime";
 import { exerciseDisplayName } from "@/i18n/display";
@@ -43,10 +47,20 @@ import { sectionGap } from "@/theme";
 
 type Tab = "overview" | "history";
 
+function defaultMetricForExercise(
+  exercise?: { tracking_mode?: "reps" | "duration" } | null,
+): MetricTrendKind {
+  return exercise?.tracking_mode === "duration" ? "duration" : "load";
+}
+
+function parseTab(value: string | undefined): Tab {
+  return value === "history" ? "history" : "overview";
+}
+
 export default function ProgressScreen() {
   const t = useT();
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
-  const [tab, setTab] = useState<Tab>(tabParam === "history" ? "history" : "overview");
+  const tab = parseTab(Array.isArray(tabParam) ? tabParam[0] : tabParam);
   const [ready, setReady] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
   const [logs, setLogs] = useState<
@@ -60,10 +74,16 @@ export default function ProgressScreen() {
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(
     null,
   );
-  const selectedExerciseIdRef = useRef(selectedExerciseId);
-  selectedExerciseIdRef.current = selectedExerciseId;
-  const [trend, setTrend] = useState<LoadTrendPoint[]>([]);
+  const [metric, setMetric] = useState<MetricTrendKind>("load");
+  const [trend, setTrend] = useState<MetricTrendPoint[]>([]);
   const [records, setRecords] = useState<PersonalRecord[]>([]);
+  const [comparison, setComparison] = useState<WorkoutComparison | null>(null);
+  // Latest selection for async race checks — mutated only in handlers / reload.
+  const selectionRef = useRef<{
+    exerciseId: string | null;
+    metric: MetricTrendKind;
+  }>({ exerciseId: null, metric: "load" });
+  const requestIdRef = useRef(0);
 
   const tabs = [
     { value: "overview" as const, label: t("progress.tabOverview") },
@@ -71,6 +91,7 @@ export default function ProgressScreen() {
   ];
 
   const reload = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     const [nextRecs, nextLogs, nextSnapshot, nextVolume, nextExercises, nextRecords] =
       await Promise.all([
         listPendingRecommendations(),
@@ -80,17 +101,37 @@ export default function ProgressScreen() {
         listTopExercisesForTrends(),
         listPersonalRecords(50),
       ]);
+    if (requestId !== requestIdRef.current) return;
 
-    const currentSelected = selectedExerciseIdRef.current;
+    const currentSelected = selectionRef.current.exerciseId;
     const nextSelected =
       currentSelected &&
       nextExercises.some((item) => item.exercise_id === currentSelected)
         ? currentSelected
         : (nextExercises[0]?.exercise_id ?? null);
+    const selectedExercise = nextExercises.find(
+      (item) => item.exercise_id === nextSelected,
+    );
+    let nextMetric = selectionRef.current.metric;
+    if (
+      nextMetric === "duration" &&
+      selectedExercise?.tracking_mode !== "duration"
+    ) {
+      nextMetric = "load";
+    } else if (
+      nextMetric === "reps" &&
+      selectedExercise?.tracking_mode === "duration"
+    ) {
+      nextMetric = "duration";
+    } else if (!currentSelected) {
+      nextMetric = defaultMetricForExercise(selectedExercise);
+    }
     const nextTrend = nextSelected
-      ? await listExerciseLoadTrend(nextSelected)
+      ? await listExerciseMetricTrend(nextSelected, nextMetric)
       : [];
+    if (requestId !== requestIdRef.current) return;
 
+    selectionRef.current = { exerciseId: nextSelected, metric: nextMetric };
     setRecs(nextRecs);
     setLogs(nextLogs);
     setSnapshot(nextSnapshot);
@@ -98,6 +139,7 @@ export default function ProgressScreen() {
     setExercises(nextExercises);
     setRecords(nextRecords);
     setSelectedExerciseId(nextSelected);
+    setMetric(nextMetric);
     setTrend(nextTrend);
     setReady(true);
   }, []);
@@ -108,16 +150,52 @@ export default function ProgressScreen() {
     }, [reload]),
   );
 
-  useEffect(() => {
-    if (tabParam === "history" || tabParam === "overview") setTab(tabParam);
-  }, [tabParam]);
+  function setTab(next: Tab) {
+    router.setParams({ tab: next });
+  }
 
   async function selectExercise(id: string) {
+    const exercise = exercises.find((item) => item.exercise_id === id);
+    let nextMetric = selectionRef.current.metric;
+    if (exercise?.tracking_mode === "duration" && nextMetric === "reps") {
+      nextMetric = "duration";
+    } else if (
+      exercise?.tracking_mode !== "duration" &&
+      nextMetric === "duration"
+    ) {
+      nextMetric = "load";
+    }
+    selectionRef.current = { exerciseId: id, metric: nextMetric };
     setSelectedExerciseId(id);
-    selectedExerciseIdRef.current = id;
-    const next = await listExerciseLoadTrend(id);
-    // Ignore a slow response if the user has already tapped another lift.
-    if (selectedExerciseIdRef.current === id) setTrend(next);
+    setMetric(nextMetric);
+    const requestId = ++requestIdRef.current;
+    const next = await listExerciseMetricTrend(id, nextMetric);
+    if (requestId !== requestIdRef.current) return;
+    if (selectionRef.current.exerciseId === id) setTrend(next);
+  }
+
+  async function selectMetric(nextMetric: MetricTrendKind) {
+    const id = selectionRef.current.exerciseId;
+    selectionRef.current = { exerciseId: id, metric: nextMetric };
+    setMetric(nextMetric);
+    if (!id) {
+      setTrend([]);
+      return;
+    }
+    const requestId = ++requestIdRef.current;
+    const next = await listExerciseMetricTrend(id, nextMetric);
+    if (requestId !== requestIdRef.current) return;
+    if (
+      selectionRef.current.exerciseId === id &&
+      selectionRef.current.metric === nextMetric
+    ) {
+      setTrend(next);
+    }
+  }
+
+  async function openComparison(workoutLogId: string) {
+    const detail = await getWorkoutComparison(workoutLogId);
+    if (detail) setComparison(detail);
   }
 
   return (
@@ -153,7 +231,7 @@ export default function ProgressScreen() {
                 </Stack>
 
                 <Stack gap="sm">
-                  <SectionHeader title={t("progress.strength")} />
+                  <SectionHeader title={t("progress.trends")} />
                   <LoadTrendChart
                     exercises={exercises}
                     selectedId={selectedExerciseId}
@@ -161,6 +239,10 @@ export default function ProgressScreen() {
                       void selectExercise(id);
                     }}
                     points={trend}
+                    metric={metric}
+                    onMetricChange={(next) => {
+                      void selectMetric(next);
+                    }}
                   />
                 </Stack>
 
@@ -218,6 +300,13 @@ export default function ProgressScreen() {
                           key={log.id}
                           log={log}
                           last={index === logs.length - 1}
+                          onPressCompleted={
+                            log.status === "completed"
+                              ? () => {
+                                  void openComparison(log.id);
+                                }
+                              : undefined
+                          }
                           onPressUnfinished={
                             log.status === "in_progress"
                               ? () => {
@@ -246,6 +335,11 @@ export default function ProgressScreen() {
           </Stack>
         </FadeIn>
       )}
+
+      <WorkoutComparisonSheet
+        comparison={comparison}
+        onDismiss={() => setComparison(null)}
+      />
     </Screen>
   );
 }

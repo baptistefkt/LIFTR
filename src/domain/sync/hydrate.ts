@@ -14,6 +14,7 @@ const ENTITY_ORDER: SyncEntityType[] = [
   "setLog",
   "sessionFeedback",
   "recommendation",
+  "scheduleEntry",
 ];
 
 type RemoteEntity = {
@@ -116,6 +117,8 @@ function localSelectSql(entityType: SyncEntityType) {
       return "SELECT created_at FROM session_feedback WHERE id = ?";
     case "recommendation":
       return "SELECT updated_at FROM recommendations WHERE id = ?";
+    case "scheduleEntry":
+      return "SELECT updated_at FROM schedule_entries WHERE id = ?";
   }
 }
 
@@ -367,6 +370,24 @@ async function upsertLocal(
         String(f.reason ?? ""),
         typeof f.status === "string" ? f.status : "pending",
         String(f.ruleVersion ?? "1"),
+        stamp,
+      );
+      return;
+    case "scheduleEntry":
+      await db.runAsync(
+        `INSERT INTO schedule_entries
+          (id, session_template_id, planned_date, status, updated_at, dirty)
+         VALUES (?, ?, ?, ?, ?, 0)
+         ON CONFLICT(id) DO UPDATE SET
+           session_template_id = excluded.session_template_id,
+           planned_date = excluded.planned_date,
+           status = excluded.status,
+           updated_at = excluded.updated_at,
+           dirty = 0`,
+        id,
+        String(f.sessionTemplateLocalId ?? ""),
+        String(f.plannedDate ?? ""),
+        typeof f.status === "string" ? f.status : "planned",
         stamp,
       );
   }

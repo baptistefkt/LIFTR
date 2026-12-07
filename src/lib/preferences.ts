@@ -5,9 +5,18 @@ const HAPTICS_KEY = "haptics_enabled";
 const REMINDERS_ENABLED_KEY = "reminders_enabled";
 const REMINDER_HOUR_KEY = "reminder_hour";
 const REMINDER_MINUTE_KEY = "reminder_minute";
+const QUIET_HOURS_ENABLED_KEY = "quiet_hours_enabled";
+const QUIET_HOURS_START_HOUR_KEY = "quiet_hours_start_hour";
+const QUIET_HOURS_START_MINUTE_KEY = "quiet_hours_start_minute";
+const QUIET_HOURS_END_HOUR_KEY = "quiet_hours_end_hour";
+const QUIET_HOURS_END_MINUTE_KEY = "quiet_hours_end_minute";
 
 export const DEFAULT_REMINDER_HOUR = 9;
 export const DEFAULT_REMINDER_MINUTE = 0;
+export const DEFAULT_QUIET_START_HOUR = 22;
+export const DEFAULT_QUIET_START_MINUTE = 0;
+export const DEFAULT_QUIET_END_HOUR = 7;
+export const DEFAULT_QUIET_END_MINUTE = 0;
 
 async function getBoolMeta(key: string, defaultValue = true): Promise<boolean> {
   const db = await getDb();
@@ -96,6 +105,50 @@ export async function setReminderTime(
 ): Promise<void> {
   await setIntMeta(REMINDER_HOUR_KEY, clamp(hour, 0, 23));
   await setIntMeta(REMINDER_MINUTE_KEY, clamp(minute, 0, 59));
+}
+
+/** Quiet hours; default off. Window may wrap past midnight. */
+export async function getQuietHoursEnabled(): Promise<boolean> {
+  return getBoolMeta(QUIET_HOURS_ENABLED_KEY, false);
+}
+
+export async function setQuietHoursEnabled(enabled: boolean): Promise<void> {
+  await setBoolMeta(QUIET_HOURS_ENABLED_KEY, enabled);
+}
+
+export async function getQuietHoursWindow(): Promise<{
+  startHour: number;
+  startMinute: number;
+  endHour: number;
+  endMinute: number;
+}> {
+  const [startHour, startMinute, endHour, endMinute] = await Promise.all([
+    getIntMeta(QUIET_HOURS_START_HOUR_KEY, DEFAULT_QUIET_START_HOUR),
+    getIntMeta(QUIET_HOURS_START_MINUTE_KEY, DEFAULT_QUIET_START_MINUTE),
+    getIntMeta(QUIET_HOURS_END_HOUR_KEY, DEFAULT_QUIET_END_HOUR),
+    getIntMeta(QUIET_HOURS_END_MINUTE_KEY, DEFAULT_QUIET_END_MINUTE),
+  ]);
+  return {
+    startHour: clamp(startHour, 0, 23),
+    startMinute: clamp(startMinute, 0, 59),
+    endHour: clamp(endHour, 0, 23),
+    endMinute: clamp(endMinute, 0, 59),
+  };
+}
+
+export async function setQuietHoursWindow(input: {
+  startHour: number;
+  startMinute: number;
+  endHour: number;
+  endMinute: number;
+}): Promise<void> {
+  await setIntMeta(QUIET_HOURS_START_HOUR_KEY, clamp(input.startHour, 0, 23));
+  await setIntMeta(
+    QUIET_HOURS_START_MINUTE_KEY,
+    clamp(input.startMinute, 0, 59),
+  );
+  await setIntMeta(QUIET_HOURS_END_HOUR_KEY, clamp(input.endHour, 0, 23));
+  await setIntMeta(QUIET_HOURS_END_MINUTE_KEY, clamp(input.endMinute, 0, 59));
 }
 
 function clamp(value: number, min: number, max: number): number {

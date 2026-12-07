@@ -1,3 +1,5 @@
+/* Sheet open/close mutates Reanimated shared values and mounts via effect. */
+/* eslint-disable react-hooks/immutability, react-hooks/set-state-in-effect */
 import { useEffect, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,

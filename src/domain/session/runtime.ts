@@ -432,6 +432,11 @@ export async function finishSession(
     });
   }
 
+  const { markScheduleEntriesCompletedForSession } = await import(
+    "@/db/repositories"
+  );
+  await markScheduleEntriesCompletedForSession(state.sessionId, endedAt);
+
   const recommendationIds = await runProgressionEngine(state.workoutLogId);
   await clearActiveSession();
   const { resyncSessionReminders } = await import("@/lib/session-reminders");

@@ -6,10 +6,13 @@ import { t } from "@/i18n";
 import { enqueueSync } from "@/domain/sync/queue";
 import {
   endOfLocalDay,
+  formatLocalDate,
+  parseLocalDate,
   parseWeekdays,
   serializeWeekdays,
   startOfLocalDay,
   todayWeekdayIndex,
+  type WeekdayIndex,
 } from "@/lib/weekdays";
 import {
   normalizeScheduleMode,
@@ -703,6 +706,45 @@ export async function reorderWorkoutExercises(
   });
 }
 
+/** Persists a new session order within a program. Only rows that moved are written. */
+export async function reorderSessions(
+  programId: string,
+  orderedIds: string[],
+) {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    const rows = await db.getAllAsync<SessionTemplate>(
+      "SELECT * FROM session_templates WHERE program_id = ?",
+      programId,
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const now = Date.now();
+    for (let index = 0; index < orderedIds.length; index += 1) {
+      const row = byId.get(orderedIds[index]!);
+      if (!row || row.sort_order === index) continue;
+      await db.runAsync(
+        "UPDATE session_templates SET sort_order = ?, updated_at = ?, dirty = 1 WHERE id = ?",
+        index,
+        now,
+        row.id,
+      );
+      await enqueueSync({
+        entityType: "sessionTemplate",
+        entityLocalId: row.id,
+        operation: "upsert",
+        payload: {
+          programLocalId: row.program_id,
+          name: row.name,
+          sortOrder: index,
+          scheduleWeekdays: row.schedule_weekdays
+            ? parseWeekdays(row.schedule_weekdays)
+            : null,
+        },
+      });
+    }
+  });
+}
+
 export async function deleteWorkoutExercise(id: string) {
   const db = await getDb();
   await db.runAsync("DELETE FROM workout_exercises WHERE id = ?", id);
@@ -895,17 +937,261 @@ export type HomeHeroCard =
       session: NextSession;
     };
 
+export type ScheduleEntry = {
+  id: string;
+  session_template_id: string;
+  planned_date: string;
+  status: "planned" | "cancelled" | "completed";
+  updated_at: number;
+};
+
+/** Resolve active sessions due on a local calendar date (weekly + ScheduleEntry). */
+export async function resolveSessionsForDate(
+  dateKey: string,
+): Promise<NextSession[]> {
+  const date = parseLocalDate(dateKey);
+  if (!date) return [];
+  const db = await getDb();
+  const weekday = todayWeekdayIndex(date);
+  const dayStart = startOfLocalDay(date);
+  const dayEnd = endOfLocalDay(date);
+
+  const entries = await db.getAllAsync<ScheduleEntry>(
+    `SELECT * FROM schedule_entries WHERE planned_date = ?`,
+    dateKey,
+  );
+  const cancelled = new Set(
+    entries
+      .filter((row) => row.status === "cancelled")
+      .map((row) => row.session_template_id),
+  );
+  const plannedIds = entries
+    .filter((row) => row.status === "planned")
+    .map((row) => row.session_template_id);
+
+  type Candidate = NextSession & { schedule_mode: string };
+  const candidates = await db.getAllAsync<Candidate>(
+    `SELECT s.*, p.name as program_name, p.schedule_mode,
+       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+     FROM session_templates s
+     JOIN programs p ON p.id = s.program_id
+     WHERE p.status = 'active'
+       AND EXISTS (
+         SELECT 1 FROM workout_exercises we WHERE we.session_id = s.id
+       )
+     ORDER BY p.sort_order ASC, s.sort_order ASC, s.name ASC`,
+  );
+
+  const completed = await db.getAllAsync<{ session_template_id: string }>(
+    `SELECT DISTINCT session_template_id
+     FROM workout_logs
+     WHERE status = 'completed'
+       AND session_template_id IS NOT NULL
+       AND completed_at >= ? AND completed_at <= ?`,
+    dayStart,
+    dayEnd,
+  );
+  const doneIds = new Set(completed.map((row) => row.session_template_id));
+
+  const byId = new Map(candidates.map((session) => [session.id, session]));
+  const resolved: NextSession[] = [];
+  const seen = new Set<string>();
+
+  for (const session of candidates) {
+    if (normalizeScheduleMode(session.schedule_mode) !== "weekly") continue;
+    const days = parseWeekdays(session.schedule_weekdays);
+    if (!days.includes(weekday as WeekdayIndex)) continue;
+    if (cancelled.has(session.id)) continue;
+    if (doneIds.has(session.id)) continue;
+    resolved.push(session);
+    seen.add(session.id);
+  }
+
+  for (const sessionId of plannedIds) {
+    if (seen.has(sessionId) || doneIds.has(sessionId)) continue;
+    const session = byId.get(sessionId);
+    if (!session) continue;
+    resolved.push(session);
+    seen.add(sessionId);
+  }
+
+  return withEstimatedDuration(resolved);
+}
+
+/** Upsert a planned ScheduleEntry for a session on a local date; cancels prior planned moves. */
+export async function rescheduleSessionToDate(
+  sessionTemplateId: string,
+  plannedDate: string,
+) {
+  if (!parseLocalDate(plannedDate)) {
+    throw new Error("Invalid planned date");
+  }
+  const db = await getDb();
+  const session = await getSession(sessionTemplateId);
+  if (!session) throw new Error("Session not found");
+
+  const now = Date.now();
+  const existingPlanned = await db.getAllAsync<ScheduleEntry>(
+    `SELECT * FROM schedule_entries
+     WHERE session_template_id = ? AND status = 'planned'`,
+    sessionTemplateId,
+  );
+  for (const row of existingPlanned) {
+    if (row.planned_date === plannedDate) continue;
+    await db.runAsync(
+      `UPDATE schedule_entries
+       SET status = 'cancelled', updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      now,
+      row.id,
+    );
+    await enqueueSync({
+      entityType: "scheduleEntry",
+      entityLocalId: row.id,
+      operation: "upsert",
+      payload: {
+        sessionTemplateLocalId: row.session_template_id,
+        plannedDate: row.planned_date,
+        status: "cancelled",
+      },
+    });
+  }
+
+  const sameDay = await db.getFirstAsync<ScheduleEntry>(
+    `SELECT * FROM schedule_entries
+     WHERE session_template_id = ? AND planned_date = ?`,
+    sessionTemplateId,
+    plannedDate,
+  );
+  const id = sameDay?.id ?? createId("sched");
+  await db.runAsync(
+    `INSERT INTO schedule_entries
+      (id, session_template_id, planned_date, status, updated_at, dirty)
+     VALUES (?, ?, ?, 'planned', ?, 1)
+     ON CONFLICT(id) DO UPDATE SET
+       status = 'planned',
+       updated_at = excluded.updated_at,
+       dirty = 1`,
+    id,
+    sessionTemplateId,
+    plannedDate,
+    now,
+  );
+  await enqueueSync({
+    entityType: "scheduleEntry",
+    entityLocalId: id,
+    operation: "upsert",
+    payload: {
+      sessionTemplateLocalId: sessionTemplateId,
+      plannedDate,
+      status: "planned",
+    },
+  });
+  void resyncSessionReminders();
+  return id;
+}
+
+export async function cancelScheduleEntryForDate(
+  sessionTemplateId: string,
+  plannedDate: string,
+) {
+  const db = await getDb();
+  const row = await db.getFirstAsync<ScheduleEntry>(
+    `SELECT * FROM schedule_entries
+     WHERE session_template_id = ? AND planned_date = ?`,
+    sessionTemplateId,
+    plannedDate,
+  );
+  const now = Date.now();
+  if (row) {
+    await db.runAsync(
+      `UPDATE schedule_entries
+       SET status = 'cancelled', updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      now,
+      row.id,
+    );
+    await enqueueSync({
+      entityType: "scheduleEntry",
+      entityLocalId: row.id,
+      operation: "upsert",
+      payload: {
+        sessionTemplateLocalId: row.session_template_id,
+        plannedDate: row.planned_date,
+        status: "cancelled",
+      },
+    });
+  } else {
+    // Suppress the weekday instance for this date only.
+    const id = createId("sched");
+    await db.runAsync(
+      `INSERT INTO schedule_entries
+        (id, session_template_id, planned_date, status, updated_at, dirty)
+       VALUES (?, ?, ?, 'cancelled', ?, 1)`,
+      id,
+      sessionTemplateId,
+      plannedDate,
+      now,
+    );
+    await enqueueSync({
+      entityType: "scheduleEntry",
+      entityLocalId: id,
+      operation: "upsert",
+      payload: {
+        sessionTemplateLocalId: sessionTemplateId,
+        plannedDate,
+        status: "cancelled",
+      },
+    });
+  }
+  void resyncSessionReminders();
+}
+
+export async function markScheduleEntriesCompletedForSession(
+  sessionTemplateId: string,
+  completedAt = Date.now(),
+) {
+  const dateKey = formatLocalDate(new Date(completedAt));
+  const db = await getDb();
+  const rows = await db.getAllAsync<ScheduleEntry>(
+    `SELECT * FROM schedule_entries
+     WHERE session_template_id = ?
+       AND planned_date = ?
+       AND status = 'planned'`,
+    sessionTemplateId,
+    dateKey,
+  );
+  const now = Date.now();
+  for (const row of rows) {
+    await db.runAsync(
+      `UPDATE schedule_entries
+       SET status = 'completed', updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      now,
+      row.id,
+    );
+    await enqueueSync({
+      entityType: "scheduleEntry",
+      entityLocalId: row.id,
+      operation: "upsert",
+      payload: {
+        sessionTemplateLocalId: row.session_template_id,
+        plannedDate: row.planned_date,
+        status: "completed",
+      },
+    });
+  }
+}
+
 /**
  * Home swipe stack: same-day resume → remaining today → rotation next.
  * Interrupted sessions from a previous day stay in Recent only.
  */
 export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
-  const db = await getDb();
   const cards: HomeHeroCard[] = [];
   const seenSessionIds = new Set<string>();
 
   const dayStart = startOfLocalDay();
-  const dayEnd = endOfLocalDay();
 
   const active = await loadActiveSession<ActiveSetState>();
   if (
@@ -929,47 +1215,11 @@ export async function listHomeHeroStack(): Promise<HomeHeroCard[]> {
     seenSessionIds.add(active.sessionId);
   }
 
-  const today = todayWeekdayIndex();
-  const candidates = await db.getAllAsync<NextSession>(
-    `SELECT s.*, p.name as program_name,
-       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
-     FROM session_templates s
-     JOIN programs p ON p.id = s.program_id
-     WHERE p.status = 'active'
-       AND p.schedule_mode = 'weekly'
-       AND s.schedule_weekdays IS NOT NULL
-       AND EXISTS (
-         SELECT 1 FROM workout_exercises we WHERE we.session_id = s.id
-       )
-     ORDER BY p.sort_order ASC, s.sort_order ASC, s.name ASC`,
-  );
-
-  const completedToday = await db.getAllAsync<{ session_template_id: string }>(
-    `SELECT DISTINCT session_template_id
-     FROM workout_logs
-     WHERE status = 'completed'
-       AND session_template_id IS NOT NULL
-       AND completed_at >= ? AND completed_at <= ?`,
-    dayStart,
-    dayEnd,
-  );
-  const doneIds = new Set(
-    completedToday.map((row) => row.session_template_id),
-  );
-
-  const scheduled: NextSession[] = [];
-  for (const session of candidates) {
-    const days = parseWeekdays(session.schedule_weekdays);
-    if (!days.includes(today)) continue;
-    if (doneIds.has(session.id)) continue;
+  const scheduled = await resolveSessionsForDate(formatLocalDate());
+  for (const session of scheduled) {
     if (seenSessionIds.has(session.id)) continue;
-    scheduled.push(session);
-    seenSessionIds.add(session.id);
-  }
-
-  const scheduledWithDuration = await withEstimatedDuration(scheduled);
-  for (const session of scheduledWithDuration) {
     cards.push({ kind: "scheduled", session });
+    seenSessionIds.add(session.id);
   }
 
   const rotation = await getNextSession();
@@ -988,6 +1238,20 @@ export async function listPendingRecommendations() {
      JOIN exercises e ON e.id = r.exercise_id
      WHERE r.status = 'pending'
      ORDER BY r.updated_at DESC`,
+  );
+}
+
+export async function listRecommendationsByIds(ids: string[]) {
+  if (ids.length === 0) return [] as Recommendation[];
+  const db = await getDb();
+  const placeholders = ids.map(() => "?").join(", ");
+  return db.getAllAsync<Recommendation>(
+    `SELECT r.*, e.name as exercise_name
+     FROM recommendations r
+     JOIN exercises e ON e.id = r.exercise_id
+     WHERE r.id IN (${placeholders})
+     ORDER BY r.updated_at DESC`,
+    ...ids,
   );
 }
 
@@ -1155,16 +1419,22 @@ export async function clearActiveSession() {
 export type {
   WeeklyVolumePoint,
   LoadTrendPoint,
+  MetricTrendKind,
+  MetricTrendPoint,
   PersonalRecord,
   ProgressSnapshot,
   WeekDayActivity,
+  WorkoutComparison,
+  WorkoutComparisonSet,
 } from "@/db/progress";
 
 export {
   getProgressSnapshot,
+  getWorkoutComparison,
   listWeeklyVolume,
   listTopExercisesForTrends,
   listExerciseLoadTrend,
+  listExerciseMetricTrend,
   listPersonalRecords,
   listWeekActivity,
 } from "@/db/progress";

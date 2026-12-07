@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
@@ -38,6 +38,7 @@ export function ProgramSheet({
     <Sheet visible={visible} onDismiss={onCancel} size="full">
       {visible ? (
         <ProgramFormBody
+          key={`${initialName}|${initialScheduleMode}`}
           title={title}
           submitLabel={submitLabel}
           initialName={initialName}
@@ -63,11 +64,6 @@ function ProgramFormBody({
   const [scheduleMode, setScheduleMode] =
     useState<ScheduleMode>(initialScheduleMode);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setName(initialName);
-    setScheduleMode(initialScheduleMode);
-  }, [initialName, initialScheduleMode]);
 
   async function submit() {
     const trimmed = name.trim();

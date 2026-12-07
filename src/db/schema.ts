@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 4;
+export const SQLITE_SCHEMA_VERSION = 5;
 
 export type SqliteMigration = {
   version: number;
@@ -185,6 +185,25 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
   WHERE program_id IN (
     SELECT id FROM programs WHERE schedule_mode = 'rotation'
   );
+  `,
+  },
+  {
+    version: 5,
+    sql: `
+  CREATE TABLE IF NOT EXISTS schedule_entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    session_template_id TEXT NOT NULL,
+    planned_date TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned',
+    updated_at INTEGER NOT NULL,
+    dirty INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (session_template_id) REFERENCES session_templates(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_schedule_entries_session_date
+    ON schedule_entries(session_template_id, planned_date);
+  CREATE INDEX IF NOT EXISTS idx_schedule_entries_date_status
+    ON schedule_entries(planned_date, status);
   `,
   },
 ];

@@ -1,3 +1,5 @@
+/* Reanimated shared values are intentionally mutated; React Compiler lint disagrees. */
+/* eslint-disable react-hooks/immutability */
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";

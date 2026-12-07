@@ -12,6 +12,7 @@ const entityTypeValidator = v.union(
   v.literal("setLog"),
   v.literal("sessionFeedback"),
   v.literal("recommendation"),
+  v.literal("scheduleEntry"),
 );
 
 const tableMap = {
@@ -23,6 +24,7 @@ const tableMap = {
   setLog: "setLogs",
   sessionFeedback: "sessionFeedback",
   recommendation: "recommendations",
+  scheduleEntry: "scheduleEntries",
 } as const;
 
 const remoteEntityValidator = v.object({

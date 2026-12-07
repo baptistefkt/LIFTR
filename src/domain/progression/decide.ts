@@ -7,10 +7,16 @@ import {
 
 export { roundLoad } from "@/domain/load";
 
-export const RULE_VERSION = "rules-v3";
+export const RULE_VERSION = "rules-v4";
 
 /** Floor for duration-target reductions. */
 export const MIN_DURATION_TARGET_SEC = 5;
+
+/** Extra rest (seconds) at/above which upward progression is blocked. */
+export const FATIGUE_REST_EXTRA_SEC = 60;
+
+/** Max sets the engine will propose. */
+export const MAX_SETS = 5;
 
 function hasLimitationsText(limitations: string | null | undefined): boolean {
   return typeof limitations === "string" && limitations.trim().length > 0;
@@ -20,6 +26,7 @@ export const PROGRESSION_REASON_CODES = [
   "load_increase",
   "add_rep",
   "add_duration",
+  "add_set",
   "load_reduction",
   "duration_reduction",
   "double_progression_load",
@@ -29,7 +36,13 @@ export type ProgressionReasonCode = (typeof PROGRESSION_REASON_CODES)[number];
 
 export type ProgressionStrategy = TrainingGoal;
 
-export type ProgressionField = "loadKg" | "targetReps" | "targetDurationSec";
+export type ProgressionField =
+  | "loadKg"
+  | "targetReps"
+  | "targetDurationSec"
+  | "sets";
+
+export type SessionFeel = "Easy" | "Solid" | "Hard";
 
 export type DecideProgressionInput = {
   strategy: ProgressionStrategy;
@@ -41,9 +54,15 @@ export type DecideProgressionInput = {
   loadKg: number | null;
   targetReps: number | null;
   targetDurationSec: number | null;
+  sets: number;
   sessionsHit: number;
   allHitTargets: boolean;
   avgDelta: number;
+  /** Average extra rest across completed sets this session. */
+  avgRestExtraSec: number;
+  feel: SessionFeel | null;
+  /** True when this exercise had skipped sets and feedback includes a skip reason. */
+  hadSkipWithReason: boolean;
 };
 
 export type DecideProgressionResult = {
@@ -92,6 +111,22 @@ export function sessionsRequired(
   return base;
 }
 
+/** Apply feel / fatigue adjustments to the upward session threshold. */
+export function adjustSessionsNeeded(
+  baseNeeded: number,
+  feel: SessionFeel | null,
+  allHitTargets: boolean,
+  avgRestExtraSec: number,
+): { needed: number; blockUpward: boolean } {
+  if (avgRestExtraSec >= FATIGUE_REST_EXTRA_SEC) {
+    return { needed: baseNeeded, blockUpward: true };
+  }
+  let needed = baseNeeded;
+  if (feel === "Hard") needed += 1;
+  if (feel === "Easy" && allHitTargets) needed = Math.max(1, needed - 1);
+  return { needed, blockUpward: false };
+}
+
 function hasUsableLoad(loadKg: number | null): boolean {
   return loadKg != null && loadKg > 0;
 }
@@ -117,6 +152,7 @@ export function pickUpwardField(
   targetReps: number | null,
   targetDurationSec: number | null,
   hasLimitations: boolean,
+  sets: number,
 ): { field: ProgressionField; reason: ProgressionReasonCode } | null {
   const allowLoadUp = !hasLimitations;
 
@@ -152,7 +188,7 @@ export function pickUpwardField(
     case "fat_loss":
     case "general_fitness":
     default: {
-      // Double progression: add reps until cap, then load
+      // Double progression: add reps until cap, then load, then sets.
       if (targetReps != null && targetReps < HYPERTROPHY_REP_CAP) {
         return { field: "targetReps", reason: "add_rep" };
       }
@@ -164,6 +200,14 @@ export function pickUpwardField(
               ? "double_progression_load"
               : "load_increase",
         };
+      }
+      if (
+        targetReps != null &&
+        targetReps >= HYPERTROPHY_REP_CAP &&
+        sets >= 2 &&
+        sets < MAX_SETS
+      ) {
+        return { field: "sets", reason: "add_set" };
       }
       if (targetReps != null) {
         return { field: "targetReps", reason: "add_rep" };
@@ -179,6 +223,7 @@ export function upwardDelta(
 ): number {
   if (field === "loadKg") return PROGRESSION_LOAD_STEP_KG;
   if (field === "targetReps") return repsIncrement(strategy);
+  if (field === "sets") return 1;
   return durationIncrement(strategy);
 }
 
@@ -194,56 +239,86 @@ export function decideProgression(
     loadKg,
     targetReps,
     targetDurationSec,
+    sets,
     sessionsHit,
     allHitTargets,
     avgDelta,
+    avgRestExtraSec,
+    feel,
+    hadSkipWithReason,
   } = input;
 
-  const needed = sessionsRequired(
-    level,
-    strategy,
-    hasLimitations,
-    missingProfile,
-  );
-
-  if (allHitTargets && sessionsHit >= needed && avgDelta >= 0) {
-    const picked = pickUpwardField(
+  // Skips with a reason and no completed hits → hold (do not push upward).
+  if (hadSkipWithReason && !allHitTargets) {
+    // Fall through to downward only.
+  } else {
+    const baseNeeded = sessionsRequired(
+      level,
       strategy,
-      trackingMode,
-      loadKg,
-      targetReps,
-      targetDurationSec,
       hasLimitations,
+      missingProfile,
     );
-    if (!picked) return null;
+    const { needed, blockUpward } = adjustSessionsNeeded(
+      baseNeeded,
+      feel,
+      allHitTargets,
+      avgRestExtraSec,
+    );
 
-    const { field, reason } = picked;
-    const delta = upwardDelta(strategy, field);
-    if (field === "loadKg") {
-      const current = loadKg!;
-      return {
-        field,
-        current,
-        proposed: roundLoad(current + delta),
-        reason,
-      };
+    if (
+      !blockUpward &&
+      !(hadSkipWithReason && !allHitTargets) &&
+      allHitTargets &&
+      sessionsHit >= needed &&
+      avgDelta >= 0
+    ) {
+      const picked = pickUpwardField(
+        strategy,
+        trackingMode,
+        loadKg,
+        targetReps,
+        targetDurationSec,
+        hasLimitations,
+        sets,
+      );
+      if (picked) {
+        const { field, reason } = picked;
+        const delta = upwardDelta(strategy, field);
+        if (field === "loadKg") {
+          const current = loadKg!;
+          return {
+            field,
+            current,
+            proposed: roundLoad(current + delta),
+            reason,
+          };
+        }
+        if (field === "targetReps") {
+          const current = targetReps!;
+          return {
+            field,
+            current,
+            proposed: current + delta,
+            reason,
+          };
+        }
+        if (field === "sets") {
+          return {
+            field,
+            current: sets,
+            proposed: Math.min(MAX_SETS, sets + delta),
+            reason,
+          };
+        }
+        const current = targetDurationSec!;
+        return {
+          field,
+          current,
+          proposed: current + delta,
+          reason,
+        };
+      }
     }
-    if (field === "targetReps") {
-      const current = targetReps!;
-      return {
-        field,
-        current,
-        proposed: current + delta,
-        reason,
-      };
-    }
-    const current = targetDurationSec!;
-    return {
-      field,
-      current,
-      proposed: current + delta,
-      reason,
-    };
   }
 
   // Downward: limitations never block reductions

@@ -30,6 +30,33 @@ export type LoadTrendPoint = {
   loadKg: number;
 };
 
+export type MetricTrendKind = "load" | "reps" | "duration";
+
+export type MetricTrendPoint = {
+  at: number;
+  label: string;
+  value: number;
+};
+
+export type WorkoutComparisonSet = {
+  exerciseName: string;
+  trackingMode: "reps" | "duration";
+  setNumber: number;
+  status: string;
+  targetReps: number | null;
+  actualReps: number | null;
+  targetDurationSec: number | null;
+  actualDurationSec: number | null;
+  loadKg: number | null;
+};
+
+export type WorkoutComparison = {
+  workoutLogId: string;
+  sessionName: string | null;
+  completedAt: number | null;
+  sets: WorkoutComparisonSet[];
+};
+
 export type PersonalRecord = {
   exerciseId: string;
   exerciseName: string;
@@ -146,11 +173,15 @@ export async function listTopExercisesForTrends(limit = 8) {
     exercise_id: string;
     exercise_name: string;
     set_count: number;
+    tracking_mode: "reps" | "duration";
   }>(
-    `SELECT s.exercise_id, e.name as exercise_name, COUNT(*) as set_count
+    `SELECT s.exercise_id,
+            e.name as exercise_name,
+            e.tracking_mode as tracking_mode,
+            COUNT(*) as set_count
      FROM set_logs s
      JOIN exercises e ON e.id = s.exercise_id
-     WHERE s.status = 'completed' AND s.load_kg IS NOT NULL AND s.load_kg > 0
+     WHERE s.status = 'completed'
      GROUP BY s.exercise_id
      ORDER BY set_count DESC
      LIMIT ?`,
@@ -162,37 +193,161 @@ export async function listExerciseLoadTrend(
   exerciseId: string,
   limit = 12,
 ): Promise<LoadTrendPoint[]> {
+  const points = await listExerciseMetricTrend(exerciseId, "load", limit);
+  return points.map((point) => ({
+    at: point.at,
+    label: point.label,
+    loadKg: point.value,
+  }));
+}
+
+export async function listExerciseMetricTrend(
+  exerciseId: string,
+  metric: MetricTrendKind,
+  limit = 12,
+): Promise<MetricTrendPoint[]> {
   const db = await getDb();
-  // Newest sessions first, then reverse so charts read left→right chronologically.
+  const formatter = new Intl.DateTimeFormat(getLocale(), {
+    month: "short",
+    day: "numeric",
+  });
+
+  if (metric === "load") {
+    const rows = await db.getAllAsync<{
+      started_at: number;
+      value: number;
+    }>(
+      `SELECT l.started_at, MAX(s.load_kg) as value
+       FROM set_logs s
+       JOIN workout_logs l ON l.id = s.workout_log_id
+       WHERE s.exercise_id = ?
+         AND s.status = 'completed'
+         AND l.status = 'completed'
+         AND s.load_kg IS NOT NULL
+         AND s.load_kg > 0
+       GROUP BY l.id
+       ORDER BY l.started_at DESC
+       LIMIT ?`,
+      exerciseId,
+      limit,
+    );
+    return rows.reverse().map((row) => ({
+      at: row.started_at,
+      label: formatter.format(row.started_at),
+      value: row.value,
+    }));
+  }
+
+  if (metric === "reps") {
+    const rows = await db.getAllAsync<{
+      started_at: number;
+      value: number;
+    }>(
+      `SELECT l.started_at,
+              AVG(COALESCE(s.actual_reps, s.target_reps, 0)) as value
+       FROM set_logs s
+       JOIN workout_logs l ON l.id = s.workout_log_id
+       WHERE s.exercise_id = ?
+         AND s.status = 'completed'
+         AND l.status = 'completed'
+       GROUP BY l.id
+       ORDER BY l.started_at DESC
+       LIMIT ?`,
+      exerciseId,
+      limit,
+    );
+    return rows.reverse().map((row) => ({
+      at: row.started_at,
+      label: formatter.format(row.started_at),
+      value: Math.round(row.value * 10) / 10,
+    }));
+  }
+
   const rows = await db.getAllAsync<{
     started_at: number;
-    load_kg: number;
+    value: number;
   }>(
-    `SELECT l.started_at, MAX(s.load_kg) as load_kg
+    `SELECT l.started_at,
+            AVG(COALESCE(s.actual_duration_sec, s.target_duration_sec, 0)) as value
      FROM set_logs s
      JOIN workout_logs l ON l.id = s.workout_log_id
      WHERE s.exercise_id = ?
        AND s.status = 'completed'
        AND l.status = 'completed'
-       AND s.load_kg IS NOT NULL
-       AND s.load_kg > 0
      GROUP BY l.id
      ORDER BY l.started_at DESC
      LIMIT ?`,
     exerciseId,
     limit,
   );
-
-  const formatter = new Intl.DateTimeFormat(getLocale(), {
-    month: "short",
-    day: "numeric",
-  });
-
   return rows.reverse().map((row) => ({
     at: row.started_at,
     label: formatter.format(row.started_at),
-    loadKg: row.load_kg,
+    value: Math.round(row.value),
   }));
+}
+
+export async function getWorkoutComparison(
+  workoutLogId: string,
+): Promise<WorkoutComparison | null> {
+  const db = await getDb();
+  const log = await db.getFirstAsync<{
+    id: string;
+    completed_at: number | null;
+    session_name: string | null;
+  }>(
+    `SELECT l.id, l.completed_at, s.name as session_name
+     FROM workout_logs l
+     LEFT JOIN session_templates s ON s.id = l.session_template_id
+     WHERE l.id = ?`,
+    workoutLogId,
+  );
+  if (!log) return null;
+
+  const rows = await db.getAllAsync<{
+    exercise_name: string;
+    tracking_mode: "reps" | "duration";
+    set_number: number;
+    status: string;
+    target_reps: number | null;
+    actual_reps: number | null;
+    target_duration_sec: number | null;
+    actual_duration_sec: number | null;
+    load_kg: number | null;
+  }>(
+    `SELECT e.name as exercise_name,
+            COALESCE(we.tracking_mode, e.tracking_mode) as tracking_mode,
+            s.set_number,
+            s.status,
+            s.target_reps,
+            s.actual_reps,
+            s.target_duration_sec,
+            s.actual_duration_sec,
+            s.load_kg
+     FROM set_logs s
+     JOIN exercises e ON e.id = s.exercise_id
+     LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     WHERE s.workout_log_id = ?
+     ORDER BY COALESCE(we.sort_order, 0) ASC, s.set_number ASC`,
+    workoutLogId,
+  );
+
+  return {
+    workoutLogId: log.id,
+    sessionName: log.session_name,
+    completedAt: log.completed_at,
+    sets: rows.map((row) => ({
+      exerciseName: row.exercise_name,
+      trackingMode: row.tracking_mode ?? "reps",
+      setNumber: row.set_number,
+      status: row.status,
+      targetReps: row.target_reps,
+      actualReps: row.actual_reps,
+      targetDurationSec: row.target_duration_sec,
+      actualDurationSec: row.actual_duration_sec,
+      loadKg: row.load_kg,
+    })),
+  };
 }
 
 export async function listPersonalRecords(

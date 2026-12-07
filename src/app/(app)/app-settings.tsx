@@ -13,13 +13,21 @@ import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
 import { Icon, icons } from "@/components/icon";
 import {
+  DEFAULT_QUIET_END_HOUR,
+  DEFAULT_QUIET_END_MINUTE,
+  DEFAULT_QUIET_START_HOUR,
+  DEFAULT_QUIET_START_MINUTE,
   DEFAULT_REMINDER_HOUR,
   DEFAULT_REMINDER_MINUTE,
   getHapticsEnabled,
+  getQuietHoursEnabled,
+  getQuietHoursWindow,
   getReminderTime,
   getRemindersEnabled,
   getTimerSoundEnabled,
   setHapticsEnabled,
+  setQuietHoursEnabled,
+  setQuietHoursWindow,
   setReminderTime,
   setRemindersEnabled,
   setTimerSoundEnabled,
@@ -56,8 +64,20 @@ export default function AppSettingsScreen() {
   const [reminderMinute, setReminderMinute] = useState(
     DEFAULT_REMINDER_MINUTE,
   );
+  const [quietHours, setQuietHours] = useState(false);
+  const [quietStartHour, setQuietStartHour] = useState(
+    DEFAULT_QUIET_START_HOUR,
+  );
+  const [quietStartMinute, setQuietStartMinute] = useState(
+    DEFAULT_QUIET_START_MINUTE,
+  );
+  const [quietEndHour, setQuietEndHour] = useState(DEFAULT_QUIET_END_HOUR);
+  const [quietEndMinute, setQuietEndMinute] = useState(
+    DEFAULT_QUIET_END_MINUTE,
+  );
   const [languageOpen, setLanguageOpen] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
+  const [quietOpen, setQuietOpen] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -67,6 +87,8 @@ export default function AppSettingsScreen() {
         getHapticsEnabled(),
         getRemindersEnabled(),
         getReminderTime(),
+        getQuietHoursEnabled(),
+        getQuietHoursWindow(),
         hasReminderPermissions(),
       ]).then(
         ([
@@ -74,6 +96,8 @@ export default function AppSettingsScreen() {
           hapticsEnabled,
           remindersEnabled,
           reminderTime,
+          quietEnabled,
+          quietWindow,
           permitted,
         ]) => {
           if (!alive) return;
@@ -82,6 +106,11 @@ export default function AppSettingsScreen() {
           setReminders(remindersEnabled);
           setReminderHour(reminderTime.hour);
           setReminderMinute(reminderTime.minute);
+          setQuietHours(quietEnabled);
+          setQuietStartHour(quietWindow.startHour);
+          setQuietStartMinute(quietWindow.startMinute);
+          setQuietEndHour(quietWindow.endHour);
+          setQuietEndMinute(quietWindow.endMinute);
           setRemindersDenied(remindersEnabled && !permitted);
         },
       );
@@ -128,6 +157,20 @@ export default function AppSettingsScreen() {
     setReminderHour(hour);
     setReminderMinute(minute);
     await setReminderTime(hour, minute);
+    void resyncSessionReminders();
+  };
+
+  const saveQuietWindow = async (next: {
+    startHour: number;
+    startMinute: number;
+    endHour: number;
+    endMinute: number;
+  }) => {
+    setQuietStartHour(next.startHour);
+    setQuietStartMinute(next.startMinute);
+    setQuietEndHour(next.endHour);
+    setQuietEndMinute(next.endMinute);
+    await setQuietHoursWindow(next);
     void resyncSessionReminders();
   };
 
@@ -189,12 +232,40 @@ export default function AppSettingsScreen() {
             }
           />
           {reminders ? (
-            <ListRow
-              title={t("settings.reminderTime")}
-              icon={icons.clock}
-              right={formatReminderTime(reminderHour, reminderMinute)}
-              onPress={() => setTimeOpen(true)}
-            />
+            <>
+              <ListRow
+                title={t("settings.reminderTime")}
+                icon={icons.clock}
+                right={formatReminderTime(reminderHour, reminderMinute)}
+                onPress={() => setTimeOpen(true)}
+              />
+              <ListRow
+                title={t("settings.quietHours")}
+                subtitle={t("settings.quietHoursSubtitle")}
+                icon={icons.moon}
+                showChevron={false}
+                right={
+                  <ThemedSwitch
+                    accessibilityLabel={t("settings.quietHours")}
+                    value={quietHours}
+                    onValueChange={(value) => {
+                      setQuietHours(value);
+                      void setQuietHoursEnabled(value).then(() => {
+                        void resyncSessionReminders();
+                      });
+                    }}
+                  />
+                }
+              />
+              {quietHours ? (
+                <ListRow
+                  title={t("settings.quietHoursWindow")}
+                  icon={icons.clock}
+                  right={`${formatReminderTime(quietStartHour, quietStartMinute)}–${formatReminderTime(quietEndHour, quietEndMinute)}`}
+                  onPress={() => setQuietOpen(true)}
+                />
+              ) : null}
+            </>
           ) : null}
           <ListRow
             title={t("settings.language")}
@@ -272,6 +343,86 @@ export default function AppSettingsScreen() {
               max={59}
               onChange={(minute) => {
                 void saveReminderTime(reminderHour, minute);
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+          </Stack>
+        </Stack>
+      </Sheet>
+
+      <Sheet visible={quietOpen} onDismiss={() => setQuietOpen(false)} size="fit">
+        <Stack gap="md" style={styles.sheetBody}>
+          <Text variant="title">{t("settings.quietHours")}</Text>
+          <Text variant="bodySecondary">{t("settings.quietHoursStart")}</Text>
+          <Stack gap="sm" style={styles.timeRow}>
+            <Stepper
+              label={t("settings.reminderHour")}
+              value={quietStartHour}
+              min={0}
+              max={23}
+              onChange={(hour) => {
+                void saveQuietWindow({
+                  startHour: hour,
+                  startMinute: quietStartMinute,
+                  endHour: quietEndHour,
+                  endMinute: quietEndMinute,
+                });
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+            <Stepper
+              label={t("settings.reminderMinute")}
+              value={quietStartMinute}
+              min={0}
+              max={59}
+              onChange={(minute) => {
+                void saveQuietWindow({
+                  startHour: quietStartHour,
+                  startMinute: minute,
+                  endHour: quietEndHour,
+                  endMinute: quietEndMinute,
+                });
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+          </Stack>
+          <Text variant="bodySecondary">{t("settings.quietHoursEnd")}</Text>
+          <Stack gap="sm" style={styles.timeRow}>
+            <Stepper
+              label={t("settings.reminderHour")}
+              value={quietEndHour}
+              min={0}
+              max={23}
+              onChange={(hour) => {
+                void saveQuietWindow({
+                  startHour: quietStartHour,
+                  startMinute: quietStartMinute,
+                  endHour: hour,
+                  endMinute: quietEndMinute,
+                });
+              }}
+              format={(value) => String(value).padStart(2, "0")}
+              variant="tile"
+              style={styles.timeStepper}
+            />
+            <Stepper
+              label={t("settings.reminderMinute")}
+              value={quietEndMinute}
+              min={0}
+              max={59}
+              onChange={(minute) => {
+                void saveQuietWindow({
+                  startHour: quietStartHour,
+                  startMinute: quietStartMinute,
+                  endHour: quietEndHour,
+                  endMinute: minute,
+                });
               }}
               format={(value) => String(value).padStart(2, "0")}
               variant="tile"
