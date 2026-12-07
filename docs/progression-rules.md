@@ -1,4 +1,4 @@
-# Progression rules (rules-v2)
+# Progression rules (rules-v3)
 
 On-device Progression Engine. Suggestions are **pending recommendations** only — never auto-applied. Users confirm, edit, or reject in the app.
 
@@ -6,7 +6,7 @@ On-device Progression Engine. Suggestions are **pending recommendations** only �
 
 | Constant | Value |
 | --- | --- |
-| `RULE_VERSION` | `rules-v2` |
+| `RULE_VERSION` | `rules-v3` |
 
 Defined in `src/domain/progression/decide.ts`, written onto each recommendation row and sync payload.
 
@@ -17,7 +17,7 @@ Defined in `src/domain/progression/decide.ts`, written onto each recommendation 
 | Local SQLite `set_logs` + current `workout_exercises` prescription | Yes — hit rate, `avgDelta`, sessions at current prescription |
 | Session feedback pain + `pain_exercise_id` | Yes — hard-skip that exercise (FR-09) |
 | Cached athlete profile (`meta.athlete_profile`) | Yes — primary goal, level, limitations text |
-| Secondary goals, availability, measurements | No (v2) |
+| Secondary goals, availability, measurements | No (v3) |
 
 Profile is mirrored from Convex (`athleteProfiles.mine` / onboarding & training-profile saves) into SQLite so the engine stays offline-capable.
 
@@ -35,7 +35,7 @@ When targets are hit for enough sessions and `avgDelta >= 0`:
 
 Duration-mode: `endurance` → +10s; other strategies → +5s (`strength` rarely applies; if only duration exists, +5s).
 
-Secondary goals are ignored in v2 when a primary is set.
+Secondary goals are ignored in v3 when a primary is set.
 
 ## Level → upward cadence
 
@@ -62,7 +62,7 @@ Non-empty limitations text:
 
 - Raises the upward session threshold by 1
 - **Never** proposes load increases (reps / duration micro-progress still allowed)
-- Does **not** block load reductions
+- Does **not** block load or duration reductions
 
 ## Pain (hard block)
 
@@ -70,7 +70,29 @@ If session feedback marks pain on an exercise, that exercise is skipped entirely
 
 ## Downward
 
-For all goals: if `avgDelta <= -1` and usable load exists in reps mode → `loadKg − 2.5` (`load_reduction`).
+| Mode | Signal | Proposal |
+| --- | --- | --- |
+| reps | `avgDelta <= -1` and usable load | `loadKg − 2.5` (`load_reduction`) |
+| duration | `avgDelta <= −durationIncrement(strategy)` (−5s, or −10s for endurance) and duration target &gt; 5s | `targetDurationSec − step`, floored at **5s** (`duration_reduction`) |
+
+`avgDelta` is mode-aware:
+
+- **reps:** average of `reps_delta` on completed sets
+- **duration:** average of `(actual_duration_sec − target_duration_sec)` on completed sets
+
+## Manual prescription edits
+
+Editing a session exercise does **not** remap historical set logs. Continuity uses the existing fingerprint: only sessions trained at the **current** `(load_kg, target_reps, target_duration_sec)` count toward upward cadence — so a manual load/target change resets the counter the same way accepting a recommendation does.
+
+When the user saves a change to `trackingMode`, `loadKg`, `targetReps`, or `targetDurationSec`:
+
+| Change | Pending recommendations for that `workout_exercise_id` |
+| --- | --- |
+| Tracking mode switch (reps ↔ duration) | **All** pending rejected |
+| One or more of load / reps / duration targets | Pending whose `field` matches a changed field are rejected |
+| Sets / rest only | Unchanged |
+
+Rejected rows sync like a manual reject. Session edit shows a toast when any were cleared.
 
 ## Load increments (two layers)
 
@@ -92,6 +114,7 @@ Later, if micro-loads feel wrong for some gear, map `exercise.equipment →` def
 | `add_rep` | Rep target increase |
 | `add_duration` | Duration target increase |
 | `load_reduction` | Slight deload after missed reps |
+| `duration_reduction` | Shorter hold after missed duration targets |
 
 Localized in `src/i18n/en.ts` / `fr.ts` under `progression.reasons`.
 
@@ -99,13 +122,13 @@ Localized in `src/i18n/en.ts` / `fr.ts` under `progression.reasons`.
 
 `decideProgression` / `decideFromCachedProfile` in `src/domain/progression/decide.ts` are DB-free and unit-tested. `runProgressionEngine` loads SQLite + profile cache, then calls those helpers.
 
-## Deliberately not in v2
+## Deliberately not in v3
 
 - Secondary-goal weighted blending
 - NLP / body-part matching on free-text limitations
 - Availability-driven volume or session frequency
 - Auto-deload weeks / planned unloading
 - ML or generative suggestions
-- Changing recommendation UX surfaces
+- Remapping set logs across load/mode changes
 - User-configured load increments (dumbbell 1 kg vs barbell 2.5 kg, etc.)
 - Equipment-aware progression load steps (fixed 2.5 kg for all gear)

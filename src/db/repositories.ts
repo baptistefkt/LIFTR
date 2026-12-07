@@ -514,13 +514,13 @@ export async function updateWorkoutExercise(
     loadKg?: number | null;
     restSec?: number;
   },
-) {
+): Promise<{ rejectedCount: number }> {
   const db = await getDb();
   const current = await db.getFirstAsync<WorkoutExercise>(
     "SELECT * FROM workout_exercises WHERE id = ?",
     id,
   );
-  if (!current) return;
+  if (!current) return { rejectedCount: 0 };
 
   const trackingMode = patch.trackingMode ?? current.tracking_mode;
   const sets = Math.max(1, patch.sets ?? current.sets);
@@ -536,8 +536,11 @@ export async function updateWorkoutExercise(
       : normalizeLoadKg(patch.loadKg);
   let restSec = Math.max(0, patch.restSec ?? current.rest_sec);
 
+  const modeChanged =
+    patch.trackingMode != null && patch.trackingMode !== current.tracking_mode;
+
   // Mode is per session exercise — seed a sensible target when switching.
-  if (patch.trackingMode && patch.trackingMode !== current.tracking_mode) {
+  if (modeChanged) {
     if (trackingMode === "reps") {
       if (targetReps == null || targetReps < 1) targetReps = 8;
       if (patch.restSec === undefined && current.tracking_mode === "duration") {
@@ -550,6 +553,19 @@ export async function updateWorkoutExercise(
       if (patch.restSec === undefined && current.tracking_mode === "reps") {
         restSec = Math.min(restSec, 45);
       }
+    }
+  }
+
+  const changedFields = new Set<Recommendation["field"]>();
+  if (modeChanged) {
+    // Mode switch invalidates every pending suggestion for this slot.
+  } else {
+    if ((current.load_kg ?? null) !== loadKg) changedFields.add("loadKg");
+    if ((current.target_reps ?? null) !== targetReps) {
+      changedFields.add("targetReps");
+    }
+    if ((current.target_duration_sec ?? null) !== targetDurationSec) {
+      changedFields.add("targetDurationSec");
     }
   }
 
@@ -584,6 +600,65 @@ export async function updateWorkoutExercise(
       restSec,
     },
   });
+
+  const rejectedCount = await supersedePendingRecommendations({
+    workoutExerciseId: id,
+    rejectAll: modeChanged,
+    fields: changedFields,
+    now,
+  });
+
+  return { rejectedCount };
+}
+
+/** Reject pending recommendations that conflict with a manual prescription edit. */
+async function supersedePendingRecommendations(input: {
+  workoutExerciseId: string;
+  rejectAll: boolean;
+  fields: Set<Recommendation["field"]>;
+  now: number;
+}): Promise<number> {
+  if (!input.rejectAll && input.fields.size === 0) return 0;
+
+  const db = await getDb();
+  const pending = await db.getAllAsync<Recommendation>(
+    `SELECT * FROM recommendations
+     WHERE workout_exercise_id = ? AND status = 'pending'`,
+    input.workoutExerciseId,
+  );
+  if (pending.length === 0) return 0;
+
+  const toReject = input.rejectAll
+    ? pending
+    : pending.filter((row) => input.fields.has(row.field));
+  if (toReject.length === 0) return 0;
+
+  for (const row of toReject) {
+    await db.runAsync(
+      `UPDATE recommendations
+       SET status = 'rejected', updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      input.now,
+      row.id,
+    );
+    await enqueueSync({
+      entityType: "recommendation",
+      entityLocalId: row.id,
+      operation: "upsert",
+      payload: {
+        exerciseLocalId: row.exercise_id,
+        workoutExerciseLocalId: row.workout_exercise_id,
+        field: row.field,
+        currentValue: row.current_value,
+        proposedValue: row.proposed_value,
+        reason: row.reason,
+        status: "rejected",
+        ruleVersion: row.rule_version,
+      },
+    });
+  }
+
+  return toReject.length;
 }
 
 /** Persists a new exercise order for a session. Only rows that moved are written. */

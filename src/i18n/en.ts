@@ -318,6 +318,8 @@ const en = {
       "It leaves this session. Past logs stay in history.",
     trackingReps: "Reps",
     trackingDuration: "Duration",
+    recommendationsCleared:
+      "Pending progression suggestions for this exercise were cleared.",
   },
   sessionSheet: {
     name: "Session name",
@@ -545,6 +547,8 @@ const en = {
       add_duration:
         "Exceeded duration targets repeatedly — extend the time.",
       load_reduction: "Missed reps — consider a slight load reduction.",
+      duration_reduction:
+        "Missed duration targets — consider a shorter hold.",
       double_progression_load:
         "Rep range topped out — increase load (double progression).",
     },

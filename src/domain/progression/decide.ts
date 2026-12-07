@@ -7,7 +7,10 @@ import {
 
 export { roundLoad } from "@/domain/load";
 
-export const RULE_VERSION = "rules-v2";
+export const RULE_VERSION = "rules-v3";
+
+/** Floor for duration-target reductions. */
+export const MIN_DURATION_TARGET_SEC = 5;
 
 function hasLimitationsText(limitations: string | null | undefined): boolean {
   return typeof limitations === "string" && limitations.trim().length > 0;
@@ -18,6 +21,7 @@ export const PROGRESSION_REASON_CODES = [
   "add_rep",
   "add_duration",
   "load_reduction",
+  "duration_reduction",
   "double_progression_load",
 ] as const;
 
@@ -92,7 +96,7 @@ function hasUsableLoad(loadKg: number | null): boolean {
   return loadKg != null && loadKg > 0;
 }
 
-function durationIncrement(strategy: ProgressionStrategy): number {
+export function durationIncrement(strategy: ProgressionStrategy): number {
   if (strategy === "endurance") return 10;
   return 5;
 }
@@ -243,8 +247,8 @@ export function decideProgression(
   }
 
   // Downward: limitations never block reductions
-  if (avgDelta <= -1) {
-    if (trackingMode === "reps" && hasUsableLoad(loadKg)) {
+  if (trackingMode === "reps") {
+    if (avgDelta <= -1 && hasUsableLoad(loadKg)) {
       const current = loadKg!;
       return {
         field: "loadKg",
@@ -253,6 +257,23 @@ export function decideProgression(
         reason: "load_reduction",
       };
     }
+    return null;
+  }
+
+  // Duration mode: miss by at least one progression step → shorten the hold.
+  const durationStep = durationIncrement(strategy);
+  if (
+    avgDelta <= -durationStep &&
+    targetDurationSec != null &&
+    targetDurationSec > MIN_DURATION_TARGET_SEC
+  ) {
+    const current = targetDurationSec;
+    return {
+      field: "targetDurationSec",
+      current,
+      proposed: Math.max(MIN_DURATION_TARGET_SEC, current - durationStep),
+      reason: "duration_reduction",
+    };
   }
 
   return null;

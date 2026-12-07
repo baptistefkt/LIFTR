@@ -20,6 +20,7 @@ import { EmptyState } from "@/components/empty-state";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { showDialog } from "@/lib/dialog";
+import { showToast } from "@/lib/toast";
 import { openSession } from "@/lib/open-session";
 import { LOAD_EDIT_STEP_KG, normalizeLoadKg } from "@/domain/load";
 import { defaultPrescription } from "@/lib/exercise-defaults";
@@ -138,7 +139,7 @@ export default function SessionEditScreen() {
     setSavingExercise(true);
     const next = exerciseDraft;
     try {
-      await updateWorkoutExercise(next.id, {
+      const { rejectedCount } = await updateWorkoutExercise(next.id, {
         trackingMode: next.tracking_mode,
         sets: next.sets,
         targetReps: next.target_reps ?? null,
@@ -150,6 +151,9 @@ export default function SessionEditScreen() {
         current.map((row) => (row.id === next.id ? next : row)),
       );
       dismissExerciseEdit();
+      if (rejectedCount > 0) {
+        showToast({ message: t("sessionEdit.recommendationsCleared") });
+      }
     } finally {
       setSavingExercise(false);
     }

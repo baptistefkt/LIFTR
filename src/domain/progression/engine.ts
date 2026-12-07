@@ -33,7 +33,7 @@ type WorkoutExerciseRow = {
 };
 
 /**
- * Rules-first Progression Engine (rules-v2).
+ * Rules-first Progression Engine (rules-v3).
  * Creates pending recommendations; never auto-applies.
  * Uses locally cached athlete profile for goal/level/limitation strategies.
  */
@@ -105,8 +105,14 @@ export async function runProgressionEngine(workoutLogId: string) {
     });
 
     const avgDelta =
-      completed.reduce((sum, s) => sum + (s.reps_delta ?? 0), 0) /
-      Math.max(completed.length, 1);
+      we.tracking_mode === "duration"
+        ? completed.reduce((sum, s) => {
+            const actual = s.actual_duration_sec ?? s.target_duration_sec ?? 0;
+            const target = s.target_duration_sec ?? 0;
+            return sum + (actual - target);
+          }, 0) / Math.max(completed.length, 1)
+        : completed.reduce((sum, s) => sum + (s.reps_delta ?? 0), 0) /
+          Math.max(completed.length, 1);
 
     const decision = decideFromCachedProfile(profile, {
       trackingMode: we.tracking_mode,

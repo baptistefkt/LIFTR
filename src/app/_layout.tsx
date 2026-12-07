@@ -20,6 +20,7 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "@/providers/app-providers";
 import { DialogHost } from "@/components/dialog-host";
+import { ToastHost } from "@/components/toast-host";
 import { stackScreenOptions } from "@/theme/navigation";
 import { t } from "@/i18n";
 
@@ -86,6 +87,7 @@ export default function RootLayout() {
             options={{ title: t("nav.resetPassword") }}
           />
         </Stack>
+        <ToastHost />
         <DialogHost />
       </AppProviders>
     </GestureHandlerRootView>

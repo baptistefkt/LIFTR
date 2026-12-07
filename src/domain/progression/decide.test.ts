@@ -278,4 +278,64 @@ describe("decideProgression", () => {
       reason: "add_duration",
     });
   });
+
+  it("duration miss proposes duration_reduction", () => {
+    const result = decideProgression(
+      baseUp({
+        strategy: "hypertrophy",
+        trackingMode: "duration",
+        loadKg: null,
+        targetReps: null,
+        targetDurationSec: 40,
+        sessionsHit: 1,
+        allHitTargets: false,
+        avgDelta: -5,
+      }),
+    );
+    assert.deepEqual(result, {
+      field: "targetDurationSec",
+      current: 40,
+      proposed: 35,
+      reason: "duration_reduction",
+    });
+  });
+
+  it("duration near-miss below step does not deload", () => {
+    assert.equal(
+      decideProgression(
+        baseUp({
+          strategy: "hypertrophy",
+          trackingMode: "duration",
+          loadKg: null,
+          targetReps: null,
+          targetDurationSec: 40,
+          sessionsHit: 1,
+          allHitTargets: false,
+          avgDelta: -4,
+        }),
+      ),
+      null,
+    );
+  });
+
+  it("duration endurance deload uses 10s step and floors at 5s", () => {
+    const result = decideProgression(
+      baseUp({
+        strategy: "endurance",
+        trackingMode: "duration",
+        loadKg: null,
+        targetReps: null,
+        targetDurationSec: 12,
+        sessionsHit: 1,
+        allHitTargets: false,
+        avgDelta: -10,
+      }),
+    );
+    assert.deepEqual(result, {
+      field: "targetDurationSec",
+      current: 12,
+      proposed: 5,
+      reason: "duration_reduction",
+    });
+  });
 });

@@ -323,6 +323,8 @@ const fr = {
       "Il quitte cette séance. L’historique est conservé.",
     trackingReps: "Reps",
     trackingDuration: "Durée",
+    recommendationsCleared:
+      "Les suggestions de progression en attente pour cet exercice ont été effacées.",
   },
   sessionSheet: {
     name: "Nom de la séance",
@@ -557,6 +559,8 @@ const fr = {
         "Durées cibles dépassées plusieurs fois — prolongez le temps.",
       load_reduction:
         "Reps manquées — envisagez une légère réduction de charge.",
+      duration_reduction:
+        "Durées cibles manquées — envisagez une prise plus courte.",
       double_progression_load:
         "Plage de reps atteinte — augmentez la charge (double progression).",
     },
