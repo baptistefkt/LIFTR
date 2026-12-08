@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 5;
+export const SQLITE_SCHEMA_VERSION = 7;
 
 export type SqliteMigration = {
   version: number;
@@ -189,6 +189,39 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
   },
   {
     version: 5,
+    sql: `
+  CREATE TABLE IF NOT EXISTS schedule_entries (
+    id TEXT PRIMARY KEY NOT NULL,
+    session_template_id TEXT NOT NULL,
+    planned_date TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned',
+    updated_at INTEGER NOT NULL,
+    dirty INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (session_template_id) REFERENCES session_templates(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_schedule_entries_session_date
+    ON schedule_entries(session_template_id, planned_date);
+  CREATE INDEX IF NOT EXISTS idx_schedule_entries_date_status
+    ON schedule_entries(planned_date, status);
+  `,
+  },
+  {
+    // Unlocked badges only; XP, levels and mastery are derived from set history.
+    version: 6,
+    sql: `
+  CREATE TABLE IF NOT EXISTS achievements (
+    id TEXT PRIMARY KEY NOT NULL,
+    unlocked_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    dirty INTEGER NOT NULL DEFAULT 1
+  );
+  `,
+  },
+  {
+    // Repair: some dev databases were stamped version 5 without ever getting
+    // schedule_entries. Everything here is idempotent.
+    version: 7,
     sql: `
   CREATE TABLE IF NOT EXISTS schedule_entries (
     id TEXT PRIMARY KEY NOT NULL,

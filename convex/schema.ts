@@ -224,6 +224,16 @@ export default defineSchema({
     .index("by_user_local", ["userId", "localId"])
     .index("by_user_date", ["userId", "plannedDate"]),
 
+  /** Unlocked badges. `localId` is the badge id; XP and levels are derived. */
+  achievements: defineTable({
+    userId: v.id("users"),
+    localId: v.string(),
+    unlockedAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_local", ["userId", "localId"]),
+
   // Idempotency log only — payloads live on the entity tables, not here.
   // `payload` is optional for docs written before we stopped storing it.
   syncOperations: defineTable({

@@ -1,5 +1,12 @@
 import { getDb } from "@/db/client";
 import { getLocale } from "@/i18n";
+import { getCachedAthleteProfile } from "@/domain/athlete-profile-store";
+import { computeWeeklyStreak, isComeback } from "@/domain/gamification/streak";
+import {
+  classifySetPr,
+  type PriorBests,
+  type PrHit,
+} from "@/domain/gamification/pr";
 
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
@@ -66,9 +73,17 @@ export type PersonalRecord = {
 
 export type ProgressSnapshot = {
   sessionsThisWeek: number;
-  streakDays: number;
+  /** Consecutive weeks that hit the weekly session goal. */
+  streakWeeks: number;
+  weeklyGoal: number;
+  freezeBanked: boolean;
+  /** Training history exists but there has been a long gap. */
+  comeback: boolean;
   pendingSuggestions: number;
 };
+
+const DEFAULT_WEEKLY_GOAL = 3;
+const STREAK_LOOKBACK_WEEKS = 26;
 
 export type WeekDayActivity = {
   dayStart: number;
@@ -96,28 +111,47 @@ export async function getProgressSnapshot(): Promise<ProgressSnapshot> {
       )
     )?.count ?? 0;
 
-  const completedLogs = await db.getAllAsync<{ started_at: number }>(
+  const lookbackStart = weekStart - STREAK_LOOKBACK_WEEKS * WEEK_MS;
+  const recentLogs = await db.getAllAsync<{ started_at: number }>(
+    `SELECT started_at FROM workout_logs
+     WHERE status = 'completed' AND started_at >= ?`,
+    lookbackStart,
+  );
+  const perWeek = new Map<number, number>();
+  for (const row of recentLogs) {
+    const key = startOfWeek(row.started_at);
+    perWeek.set(key, (perWeek.get(key) ?? 0) + 1);
+  }
+  const pastWeeks: number[] = [];
+  for (let i = STREAK_LOOKBACK_WEEKS; i >= 1; i--) {
+    pastWeeks.push(perWeek.get(weekStart - i * WEEK_MS) ?? 0);
+  }
+
+  const profile = await getCachedAthleteProfile();
+  const weeklyGoal = Math.max(
+    1,
+    profile?.sessionsPerWeek ?? DEFAULT_WEEKLY_GOAL,
+  );
+  const streak = computeWeeklyStreak({
+    pastWeeks,
+    currentWeek: sessionsThisWeek,
+    goal: weeklyGoal,
+  });
+
+  const last = await db.getFirstAsync<{ started_at: number }>(
     `SELECT started_at FROM workout_logs
      WHERE status = 'completed'
-     ORDER BY started_at DESC
-     LIMIT 120`,
+     ORDER BY started_at DESC LIMIT 1`,
   );
 
-  const trained = new Set(
-    completedLogs.map((row) => startOfLocalDay(row.started_at)),
-  );
-  let streakDays = 0;
-  let cursor = startOfLocalDay(Date.now());
-  // If nothing today, start counting from yesterday so an open day doesn't break streak.
-  if (!trained.has(cursor)) {
-    cursor -= DAY_MS;
-  }
-  while (trained.has(cursor)) {
-    streakDays += 1;
-    cursor -= DAY_MS;
-  }
-
-  return { sessionsThisWeek, streakDays, pendingSuggestions };
+  return {
+    sessionsThisWeek,
+    streakWeeks: streak.weeks,
+    weeklyGoal,
+    freezeBanked: streak.freezeBanked,
+    comeback: isComeback(last?.started_at ?? null, Date.now()),
+    pendingSuggestions,
+  };
 }
 
 export async function listWeeklyVolume(
@@ -391,6 +425,177 @@ export async function listPersonalRecords(
     loadKg: row.load_kg,
     at: row.at,
   }));
+}
+
+export type RecapPr = PrHit & {
+  exerciseId: string;
+  exerciseName: string;
+};
+
+export type SessionRecap = {
+  volumeKg: number;
+  /** Percent change vs the previous completed run of the same session. */
+  volumeDeltaPct: number | null;
+  prs: RecapPr[];
+};
+
+type RecapSetRow = {
+  exercise_id: string;
+  exercise_name: string;
+  tracking_mode: "reps" | "duration";
+  load_kg: number | null;
+  actual_reps: number | null;
+  target_reps: number | null;
+  actual_duration_sec: number | null;
+};
+
+function setVolume(row: {
+  load_kg: number | null;
+  actual_reps: number | null;
+  target_reps: number | null;
+}) {
+  if (!row.load_kg || row.load_kg <= 0) return 0;
+  return row.load_kg * (row.actual_reps ?? row.target_reps ?? 0);
+}
+
+/** Totals and personal records for a (possibly still in-progress) workout. */
+export async function getSessionRecap(
+  workoutLogId: string,
+): Promise<SessionRecap> {
+  const db = await getDb();
+  const log = await db.getFirstAsync<{
+    started_at: number;
+    session_template_id: string | null;
+  }>(
+    "SELECT started_at, session_template_id FROM workout_logs WHERE id = ?",
+    workoutLogId,
+  );
+  if (!log) return { volumeKg: 0, volumeDeltaPct: null, prs: [] };
+
+  const rows = await db.getAllAsync<RecapSetRow>(
+    `SELECT s.exercise_id,
+            e.name as exercise_name,
+            COALESCE(we.tracking_mode, e.tracking_mode) as tracking_mode,
+            s.load_kg, s.actual_reps, s.target_reps, s.actual_duration_sec
+     FROM set_logs s
+     JOIN exercises e ON e.id = s.exercise_id
+     LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     WHERE s.workout_log_id = ? AND s.status = 'completed'`,
+    workoutLogId,
+  );
+
+  const volumeKg = rows.reduce((sum, row) => sum + setVolume(row), 0);
+
+  let volumeDeltaPct: number | null = null;
+  if (log.session_template_id) {
+    const previous = await db.getFirstAsync<{ id: string }>(
+      `SELECT id FROM workout_logs
+       WHERE status = 'completed'
+         AND session_template_id = ?
+         AND started_at < ?
+         AND id != ?
+       ORDER BY started_at DESC LIMIT 1`,
+      log.session_template_id,
+      log.started_at,
+      workoutLogId,
+    );
+    if (previous) {
+      const prevRows = await db.getAllAsync<{
+        load_kg: number | null;
+        actual_reps: number | null;
+        target_reps: number | null;
+      }>(
+        `SELECT load_kg, actual_reps, target_reps FROM set_logs
+         WHERE workout_log_id = ? AND status = 'completed'`,
+        previous.id,
+      );
+      const prevVolume = prevRows.reduce((sum, row) => sum + setVolume(row), 0);
+      if (prevVolume > 0) {
+        volumeDeltaPct = ((volumeKg - prevVolume) / prevVolume) * 100;
+      }
+    }
+  }
+
+  const byExercise = new Map<string, RecapSetRow[]>();
+  for (const row of rows) {
+    const list = byExercise.get(row.exercise_id) ?? [];
+    list.push(row);
+    byExercise.set(row.exercise_id, list);
+  }
+
+  const prs: RecapPr[] = [];
+  for (const [exerciseId, sets] of byExercise) {
+    const prior = await db.getFirstAsync<{
+      max_load: number | null;
+      max_reps: number | null;
+      max_duration: number | null;
+    }>(
+      `SELECT MAX(CASE WHEN s.load_kg > 0 THEN s.load_kg END) as max_load,
+              MAX(s.actual_reps) as max_reps,
+              MAX(s.actual_duration_sec) as max_duration
+       FROM set_logs s
+       JOIN workout_logs l ON l.id = s.workout_log_id
+       WHERE s.exercise_id = ?
+         AND s.status = 'completed'
+         AND l.status = 'completed'
+         AND l.id != ?
+         AND l.started_at < ?`,
+      exerciseId,
+      workoutLogId,
+      log.started_at,
+    );
+    const best = {
+      load: Math.max(0, ...sets.map((s) => s.load_kg ?? 0)),
+      reps: Math.max(0, ...sets.map((s) => s.actual_reps ?? 0)),
+      duration: Math.max(0, ...sets.map((s) => s.actual_duration_sec ?? 0)),
+    };
+    const hit = classifySetPr(
+      {
+        trackingMode: sets[0].tracking_mode ?? "reps",
+        loadKg: best.load || null,
+        reps: best.reps || null,
+        durationSec: best.duration || null,
+      },
+      {
+        maxLoadKg: prior?.max_load ?? null,
+        maxReps: prior?.max_reps ?? null,
+        maxDurationSec: prior?.max_duration ?? null,
+      },
+    );
+    if (hit) {
+      prs.push({
+        ...hit,
+        exerciseId,
+        exerciseName: sets[0].exercise_name,
+      });
+    }
+  }
+
+  return { volumeKg: Math.round(volumeKg), volumeDeltaPct, prs };
+}
+
+/** Best completed result per metric logged so far for an exercise. */
+export async function getExercisePriorBests(
+  exerciseId: string,
+): Promise<PriorBests> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{
+    max_load: number | null;
+    max_reps: number | null;
+    max_duration: number | null;
+  }>(
+    `SELECT MAX(CASE WHEN load_kg > 0 THEN load_kg END) as max_load,
+            MAX(actual_reps) as max_reps,
+            MAX(actual_duration_sec) as max_duration
+     FROM set_logs
+     WHERE exercise_id = ? AND status = 'completed'`,
+    exerciseId,
+  );
+  return {
+    maxLoadKg: row?.max_load ?? null,
+    maxReps: row?.max_reps ?? null,
+    maxDurationSec: row?.max_duration ?? null,
+  };
 }
 
 export async function listWeekActivity(): Promise<WeekDayActivity[]> {

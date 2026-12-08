@@ -33,6 +33,10 @@ import { StatSummary } from "@/components/stat-summary";
 import { TextField } from "@/components/text-field";
 import { FadeIn } from "@/components/fade-in";
 import { RecommendationList } from "@/components/recommendation-list";
+import { SessionRecapCard } from "@/components/session-recap";
+import { getSessionRecap, type SessionRecap } from "@/db/progress";
+import { badgeTitle } from "@/domain/gamification/format";
+import { showToast } from "@/lib/toast";
 import { icons } from "@/components/icon";
 import * as Haptics from "@/lib/haptics";
 import { formatDuration } from "@/lib/format";
@@ -82,6 +86,7 @@ export function SessionComplete({ state, clock }: Props) {
   const [revealed, setRevealed] = useState(!!reduced);
   const [step, setStep] = useState<"review" | "recommendations">("review");
   const [recs, setRecs] = useState<Recommendation[]>([]);
+  const [recap, setRecap] = useState<SessionRecap | null>(null);
   const createdRecIds = useRef<string[]>([]);
   const busy = useRef(false);
   const sequenceStarted = useRef(false);
@@ -103,6 +108,18 @@ export function SessionComplete({ state, clock }: Props) {
       ] as const,
     [t],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    getSessionRecap(state.workoutLogId)
+      .then((result) => {
+        if (!cancelled) setRecap(result);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [state.workoutLogId]);
 
   useEffect(() => {
     if (!reduced) return;
@@ -161,6 +178,15 @@ export function SessionComplete({ state, clock }: Props) {
             skipReason: skipReason || undefined,
           });
       createdRecIds.current = result.recommendationIds;
+      if (result.newBadgeIds.length > 0) {
+        void Haptics.recordAsync();
+        showToast({
+          tone: "accent",
+          message: t("gamification.badgeUnlocked", {
+            title: badgeTitle(result.newBadgeIds[result.newBadgeIds.length - 1]!),
+          }),
+        });
+      }
       if (result.recommendationIds.length === 0) {
         goHome();
         return;
@@ -351,6 +377,12 @@ export function SessionComplete({ state, clock }: Props) {
                 ]}
               />
             </FadeIn>
+
+            {recap ? (
+              <FadeIn delay={100} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
+                <SessionRecapCard recap={recap} />
+              </FadeIn>
+            ) : null}
 
             {state.hadSkip ? (
               <FadeIn delay={140} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>

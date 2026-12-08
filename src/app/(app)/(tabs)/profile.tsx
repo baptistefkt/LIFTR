@@ -13,6 +13,13 @@ import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { icons } from "@/components/icon";
+import { LevelBar } from "@/components/progression-section";
+import { BADGES } from "@/domain/gamification/achievements";
+import {
+  evaluateAndUnlockAchievements,
+  getGamificationSummary,
+  type GamificationSummary,
+} from "@/db/achievements";
 import { showDialog } from "@/lib/dialog";
 import { showToast } from "@/lib/toast";
 import {
@@ -38,6 +45,7 @@ export default function ProfileScreen() {
   const { signOut } = useAuthActions();
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(EMPTY_SYNC);
   const [syncing, setSyncing] = useState(false);
+  const [summary, setSummary] = useState<GamificationSummary | null>(null);
 
   const refreshSync = useCallback(async () => {
     const next = await getSyncStatus();
@@ -48,6 +56,13 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
+      // Catch up badges for history logged before achievements existed.
+      void evaluateAndUnlockAchievements()
+        .then(() => getGamificationSummary())
+        .then((next) => {
+          if (alive) setSummary(next);
+        })
+        .catch(() => {});
       void refreshSync().then((status) => {
         if (!alive) return;
         setSyncStatus(status);
@@ -151,30 +166,45 @@ export default function ProfileScreen() {
       <ScreenHeader title={t("profile.title")} />
       <Stack style={styles.sections}>
         <Card style={styles.identityCard}>
-          <View style={styles.identity}>
-            <View style={styles.avatar}>
-              <Text style={styles.initial}>{initial}</Text>
+          <Stack gap="md">
+            <View style={styles.identity}>
+              <View style={styles.avatar}>
+                <Text style={styles.initial}>{initial}</Text>
+              </View>
+              <View style={styles.identityCopy}>
+                <Text variant="heading" numberOfLines={1}>
+                  {user === undefined
+                    ? t("common.loading")
+                    : (email ?? t("profile.signedIn"))}
+                </Text>
+                <Text variant="caption">{t("profile.account")}</Text>
+              </View>
             </View>
-            <View style={styles.identityCopy}>
-              <Text variant="heading" numberOfLines={1}>
-                {user === undefined
-                  ? t("common.loading")
-                  : (email ?? t("profile.signedIn"))}
-              </Text>
-              <Text variant="caption">{t("profile.account")}</Text>
-            </View>
-          </View>
+            {summary ? <LevelBar level={summary.level} /> : null}
+          </Stack>
         </Card>
 
         <ListGroup>
+          <ListRow
+            title={t("gamification.achievementsRow")}
+            subtitle={
+              summary
+                ? t("gamification.achievementsSubtitle", {
+                    done: summary.unlocked.length,
+                    total: BADGES.length,
+                  })
+                : undefined
+            }
+            icon={icons.trophy}
+            iconTone="accent"
+            onPress={() => router.push("/(app)/achievements" as Href)}
+          />
           <ListRow
             title={t("profile.trainingProfile")}
             subtitle={trainingSubtitle}
             icon={icons.dumbbell}
             iconTone={hasData ? "accent" : "neutral"}
-            onPress={() =>
-              router.push("/(app)/training-profile" as Href)
-            }
+            onPress={() => router.push("/(app)/training-profile" as Href)}
           />
           <ListRow
             title={t("profile.appSettings")}
@@ -192,9 +222,7 @@ export default function ProfileScreen() {
               title={syncTitle}
               subtitle={syncSubtitle}
               icon={synced ? icons.cloudDone : icons.cloud}
-              iconTone={
-                synced ? "accent" : hasFailures ? "warning" : "warning"
-              }
+              iconTone={synced ? "accent" : hasFailures ? "warning" : "warning"}
               showChevron={!synced}
               onPress={synced ? undefined : () => void retrySync()}
               last

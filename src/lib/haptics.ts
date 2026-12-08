@@ -79,6 +79,18 @@ export async function celebrateAsync(): Promise<void> {
   await ExpoHaptics.impactAsync(heavy);
 }
 
+/** Short, crisp "you did it" accent for a mid-session personal record. */
+export async function recordAsync(): Promise<void> {
+  if (!hapticsEnabled) return;
+  if (Platform.OS === "android") {
+    Vibration.vibrate([0, 40, 90, 40, 90, 120]);
+    return;
+  }
+  await ExpoHaptics.impactAsync(ExpoHaptics.ImpactFeedbackStyle.Medium);
+  await sleep(110);
+  await ExpoHaptics.notificationAsync(ExpoHaptics.NotificationFeedbackType.Success);
+}
+
 /** Stop an in-flight Android celebrate pattern (no-op on iOS). */
 export function cancelCelebrate(): void {
   Vibration.cancel();

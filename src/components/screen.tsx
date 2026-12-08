@@ -1,4 +1,5 @@
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -52,8 +53,14 @@ export function Screen({
       (safe || safeTop ? insets.top : 0) + (padded ? spacing.md : 0),
     // Full-screen/safe layouts own the home indicator. Native tab scenes already
     // get a bottom SafeAreaView on Android, so they only need content spacing.
+    // Stack screens with a header: iOS adjusts the scroll inset automatically,
+    // Android (edge-to-edge) does not, so content ran under the nav bar.
     paddingBottom:
-      (safe && !hasFooter ? bottomInset : 0) + (padded ? spacing.lg : 0),
+      (safe && !hasFooter ? bottomInset : 0) +
+      (!safe && !safeTop && !hasFooter && Platform.OS === "android"
+        ? bottomInset
+        : 0) +
+      (padded ? spacing.lg : 0),
     paddingHorizontal: padded ? spacing.screen : 0,
     gap: padded ? spacing.md : 0,
   };

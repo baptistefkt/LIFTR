@@ -13,6 +13,7 @@ import { Icon, icons } from "@/components/icon";
 import { SkeletonRows } from "@/components/skeleton";
 import { FadeIn } from "@/components/fade-in";
 import { WeekActivity } from "@/components/week-activity";
+import { WeeklyGoal } from "@/components/weekly-goal";
 import { WorkoutLogRow } from "@/components/workout-log-row";
 import { HomeHeroPager } from "@/components/home-hero-pager";
 import {
@@ -25,6 +26,8 @@ import {
   listRecentWorkoutLogs,
   listWeekActivity,
   loadActiveSession,
+  getProgressSnapshot,
+  type ProgressSnapshot,
   type HomeHeroCard,
   type WeekDayActivity,
 } from "@/db/repositories";
@@ -44,15 +47,19 @@ export default function HomeScreen() {
   >([]);
   const [resumable, setResumable] = useState<ActiveSetState | null>(null);
   const [week, setWeek] = useState<WeekDayActivity[]>([]);
+  const [snapshot, setSnapshot] = useState<ProgressSnapshot | null>(null);
 
   const reload = useCallback(async () => {
-    const [stack, pending, logs, active, activity] = await Promise.all([
-      listHomeHeroStack(),
-      countPendingRecommendations(),
-      listRecentWorkoutLogs(RECENT_COUNT),
-      loadActiveSession<ActiveSetState>(),
-      listWeekActivity(),
-    ]);
+    const [stack, pending, logs, active, activity, progress] =
+      await Promise.all([
+        listHomeHeroStack(),
+        countPendingRecommendations(),
+        listRecentWorkoutLogs(RECENT_COUNT),
+        loadActiveSession<ActiveSetState>(),
+        listWeekActivity(),
+        getProgressSnapshot(),
+      ]);
+    setSnapshot(progress);
     setHero(stack);
     setPendingCount(pending);
     setRecent(logs);
@@ -104,7 +111,18 @@ export default function HomeScreen() {
               <Stack gap="sm">
                 <SectionHeader title={t("home.last7Days")} />
                 <Card>
-                  <WeekActivity days={week} />
+                  <Stack gap="md">
+                    {snapshot ? (
+                      <WeeklyGoal
+                        done={snapshot.sessionsThisWeek}
+                        goal={snapshot.weeklyGoal}
+                        streakWeeks={snapshot.streakWeeks}
+                        freezeBanked={snapshot.freezeBanked}
+                        comeback={snapshot.comeback}
+                      />
+                    ) : null}
+                    <WeekActivity days={week} />
+                  </Stack>
                 </Card>
               </Stack>
             ) : null}

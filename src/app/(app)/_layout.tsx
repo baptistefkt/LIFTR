@@ -61,6 +61,10 @@ export default function AppLayout() {
       />
       <Stack.Screen name="training-profile" options={{ headerShown: false }} />
       <Stack.Screen
+        name="achievements"
+        options={{ title: t("nav.achievements") }}
+      />
+      <Stack.Screen
         name="app-settings"
         options={{ title: t("nav.appSettings") }}
       />

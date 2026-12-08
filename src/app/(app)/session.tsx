@@ -43,6 +43,9 @@ import {
   type ActiveSetState,
 } from "@/domain/session/runtime";
 import { exerciseDisplayName } from "@/i18n/display";
+import { subscribePersonalRecord } from "@/domain/gamification/events";
+import { formatPrValue } from "@/domain/gamification/format";
+import { showToast } from "@/lib/toast";
 import { useT } from "@/providers/i18n-provider";
 
 /** How far the reps stepper may stray from the plan, in either direction. */
@@ -74,6 +77,20 @@ export default function SessionScreen() {
       deactivateKeepAwake("liftr-session");
     };
   }, []);
+
+  // A new best mid-session: crisp haptic and a quiet toast, no interruption.
+  useEffect(() => {
+    return subscribePersonalRecord((event) => {
+      void Haptics.recordAsync();
+      showToast({
+        tone: "accent",
+        message: t("gamification.prToast", {
+          name: exerciseDisplayName(event.exerciseName),
+          value: formatPrValue(event.metric, event.value),
+        }),
+      });
+    });
+  }, [t]);
 
   // Faster clock while a timer runs so the digit flips near the true second.
   // 100ms keeps the lag imperceptible without re-rendering the screen 20x/s.

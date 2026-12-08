@@ -9,6 +9,10 @@ import {
 } from "@/db/repositories";
 import { enqueueSync } from "@/domain/sync/queue";
 import { runProgressionEngine } from "@/domain/progression/engine";
+import { classifySetPr } from "@/domain/gamification/pr";
+import { emitPersonalRecord } from "@/domain/gamification/events";
+import { getExercisePriorBests } from "@/db/progress";
+import { evaluateAndUnlockAchievements } from "@/db/achievements";
 
 export type ActiveSetState = {
   workoutLogId: string;
@@ -134,6 +138,19 @@ export async function completeCurrentSet(
       ? null
       : (options?.actualDurationSec ?? current.target_duration_sec ?? null);
 
+  // Must run before the insert so the new set isn't compared against itself.
+  const prHit = skipped
+    ? null
+    : classifySetPr(
+        {
+          trackingMode: current.tracking_mode,
+          loadKg: current.load_kg ?? null,
+          reps: actualReps,
+          durationSec: actualDuration,
+        },
+        await getExercisePriorBests(current.exercise_id),
+      );
+
   await db.runAsync(
     `INSERT INTO set_logs
       (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
@@ -182,6 +199,13 @@ export async function completeCurrentSet(
     options?.rest !== false,
   );
   await saveActiveSession(next);
+  if (prHit) {
+    emitPersonalRecord({
+      ...prHit,
+      exerciseId: current.exercise_id,
+      exerciseName: current.exercise_name ?? "",
+    });
+  }
   return next;
 }
 
@@ -438,10 +462,14 @@ export async function finishSession(
   await markScheduleEntriesCompletedForSession(state.sessionId, endedAt);
 
   const recommendationIds = await runProgressionEngine(state.workoutLogId);
+  // Rewards must never block saving a finished session.
+  const newBadgeIds = await evaluateAndUnlockAchievements().catch(
+    () => [] as string[],
+  );
   await clearActiveSession();
   const { resyncSessionReminders } = await import("@/lib/session-reminders");
   void resyncSessionReminders();
-  return { recommendationIds };
+  return { recommendationIds, newBadgeIds };
 }
 
 /** Permanently removes an unfinished session and its sets. Not resumable. */

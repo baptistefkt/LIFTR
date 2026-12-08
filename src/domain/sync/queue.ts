@@ -12,7 +12,8 @@ export type SyncEntityType =
   | "setLog"
   | "sessionFeedback"
   | "recommendation"
-  | "scheduleEntry";
+  | "scheduleEntry"
+  | "achievement";
 
 export async function enqueueSync(input: {
   entityType: SyncEntityType;

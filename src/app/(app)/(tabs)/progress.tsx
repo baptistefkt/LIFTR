@@ -209,7 +209,7 @@ export default function ProgressScreen() {
             <StatSummary
               items={[
                 { label: t("progress.statThisWeek"), value: snapshot.sessionsThisWeek },
-                { label: t("progress.statDayStreak"), value: snapshot.streakDays },
+                { label: t("progress.statWeekStreak"), value: snapshot.streakWeeks },
                 { label: t("progress.statRecords"), value: records.length },
               ]}
             />
