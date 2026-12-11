@@ -15,20 +15,20 @@
  * - Prefer **one** accent signal per card (rim *or* glyph *or* number).
  */
 export const colors = {
-  bg: "#0A0A0B",
-  surface: "#141416",
-  surfaceRaised: "#1C1C1F",
-  surfacePressed: "#232327",
-  hairline: "rgba(255, 255, 255, 0.08)",
-  hairlineStrong: "rgba(255, 255, 255, 0.16)",
+  bg: "#16171B",
+  surface: "#202228",
+  surfaceRaised: "#2A2C33",
+  surfacePressed: "#33363E",
+  hairline: "rgba(255, 255, 255, 0.11)",
+  hairlineStrong: "rgba(255, 255, 255, 0.22)",
 
-  text: "#F5F5F4",
-  textSecondary: "#A1A1A6",
-  textMuted: "#85858D",
+  text: "#FAFAF9",
+  textSecondary: "#B8B9C0",
+  textMuted: "#9496A0",
 
   accent: "#C6F432",
   accentPressed: "#B3DE28",
-  accentText: "#0A0A0B",
+  accentText: "#16171B",
   accentSoft: "rgba(198, 244, 50, 0.12)",
   accentBorder: "rgba(198, 244, 50, 0.38)",
 
