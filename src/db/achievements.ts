@@ -145,10 +145,21 @@ async function loadStats(): Promise<{
   mastery: ExerciseMastery[];
 }> {
   const db = await getDb();
-  const [history, sessions, snapshot] = await Promise.all([
+  const [history, sessions, warmup, snapshot] = await Promise.all([
     scanHistory(),
     db.getFirstAsync<{ count: number }>(
       "SELECT COUNT(*) as count FROM workout_logs WHERE status = 'completed'",
+    ),
+    db.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) as count FROM (
+         SELECT s.workout_log_id
+         FROM set_logs s
+         JOIN workout_logs l ON l.id = s.workout_log_id
+         WHERE s.section = 'warmup' AND l.status = 'completed'
+         GROUP BY s.workout_log_id
+         HAVING SUM(CASE WHEN s.status = 'completed' THEN 1 ELSE 0 END) > 0
+            AND SUM(CASE WHEN s.status = 'skipped' THEN 1 ELSE 0 END) = 0
+       )`,
     ),
     getProgressSnapshot(),
   ]);
@@ -159,6 +170,7 @@ async function loadStats(): Promise<{
       totalVolumeKg: Math.round(history.totalVolumeKg),
       totalPrs: history.totalPrs,
       streakWeeks: snapshot.streakWeeks,
+      warmupSessions: warmup?.count ?? 0,
     },
     mastery: history.mastery,
   };

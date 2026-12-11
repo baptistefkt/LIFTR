@@ -15,13 +15,14 @@ import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 import { colors, radius, spacing } from "@/theme";
 
-const GROUPS: BadgeGroup[] = ["sessions", "records", "streak", "volume"];
+const GROUPS: BadgeGroup[] = ["sessions", "records", "streak", "warmup", "volume"];
 
 const GROUP_ICON: Record<BadgeGroup, IconName> = {
   sessions: icons.dumbbell,
   volume: icons.chart,
   records: icons.trophy,
   streak: icons.flame,
+  warmup: icons.sparkles,
 };
 
 const TIER_TONE = {

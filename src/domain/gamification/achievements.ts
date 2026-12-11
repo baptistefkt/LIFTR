@@ -11,9 +11,11 @@ export type AchievementStats = {
   totalPrs: number;
   /** Best weekly streak currently active (see `computeWeeklyStreak`). */
   streakWeeks: number;
+  /** Completed sessions whose warm-up was done in full (nothing skipped). */
+  warmupSessions: number;
 };
 
-export type BadgeGroup = "sessions" | "volume" | "records" | "streak";
+export type BadgeGroup = "sessions" | "volume" | "records" | "streak" | "warmup";
 
 export type BadgeDefinition = {
   id: string;
@@ -27,6 +29,7 @@ const groupValue: Record<BadgeGroup, (s: AchievementStats) => number> = {
   volume: (s) => s.totalVolumeKg,
   records: (s) => s.totalPrs,
   streak: (s) => s.streakWeeks,
+  warmup: (s) => s.warmupSessions,
 };
 
 const THRESHOLDS: Record<BadgeGroup, number[]> = {
@@ -34,6 +37,7 @@ const THRESHOLDS: Record<BadgeGroup, number[]> = {
   volume: [1_000, 10_000, 50_000, 100_000, 500_000],
   records: [1, 5, 15, 30, 75],
   streak: [2, 4, 8, 12, 26],
+  warmup: [1, 5, 15, 30, 75],
 };
 
 export const BADGES: BadgeDefinition[] = (

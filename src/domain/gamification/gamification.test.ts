@@ -116,6 +116,7 @@ const emptyStats = {
   totalVolumeKg: 0,
   totalPrs: 0,
   streakWeeks: 0,
+  warmupSessions: 0,
 };
 
 test("badges unlock once thresholds are met and never twice", () => {
@@ -144,4 +145,10 @@ test("mastery tiers", () => {
   assert.equal(masteryTier(8, 0), "bronze");
   assert.equal(masteryTier(20, 4), "silver");
   assert.equal(masteryTier(60, 10), "gold");
+});
+
+test("warm-up badges unlock from fully warmed-up sessions", () => {
+  const stats = { ...emptyStats, warmupSessions: 5 };
+  const ids = evaluateBadges(stats, new Set()).map((b) => b.id);
+  assert.deepEqual(ids.sort(), ["warmup_1", "warmup_5"]);
 });
