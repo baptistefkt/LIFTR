@@ -1,6 +1,12 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import { LIBRARY_EXERCISES } from "@/data/library";
+import {
+  WARMUP_EXERCISES,
+  WARMUP_REST_SEC,
+  getWarmupPreset,
+  type WarmupPresetId,
+} from "@/data/warmup-library";
 import { normalizeLoadKg } from "@/domain/load";
 import { t } from "@/i18n";
 import { enqueueSync } from "@/domain/sync/queue";
@@ -52,11 +58,15 @@ export type SessionTemplate = {
   schedule_weekdays?: string | null;
 };
 
+export type ExerciseOrigin = "library" | "custom" | "warmup";
+
+export type WorkoutSection = "warmup" | "main";
+
 export type Exercise = {
   id: string;
   name: string;
   tracking_mode: "reps" | "duration";
-  origin: "library" | "custom";
+  origin: ExerciseOrigin;
   muscle_groups?: string | null;
   equipment?: string | null;
 };
@@ -72,8 +82,41 @@ export type WorkoutExercise = {
   target_duration_sec?: number | null;
   load_kg?: number | null;
   rest_sec: number;
+  section: WorkoutSection;
   exercise_name?: string;
 };
+
+export function normalizeWorkoutSection(
+  value: string | null | undefined,
+): WorkoutSection {
+  return value === "warmup" ? "warmup" : "main";
+}
+
+function workoutExerciseSyncPayload(row: {
+  session_id: string;
+  exercise_id: string;
+  sort_order: number;
+  tracking_mode: "reps" | "duration";
+  sets: number;
+  target_reps?: number | null;
+  target_duration_sec?: number | null;
+  load_kg?: number | null;
+  rest_sec: number;
+  section?: string | null;
+}) {
+  return {
+    sessionLocalId: row.session_id,
+    exerciseLocalId: row.exercise_id,
+    sortOrder: row.sort_order,
+    trackingMode: row.tracking_mode,
+    sets: row.sets,
+    targetReps: row.target_reps ?? null,
+    targetDurationSec: row.target_duration_sec ?? null,
+    loadKg: row.load_kg ?? null,
+    restSec: row.rest_sec,
+    section: normalizeWorkoutSection(row.section),
+  };
+}
 
 export type Recommendation = {
   id: string;
@@ -146,6 +189,76 @@ export async function seedLibraryExercises() {
     }
 
     // Drop curated-library extras that are not used by templates, logs, or recs.
+    for (const row of stale) {
+      const used = await db.getFirstAsync<{ c: number }>(
+        `SELECT
+           (SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = ?) +
+           (SELECT COUNT(*) FROM set_logs WHERE exercise_id = ?) +
+           (SELECT COUNT(*) FROM recommendations WHERE exercise_id = ?) AS c`,
+        row.id,
+        row.id,
+        row.id,
+      );
+      if ((used?.c ?? 0) > 0) continue;
+      await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
+    }
+  });
+}
+
+/** Seed the static warm-up catalog into SQLite only — never sync to Convex. */
+export async function seedWarmupExercises() {
+  const db = await getDb();
+  const keep = new Set(
+    WARMUP_EXERCISES.map((item) => item.name.toLowerCase()),
+  );
+  const byName = new Map(
+    WARMUP_EXERCISES.map((item) => [item.name.toLowerCase(), item]),
+  );
+  const existing = await db.getAllAsync<{ id: string; name: string }>(
+    "SELECT id, name FROM exercises WHERE origin = 'warmup'",
+  );
+  const have = new Set(existing.map((row) => row.name.toLowerCase()));
+  const missing = WARMUP_EXERCISES.filter(
+    (item) => !have.has(item.name.toLowerCase()),
+  );
+  const stale = existing.filter((row) => !keep.has(row.name.toLowerCase()));
+  const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
+
+  if (missing.length === 0 && stale.length === 0 && refresh.length === 0) {
+    return;
+  }
+
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    for (const item of missing) {
+      const id = createId("ex");
+      await db.runAsync(
+        `INSERT INTO exercises
+          (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
+         VALUES (?, ?, NULL, ?, ?, 'warmup', 'duration', ?, 0)`,
+        id,
+        item.name,
+        JSON.stringify(item.muscleGroups),
+        item.equipment,
+        now,
+      );
+    }
+
+    for (const row of refresh) {
+      const item = byName.get(row.name.toLowerCase());
+      if (!item) continue;
+      await db.runAsync(
+        `UPDATE exercises
+         SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = 'duration', updated_at = ?
+         WHERE id = ?`,
+        item.name,
+        JSON.stringify(item.muscleGroups),
+        item.equipment,
+        now,
+        row.id,
+      );
+    }
+
     for (const row of stale) {
       const used = await db.getFirstAsync<{ c: number }>(
         `SELECT
@@ -406,7 +519,18 @@ export async function updateSession(
 export async function listExercises() {
   const db = await getDb();
   return db.getAllAsync<Exercise>(
-    "SELECT * FROM exercises ORDER BY origin ASC, name COLLATE NOCASE ASC",
+    `SELECT * FROM exercises
+     WHERE origin != 'warmup'
+     ORDER BY origin ASC, name COLLATE NOCASE ASC`,
+  );
+}
+
+export async function listWarmupExercises() {
+  const db = await getDb();
+  return db.getAllAsync<Exercise>(
+    `SELECT * FROM exercises
+     WHERE origin = 'warmup'
+     ORDER BY name COLLATE NOCASE ASC`,
   );
 }
 
@@ -441,14 +565,18 @@ export async function createCustomExercise(
 
 export async function listWorkoutExercises(sessionId: string) {
   const db = await getDb();
-  return db.getAllAsync<WorkoutExercise>(
+  const rows = await db.getAllAsync<WorkoutExercise>(
     `SELECT we.*, e.name as exercise_name
      FROM workout_exercises we
      JOIN exercises e ON e.id = we.exercise_id
      WHERE we.session_id = ?
-     ORDER BY we.sort_order ASC`,
+     ORDER BY CASE we.section WHEN 'warmup' THEN 0 ELSE 1 END, we.sort_order ASC`,
     sessionId,
   );
+  return rows.map((row) => ({
+    ...row,
+    section: normalizeWorkoutSection(row.section),
+  }));
 }
 
 export async function addWorkoutExercise(input: {
@@ -460,51 +588,147 @@ export async function addWorkoutExercise(input: {
   targetDurationSec?: number;
   loadKg?: number;
   restSec: number;
+  section?: WorkoutSection;
 }) {
   const db = await getDb();
   const id = createId("we");
   const now = Date.now();
-  const count = await db.getFirstAsync<{ c: number }>(
-    "SELECT COUNT(*) as c FROM workout_exercises WHERE session_id = ?",
+  const section = normalizeWorkoutSection(input.section);
+  const isWarmup = section === "warmup";
+  const trackingMode = isWarmup ? "duration" : input.trackingMode;
+  const sets = isWarmup ? 1 : input.sets;
+  const targetReps = isWarmup ? null : (input.targetReps ?? null);
+  const targetDurationSec = isWarmup
+    ? (input.targetDurationSec ?? 30)
+    : (input.targetDurationSec ?? null);
+  const loadKg = isWarmup ? null : normalizeLoadKg(input.loadKg);
+  const restSec = isWarmup
+    ? (input.restSec ?? WARMUP_REST_SEC)
+    : input.restSec;
+  // MAX + 1 (not COUNT) so deleting a middle row never causes duplicate order.
+  const last = await db.getFirstAsync<{ m: number | null }>(
+    `SELECT MAX(sort_order) as m FROM workout_exercises
+     WHERE session_id = ? AND section = ?`,
     input.sessionId,
+    section,
   );
-  const sortOrder = count?.c ?? 0;
-  const loadKg = normalizeLoadKg(input.loadKg);
+  const sortOrder = (last?.m ?? -1) + 1;
   await db.runAsync(
     `INSERT INTO workout_exercises
       (id, session_id, exercise_id, sort_order, tracking_mode, sets, target_reps,
-       target_duration_sec, load_kg, rest_sec, updated_at, dirty)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+       target_duration_sec, load_kg, rest_sec, section, updated_at, dirty)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     id,
     input.sessionId,
     input.exerciseId,
     sortOrder,
-    input.trackingMode,
-    input.sets,
-    input.targetReps ?? null,
-    input.targetDurationSec ?? null,
+    trackingMode,
+    sets,
+    targetReps,
+    targetDurationSec,
     loadKg,
-    input.restSec,
+    restSec,
+    section,
     now,
   );
   await enqueueSync({
     entityType: "workoutExercise",
     entityLocalId: id,
     operation: "upsert",
-    payload: {
-      sessionLocalId: input.sessionId,
-      exerciseLocalId: input.exerciseId,
-      sortOrder,
-      trackingMode: input.trackingMode,
-      sets: input.sets,
-      targetReps: input.targetReps ?? null,
-      targetDurationSec: input.targetDurationSec ?? null,
-      loadKg,
-      restSec: input.restSec,
-    },
+    payload: workoutExerciseSyncPayload({
+      session_id: input.sessionId,
+      exercise_id: input.exerciseId,
+      sort_order: sortOrder,
+      tracking_mode: trackingMode,
+      sets,
+      target_reps: targetReps,
+      target_duration_sec: targetDurationSec,
+      load_kg: loadKg,
+      rest_sec: restSec,
+      section,
+    }),
   });
   void resyncSessionReminders();
   return id;
+}
+
+/**
+ * Replace the session's warm-up block with a curated preset.
+ * Deletes existing warmup rows, then inserts preset steps.
+ */
+export async function applyWarmupPreset(
+  sessionId: string,
+  presetId: WarmupPresetId,
+) {
+  const preset = getWarmupPreset(presetId);
+  if (!preset) throw new Error(`Unknown warmup preset: ${presetId}`);
+
+  const db = await getDb();
+  const warmupCatalog = await listWarmupExercises();
+  const byName = new Map(
+    warmupCatalog.map((row) => [row.name.toLowerCase(), row]),
+  );
+
+  const existing = await db.getAllAsync<{ id: string }>(
+    `SELECT id FROM workout_exercises
+     WHERE session_id = ? AND section = 'warmup'`,
+    sessionId,
+  );
+
+  await db.withTransactionAsync(async () => {
+    for (const row of existing) {
+      await db.runAsync("DELETE FROM workout_exercises WHERE id = ?", row.id);
+      await enqueueSync({
+        entityType: "workoutExercise",
+        entityLocalId: row.id,
+        operation: "delete",
+        payload: {},
+      });
+    }
+
+    const now = Date.now();
+    for (let index = 0; index < preset.steps.length; index += 1) {
+      const step = preset.steps[index]!;
+      const exercise = byName.get(step.name.toLowerCase());
+      if (!exercise) {
+        throw new Error(`Warmup exercise missing from catalog: ${step.name}`);
+      }
+      const id = createId("we");
+      const restSec = WARMUP_REST_SEC;
+      await db.runAsync(
+        `INSERT INTO workout_exercises
+          (id, session_id, exercise_id, sort_order, tracking_mode, sets, target_reps,
+           target_duration_sec, load_kg, rest_sec, section, updated_at, dirty)
+         VALUES (?, ?, ?, ?, 'duration', 1, NULL, ?, NULL, ?, 'warmup', ?, 1)`,
+        id,
+        sessionId,
+        exercise.id,
+        index,
+        step.targetDurationSec,
+        restSec,
+        now,
+      );
+      await enqueueSync({
+        entityType: "workoutExercise",
+        entityLocalId: id,
+        operation: "upsert",
+        payload: workoutExerciseSyncPayload({
+          session_id: sessionId,
+          exercise_id: exercise.id,
+          sort_order: index,
+          tracking_mode: "duration",
+          sets: 1,
+          target_reps: null,
+          target_duration_sec: step.targetDurationSec,
+          load_kg: null,
+          rest_sec: restSec,
+          section: "warmup",
+        }),
+      });
+    }
+  });
+
+  void resyncSessionReminders();
 }
 
 export async function updateWorkoutExercise(
@@ -525,22 +749,37 @@ export async function updateWorkoutExercise(
   );
   if (!current) return { rejectedCount: 0 };
 
-  const trackingMode = patch.trackingMode ?? current.tracking_mode;
-  const sets = Math.max(1, patch.sets ?? current.sets);
+  const section = normalizeWorkoutSection(current.section);
+  const isWarmup = section === "warmup";
+
+  let trackingMode = patch.trackingMode ?? current.tracking_mode;
+  let sets = Math.max(1, patch.sets ?? current.sets);
   let targetReps =
     patch.targetReps === undefined ? (current.target_reps ?? null) : patch.targetReps;
   let targetDurationSec =
     patch.targetDurationSec === undefined
       ? (current.target_duration_sec ?? null)
       : patch.targetDurationSec;
-  const loadKg =
+  let loadKg =
     patch.loadKg === undefined
       ? (current.load_kg ?? null)
       : normalizeLoadKg(patch.loadKg);
   let restSec = Math.max(0, patch.restSec ?? current.rest_sec);
 
+  if (isWarmup) {
+    trackingMode = "duration";
+    sets = 1;
+    targetReps = null;
+    loadKg = null;
+    if (targetDurationSec == null || targetDurationSec < 1) {
+      targetDurationSec = 30;
+    }
+  }
+
   const modeChanged =
-    patch.trackingMode != null && patch.trackingMode !== current.tracking_mode;
+    !isWarmup &&
+    patch.trackingMode != null &&
+    patch.trackingMode !== current.tracking_mode;
 
   // Mode is per session exercise — seed a sensible target when switching.
   if (modeChanged) {
@@ -562,7 +801,7 @@ export async function updateWorkoutExercise(
   const changedFields = new Set<Recommendation["field"]>();
   if (modeChanged) {
     // Mode switch invalidates every pending suggestion for this slot.
-  } else {
+  } else if (!isWarmup) {
     if ((current.load_kg ?? null) !== loadKg) changedFields.add("loadKg");
     if ((current.target_reps ?? null) !== targetReps) {
       changedFields.add("targetReps");
@@ -591,17 +830,18 @@ export async function updateWorkoutExercise(
     entityType: "workoutExercise",
     entityLocalId: id,
     operation: "upsert",
-    payload: {
-      sessionLocalId: current.session_id,
-      exerciseLocalId: current.exercise_id,
-      sortOrder: current.sort_order,
-      trackingMode,
+    payload: workoutExerciseSyncPayload({
+      session_id: current.session_id,
+      exercise_id: current.exercise_id,
+      sort_order: current.sort_order,
+      tracking_mode: trackingMode,
       sets,
-      targetReps,
-      targetDurationSec,
-      loadKg,
-      restSec,
-    },
+      target_reps: targetReps,
+      target_duration_sec: targetDurationSec,
+      load_kg: loadKg,
+      rest_sec: restSec,
+      section,
+    }),
   });
 
   const rejectedCount = await supersedePendingRecommendations({
@@ -690,17 +930,10 @@ export async function reorderWorkoutExercises(
         entityType: "workoutExercise",
         entityLocalId: row.id,
         operation: "upsert",
-        payload: {
-          sessionLocalId: row.session_id,
-          exerciseLocalId: row.exercise_id,
-          sortOrder: index,
-          trackingMode: row.tracking_mode,
-          sets: row.sets,
-          targetReps: row.target_reps ?? null,
-          targetDurationSec: row.target_duration_sec ?? null,
-          loadKg: row.load_kg ?? null,
-          restSec: row.rest_sec,
-        },
+        payload: workoutExerciseSyncPayload({
+          ...row,
+          sort_order: index,
+        }),
       });
     }
   });
@@ -824,6 +1057,7 @@ type DurationExerciseRow = {
   target_duration_sec: number | null;
   rest_sec: number;
   sort_order: number;
+  section: string | null;
 };
 
 /** Loads prescriptions for many sessions and returns estimated duration (sec) by id. */
@@ -837,10 +1071,10 @@ async function estimatedDurationsBySessionId(
   const placeholders = sessionIds.map(() => "?").join(", ");
   const rows = await db.getAllAsync<DurationExerciseRow>(
     `SELECT session_id, tracking_mode, sets, target_reps, target_duration_sec,
-            rest_sec, sort_order
+            rest_sec, sort_order, section
      FROM workout_exercises
      WHERE session_id IN (${placeholders})
-     ORDER BY sort_order ASC`,
+     ORDER BY CASE section WHEN 'warmup' THEN 0 ELSE 1 END, sort_order ASC`,
     ...sessionIds,
   );
 
@@ -852,7 +1086,11 @@ async function estimatedDurationsBySessionId(
   }
 
   for (const id of sessionIds) {
-    map.set(id, estimateSessionDurationSec(bySession.get(id) ?? []));
+    const rowsForSession = (bySession.get(id) ?? []).map((row) => ({
+      ...row,
+      section: normalizeWorkoutSection(row.section),
+    }));
+    map.set(id, estimateSessionDurationSec(rowsForSession));
   }
   return map;
 }
@@ -874,7 +1112,8 @@ export async function getNextSession(): Promise<NextSession | null> {
   // Rotation pool only — weekly programs never participate.
   const sessions = await db.getAllAsync<NextSession>(
     `SELECT s.*, p.name as program_name,
-       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+       (SELECT COUNT(*) FROM workout_exercises we
+        WHERE we.session_id = s.id AND we.section = 'main') AS exercise_count
      FROM session_templates s
      JOIN programs p ON p.id = s.program_id
      WHERE p.status = 'active'
@@ -972,7 +1211,8 @@ export async function resolveSessionsForDate(
   type Candidate = NextSession & { schedule_mode: string };
   const candidates = await db.getAllAsync<Candidate>(
     `SELECT s.*, p.name as program_name, p.schedule_mode,
-       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+       (SELECT COUNT(*) FROM workout_exercises we
+        WHERE we.session_id = s.id AND we.section = 'main') AS exercise_count
      FROM session_templates s
      JOIN programs p ON p.id = s.program_id
      WHERE p.status = 'active'
@@ -1359,17 +1599,7 @@ async function applyRecommendationToTargets(row: Recommendation) {
     entityType: "workoutExercise",
     entityLocalId: exercise.id,
     operation: "upsert",
-    payload: {
-      sessionLocalId: exercise.session_id,
-      exerciseLocalId: exercise.exercise_id,
-      sortOrder: exercise.sort_order,
-      trackingMode: exercise.tracking_mode,
-      sets: exercise.sets,
-      targetReps: exercise.target_reps ?? null,
-      targetDurationSec: exercise.target_duration_sec ?? null,
-      loadKg: exercise.load_kg ?? null,
-      restSec: exercise.rest_sec,
-    },
+    payload: workoutExerciseSyncPayload(exercise),
   });
 }
 
@@ -1467,7 +1697,8 @@ export async function listProgramSummaries(): Promise<ProgramSummary[]> {
     exercise_count: number;
   }>(
     `SELECT s.program_id, s.name, s.sort_order, s.schedule_weekdays,
-       (SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id) AS exercise_count
+       (SELECT COUNT(*) FROM workout_exercises we
+        WHERE we.session_id = s.id AND we.section = 'main') AS exercise_count
      FROM session_templates s
      ORDER BY s.sort_order ASC, s.name ASC`,
   );
@@ -1527,7 +1758,8 @@ export async function listSessionSummaries(programId: string) {
     SessionTemplate & { exercise_count: number }
   >(
     `SELECT s.*, (
-       SELECT COUNT(*) FROM workout_exercises we WHERE we.session_id = s.id
+       SELECT COUNT(*) FROM workout_exercises we
+       WHERE we.session_id = s.id AND we.section = 'main'
      ) AS exercise_count
      FROM session_templates s
      WHERE s.program_id = ?

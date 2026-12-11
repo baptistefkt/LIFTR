@@ -34,11 +34,13 @@ import { initTimerSounds } from "@/lib/timer-sound";
 import {
   completeCurrentSet,
   endRest,
+  exerciseSection,
   extendRest,
   jumpToExercise,
   pauseSession,
   resumeSession,
   skipExercise,
+  skipWarmup,
   startSession,
   type ActiveSetState,
 } from "@/domain/session/runtime";
@@ -267,6 +269,8 @@ export default function SessionScreen() {
   const paused = state.pausedAt != null;
   const isRest = state.phase === "rest";
   const isDuration = current.tracking_mode === "duration";
+  const inWarmup = exerciseSection(current) === "warmup";
+  const showSetCounter = current.sets > 1;
   const durationTarget = current.target_duration_sec ?? 0;
   const durationRemaining =
     elapsedSec == null
@@ -287,12 +291,17 @@ export default function SessionScreen() {
               variant="filled"
               onPress={() => setListOpen(true)}
             />
-            <Text variant="label" tabular>
-              {t("session.exerciseOf", {
-                current: state.exerciseIndex + 1,
-                total: state.exercises.length,
-              })}
-            </Text>
+            <View style={styles.topCenter}>
+              {inWarmup ? (
+                <Pill label={t("session.warmup")} tone="accent" />
+              ) : null}
+              <Text variant="label" tabular>
+                {t("session.exerciseOf", {
+                  current: state.exerciseIndex + 1,
+                  total: state.exercises.length,
+                })}
+              </Text>
+            </View>
             <View style={styles.topActions}>
               <IconButton
                 icon={icons.pause}
@@ -366,12 +375,16 @@ export default function SessionScreen() {
               </View>
             ) : (
               <View style={styles.center}>
-                <Text variant="eyebrow">
-                  {t("session.setOf", {
-                    current: state.setIndex + 1,
-                    total: current.sets,
-                  })}
-                </Text>
+                {showSetCounter ? (
+                  <Text variant="eyebrow">
+                    {t("session.setOf", {
+                      current: state.setIndex + 1,
+                      total: current.sets,
+                    })}
+                  </Text>
+                ) : inWarmup ? (
+                  <Text variant="eyebrow">{t("session.warmup")}</Text>
+                ) : null}
                 <Text
                   variant="headline"
                   style={styles.centerText}
@@ -425,7 +438,9 @@ export default function SessionScreen() {
                     />
                   </View>
                 ) : null}
-                <SetDots total={current.sets} done={state.setIndex} />
+                {showSetCounter ? (
+                  <SetDots total={current.sets} done={state.setIndex} />
+                ) : null}
               </View>
             )}
 
@@ -468,6 +483,16 @@ export default function SessionScreen() {
                       });
                     }}
                   />
+                  {inWarmup ? (
+                    <Button
+                      label={t("session.skipWarmup")}
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => {
+                        void run(() => skipWarmup(state));
+                      }}
+                    />
+                  ) : null}
                   <Button
                     label={t("session.skipEllipsis")}
                     variant="tertiary"
@@ -519,74 +544,30 @@ export default function SessionScreen() {
           showsVerticalScrollIndicator={false}
           style={styles.list}
         >
-          <Stack gap="xxs">
-            {state.exercises.map((exercise, index) => {
-              const done = index < state.exerciseIndex;
-              const now_ = index === state.exerciseIndex;
-              const name = displayName(
-                exercise.exercise_name,
-                t("common.exercise"),
-              );
-              return (
-                <Pressable
-                  key={exercise.id}
-                  accessibilityRole="button"
-                  disabled={index <= state.exerciseIndex}
-                  onPress={() => {
-                    showDialog({
-                      title: t("session.skipAheadTitle"),
-                      message: t("session.skipAheadMessage", {
-                        name: displayName(
-                          exercise.exercise_name,
-                          t("common.thatExercise"),
-                        ),
-                      }),
-                      icon: icons.skip,
-                      iconTone: "warning",
-                      actions: [
-                        {
-                          label: t("session.skipAhead"),
-                          variant: "destructive",
-                          onPress: () => {
-                            setListOpen(false);
-                            void run(() => jumpToExercise(state, index));
-                          },
-                        },
-                        { label: t("common.cancel"), variant: "tertiary" },
-                      ],
-                    });
-                  }}
-                  style={[styles.listRow, now_ && styles.listRowActive]}
-                >
-                  <IconWell
-                    icon={
-                      done ? icons.checkmark : now_ ? icons.play : icons.circle
-                    }
-                    tone={now_ ? "accent" : "neutral"}
-                    size={32}
-                    round
-                  />
-                  <View style={styles.flex}>
-                    <Text
-                      numberOfLines={1}
-                      style={done ? styles.doneText : undefined}
-                    >
-                      {name}
-                    </Text>
-                    <Text variant="caption" numberOfLines={1}>
-                      {formatPrescription(exercise)}
-                    </Text>
-                  </View>
-                  {now_ ? (
-                    <View style={{ alignSelf: "center" }}>
-                      <Pill label={t("session.now")} tone="accent" />
-                    </View>
-                  ) : null}
-                  {!done && !now_ ? (
-                    <Icon name={icons.skip} size={14} tone="muted" />
-                  ) : null}
-                </Pressable>
-              );
+          <Stack gap="sm">
+            {renderSessionListSection({
+              title: t("session.warmup"),
+              entries: state.exercises
+                .map((exercise, index) => ({ exercise, index }))
+                .filter(({ exercise }) => exerciseSection(exercise) === "warmup"),
+              state,
+              t,
+              onJump: (index) => {
+                setListOpen(false);
+                void run(() => jumpToExercise(state, index));
+              },
+            })}
+            {renderSessionListSection({
+              title: t("sessionEdit.exercises"),
+              entries: state.exercises
+                .map((exercise, index) => ({ exercise, index }))
+                .filter(({ exercise }) => exerciseSection(exercise) !== "warmup"),
+              state,
+              t,
+              onJump: (index) => {
+                setListOpen(false);
+                void run(() => jumpToExercise(state, index));
+              },
             })}
           </Stack>
         </ScrollView>
@@ -597,7 +578,82 @@ export default function SessionScreen() {
 
 function displayName(name: string | null | undefined, fallback: string) {
   if (!name) return fallback;
-  return exerciseDisplayName(name, "library");
+  return exerciseDisplayName(name);
+}
+
+function renderSessionListSection(input: {
+  title: string;
+  entries: { exercise: ActiveSetState["exercises"][number]; index: number }[];
+  state: ActiveSetState;
+  t: (scope: string, options?: Record<string, unknown>) => string;
+  onJump: (index: number) => void;
+}) {
+  if (input.entries.length === 0) return null;
+  return (
+    <Stack gap="xxs">
+      <Text variant="eyebrow">{input.title}</Text>
+      {input.entries.map(({ exercise, index }) => {
+        const done = index < input.state.exerciseIndex;
+        const now_ = index === input.state.exerciseIndex;
+        const name = displayName(exercise.exercise_name, input.t("common.exercise"));
+        return (
+          <Pressable
+            key={exercise.id}
+            accessibilityRole="button"
+            disabled={index <= input.state.exerciseIndex}
+            onPress={() => {
+              showDialog({
+                title: input.t("session.skipAheadTitle"),
+                message: input.t("session.skipAheadMessage", {
+                  name: displayName(
+                    exercise.exercise_name,
+                    input.t("common.thatExercise"),
+                  ),
+                }),
+                icon: icons.skip,
+                iconTone: "warning",
+                actions: [
+                  {
+                    label: input.t("session.skipAhead"),
+                    variant: "destructive",
+                    onPress: () => input.onJump(index),
+                  },
+                  { label: input.t("common.cancel"), variant: "tertiary" },
+                ],
+              });
+            }}
+            style={[styles.listRow, now_ && styles.listRowActive]}
+          >
+            <IconWell
+              icon={done ? icons.checkmark : now_ ? icons.play : icons.circle}
+              tone={now_ ? "accent" : "neutral"}
+              size={32}
+              round
+            />
+            <View style={styles.flex}>
+              <Text
+                numberOfLines={1}
+                style={done ? styles.doneText : undefined}
+              >
+                {name}
+              </Text>
+              <Text variant="caption" numberOfLines={1}>
+                {formatPrescription(exercise)}
+              </Text>
+            </View>
+            {now_ ? (
+              <View style={{ alignSelf: "center" }}>
+                <Pill label={input.t("session.now")} tone="accent" />
+              </View>
+            ) : null}
+            {!done && !now_ ? (
+              <Icon name={icons.skip} size={14} tone="muted" />
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </Stack>
+  );
 }
 
 function SetDots({ total, done }: { total: number; done: number }) {
@@ -656,6 +712,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  topCenter: {
+    flex: 1,
+    alignItems: "center",
+    gap: spacing.xxs,
   },
   loading: {
     paddingTop: spacing.xl,

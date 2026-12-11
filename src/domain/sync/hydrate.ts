@@ -66,10 +66,10 @@ async function applyRemoteEntity(
   entityType: SyncEntityType,
   entity: RemoteEntity,
 ) {
-  // Static library stays device-local; skip any legacy library rows from cloud.
+  // Static catalogs stay device-local; skip library/warmup rows from cloud.
   if (
     entityType === "exercise" &&
-    entity.fields.origin === "library"
+    (entity.fields.origin === "library" || entity.fields.origin === "warmup")
   ) {
     return;
   }
@@ -225,7 +225,11 @@ async function upsertLocal(
         (f.description as string | null | undefined) ?? null,
         Array.isArray(f.muscleGroups) ? JSON.stringify(f.muscleGroups) : null,
         (f.equipment as string | null | undefined) ?? null,
-        f.origin === "library" ? "library" : "custom",
+        f.origin === "library"
+          ? "library"
+          : f.origin === "warmup"
+            ? "warmup"
+            : "custom",
         f.trackingMode === "duration" ? "duration" : "reps",
         stamp,
       );
@@ -234,8 +238,8 @@ async function upsertLocal(
       await db.runAsync(
         `INSERT INTO workout_exercises
           (id, session_id, exercise_id, sort_order, tracking_mode, sets, target_reps,
-           target_duration_sec, load_kg, rest_sec, updated_at, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+           target_duration_sec, load_kg, rest_sec, section, updated_at, dirty)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET
            session_id = excluded.session_id,
            exercise_id = excluded.exercise_id,
@@ -246,6 +250,7 @@ async function upsertLocal(
            target_duration_sec = excluded.target_duration_sec,
            load_kg = excluded.load_kg,
            rest_sec = excluded.rest_sec,
+           section = excluded.section,
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
@@ -258,6 +263,7 @@ async function upsertLocal(
         typeof f.targetDurationSec === "number" ? f.targetDurationSec : null,
         typeof f.loadKg === "number" ? f.loadKg : null,
         Number(f.restSec ?? 0),
+        f.section === "warmup" ? "warmup" : "main",
         stamp,
       );
       return;
@@ -290,8 +296,8 @@ async function upsertLocal(
         `INSERT INTO set_logs
           (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
            target_reps, actual_reps, reps_delta, target_duration_sec, actual_duration_sec,
-           load_kg, rest_extra_sec, updated_at, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+           load_kg, rest_extra_sec, section, updated_at, dirty)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET
            workout_log_id = excluded.workout_log_id,
            workout_exercise_id = excluded.workout_exercise_id,
@@ -305,6 +311,7 @@ async function upsertLocal(
            actual_duration_sec = excluded.actual_duration_sec,
            load_kg = excluded.load_kg,
            rest_extra_sec = excluded.rest_extra_sec,
+           section = excluded.section,
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
@@ -320,6 +327,7 @@ async function upsertLocal(
         typeof f.actualDurationSec === "number" ? f.actualDurationSec : null,
         typeof f.loadKg === "number" ? f.loadKg : null,
         typeof f.restExtraSec === "number" ? f.restExtraSec : null,
+        f.section === "warmup" ? "warmup" : "main",
         stamp,
       );
       return;

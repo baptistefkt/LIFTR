@@ -63,7 +63,9 @@ async function scanHistory() {
      JOIN workout_logs l ON l.id = s.workout_log_id
      JOIN exercises e ON e.id = s.exercise_id
      LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
-     WHERE s.status = 'completed' AND l.status = 'completed'
+     WHERE s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'
+       AND l.status = 'completed'
      ORDER BY s.exercise_id, l.started_at, l.id`,
   );
 

@@ -58,8 +58,10 @@ export async function runProgressionEngine(workoutLogId: string) {
     workoutLogId,
   );
 
-  const sets = await db.getAllAsync<SetRow>(
-    "SELECT * FROM set_logs WHERE workout_log_id = ?",
+  const sets = await db.getAllAsync<SetRow & { section?: string | null }>(
+    `SELECT * FROM set_logs
+     WHERE workout_log_id = ?
+       AND COALESCE(section, 'main') != 'warmup'`,
     workoutLogId,
   );
 
@@ -84,11 +86,11 @@ export async function runProgressionEngine(workoutLogId: string) {
       continue;
     }
 
-    const we = await db.getFirstAsync<WorkoutExerciseRow>(
+    const we = await db.getFirstAsync<WorkoutExerciseRow & { section?: string }>(
       "SELECT * FROM workout_exercises WHERE id = ?",
       exerciseSets[0]?.workout_exercise_id,
     );
-    if (!we) continue;
+    if (!we || we.section === "warmup") continue;
 
     const completed = exerciseSets.filter((s) => s.status === "completed");
     const skipped = exerciseSets.filter((s) => s.status === "skipped");
@@ -100,6 +102,7 @@ export async function runProgressionEngine(workoutLogId: string) {
       `SELECT COUNT(DISTINCT workout_log_id) as c
        FROM set_logs
        WHERE exercise_id = ? AND status = 'completed'
+         AND COALESCE(section, 'main') != 'warmup'
          AND COALESCE(load_kg, 0) = ?
          AND COALESCE(target_reps, 0) = ?
          AND COALESCE(target_duration_sec, 0) = ?`,

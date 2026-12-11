@@ -104,7 +104,11 @@ export default defineSchema({
     description: v.optional(v.string()),
     muscleGroups: v.optional(v.array(v.string())),
     equipment: v.optional(v.string()),
-    origin: v.union(v.literal("library"), v.literal("custom")),
+    origin: v.union(
+      v.literal("library"),
+      v.literal("custom"),
+      v.literal("warmup"),
+    ),
     trackingMode: v.union(v.literal("reps"), v.literal("duration")),
     updatedAt: v.number(),
   })
@@ -123,6 +127,8 @@ export default defineSchema({
     targetDurationSec: v.optional(v.number()),
     loadKg: v.optional(v.number()),
     restSec: v.number(),
+    /** Session block: warm-up vs working exercises. Optional for older clients. */
+    section: v.optional(v.union(v.literal("warmup"), v.literal("main"))),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])
@@ -161,6 +167,8 @@ export default defineSchema({
     actualDurationSec: v.optional(v.number()),
     loadKg: v.optional(v.number()),
     restExtraSec: v.optional(v.number()),
+    /** Copied from workout exercise at log time for analytics filtering. */
+    section: v.optional(v.union(v.literal("warmup"), v.literal("main"))),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])

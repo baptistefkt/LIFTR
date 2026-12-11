@@ -1,4 +1,7 @@
-import { defaultPrescription } from "@/lib/exercise-defaults";
+import {
+  defaultPrescription,
+  WARMUP_TO_MAIN_REST_SEC,
+} from "@/lib/exercise-defaults";
 
 /** Average seconds per controlled strength rep. */
 export const SEC_PER_REP = 3;
@@ -9,6 +12,7 @@ export type SessionDurationExercise = {
   target_reps?: number | null;
   target_duration_sec?: number | null;
   rest_sec: number;
+  section?: "warmup" | "main" | null;
 };
 
 function workSecPerSet(exercise: SessionDurationExercise): number {
@@ -23,9 +27,15 @@ function workSecPerSet(exercise: SessionDurationExercise): number {
   return reps * SEC_PER_REP;
 }
 
+function isWarmup(exercise: SessionDurationExercise): boolean {
+  return exercise.section === "warmup";
+}
+
 /**
  * Estimated session length in seconds from prescriptions.
  * Rest is counted after every set except the last set of the session.
+ * When the list crosses warmup → main, a fixed 30s transition is used
+ * instead of the last warmup exercise's rest.
  */
 export function estimateSessionDurationSec(
   exercises: readonly SessionDurationExercise[],
@@ -33,7 +43,8 @@ export function estimateSessionDurationSec(
   if (exercises.length === 0) return 0;
 
   let total = 0;
-  for (const exercise of exercises) {
+  for (let i = 0; i < exercises.length; i += 1) {
+    const exercise = exercises[i]!;
     const sets = Math.max(0, exercise.sets);
     if (sets === 0) continue;
     const rest = Math.max(0, exercise.rest_sec);
@@ -45,5 +56,38 @@ export function estimateSessionDurationSec(
     total -= Math.max(0, last.rest_sec);
   }
 
+  // Replace the last warmup rest (already counted as rest_sec, then possibly
+  // subtracted if it was the session last) with the fixed transition when
+  // a main block follows.
+  const firstMainIndex = exercises.findIndex((ex) => !isWarmup(ex));
+  if (firstMainIndex > 0) {
+    const lastWarmup = exercises[firstMainIndex - 1]!;
+    if (lastWarmup.sets > 0) {
+      // The loop added rest_sec after every set of lastWarmup. For a 1-set
+      // warmup move that is the last of the warmup block, that rest should
+      // become WARMUP_TO_MAIN_REST_SEC instead.
+      total -= Math.max(0, lastWarmup.rest_sec);
+      total += WARMUP_TO_MAIN_REST_SEC;
+    }
+  }
+
   return Math.max(0, total);
+}
+
+/** Estimated duration of only the warmup block (work + inter-move rest + optional transition). */
+export function estimateWarmupBlockDurationSec(
+  exercises: readonly SessionDurationExercise[],
+  options?: { includeTransitionToMain?: boolean },
+): number {
+  const warmup = exercises.filter(isWarmup);
+  if (warmup.length === 0) return 0;
+  let total = estimateSessionDurationSec(
+    warmup.map((ex) => ({ ...ex, section: "warmup" as const })),
+  );
+  // estimateSessionDurationSec alone won't add the 30s transition without a
+  // following main exercise — add it when requested.
+  if (options?.includeTransitionToMain) {
+    total += WARMUP_TO_MAIN_REST_SEC;
+  }
+  return total;
 }

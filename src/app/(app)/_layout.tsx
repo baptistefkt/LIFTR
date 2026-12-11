@@ -59,6 +59,10 @@ export default function AppLayout() {
         name="exercise-library"
         options={{ title: t("nav.addExercise") }}
       />
+      <Stack.Screen
+        name="warmup-library"
+        options={{ title: t("warmupLibrary.title") }}
+      />
       <Stack.Screen name="training-profile" options={{ headerShown: false }} />
       <Stack.Screen
         name="achievements"

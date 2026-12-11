@@ -5,7 +5,7 @@ import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { secureStorage } from "@/lib/secure-storage";
 import { getDb } from "@/db/client";
-import { seedLibraryExercises } from "@/db/repositories";
+import { seedLibraryExercises, seedWarmupExercises } from "@/db/repositories";
 import { flushSyncQueue } from "@/domain/sync/queue";
 import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { initHaptics } from "@/lib/haptics";
@@ -79,6 +79,7 @@ export function AppProviders({ children }: Props) {
       try {
         await getDb();
         await seedLibraryExercises();
+        await seedWarmupExercises();
         await initHaptics();
         // Decode countdown samples at launch; play() must stay sync later.
         await initTimerSounds();

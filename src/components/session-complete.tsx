@@ -365,14 +365,15 @@ export function SessionComplete({ state, clock }: Props) {
                   },
                   {
                     label: t("session.statExercises"),
-                    value: state.exercises.length,
+                    value: state.exercises.filter(
+                      (e) => e.section !== "warmup",
+                    ).length,
                   },
                   {
                     label: t("session.statSets"),
-                    value: state.exercises.reduce(
-                      (sum, e) => sum + e.sets,
-                      0,
-                    ),
+                    value: state.exercises
+                      .filter((e) => e.section !== "warmup")
+                      .reduce((sum, e) => sum + e.sets, 0),
                   },
                 ]}
               />
@@ -439,7 +440,9 @@ export function SessionComplete({ state, clock }: Props) {
                   <View style={styles.painChoices}>
                     <Text variant="label">{t("session.whichExercise")}</Text>
                     <View style={styles.chipWrap}>
-                      {state.exercises.map((exercise) => (
+                      {state.exercises
+                        .filter((exercise) => exercise.section !== "warmup")
+                        .map((exercise) => (
                         <Chip
                           key={exercise.id}
                           label={displayName(

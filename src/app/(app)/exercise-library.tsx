@@ -92,6 +92,7 @@ export default function ExerciseLibraryScreen() {
           if (!alive) return;
           const map: SelectedMap = {};
           for (const row of rows) {
+            if (row.section === "warmup") continue;
             const list = map[row.exercise_id] ?? [];
             list.push(row.id);
             map[row.exercise_id] = list;
@@ -196,6 +197,7 @@ export default function ExerciseLibraryScreen() {
           exerciseId: exercise.id,
           trackingMode: exercise.tracking_mode,
           ...defaults,
+          section: "main",
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const nextSelected = {

@@ -169,6 +169,7 @@ export async function listWeeklyVolume(
      FROM set_logs s
      JOIN workout_logs l ON l.id = s.workout_log_id
      WHERE s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'
        AND l.status = 'completed'
        AND l.started_at >= ?
        AND s.load_kg IS NOT NULL
@@ -216,6 +217,7 @@ export async function listTopExercisesForTrends(limit = 8) {
      FROM set_logs s
      JOIN exercises e ON e.id = s.exercise_id
      WHERE s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'
      GROUP BY s.exercise_id
      ORDER BY set_count DESC
      LIMIT ?`,
@@ -256,6 +258,7 @@ export async function listExerciseMetricTrend(
        JOIN workout_logs l ON l.id = s.workout_log_id
        WHERE s.exercise_id = ?
          AND s.status = 'completed'
+         AND COALESCE(s.section, 'main') != 'warmup'
          AND l.status = 'completed'
          AND s.load_kg IS NOT NULL
          AND s.load_kg > 0
@@ -283,6 +286,7 @@ export async function listExerciseMetricTrend(
        JOIN workout_logs l ON l.id = s.workout_log_id
        WHERE s.exercise_id = ?
          AND s.status = 'completed'
+         AND COALESCE(s.section, 'main') != 'warmup'
          AND l.status = 'completed'
        GROUP BY l.id
        ORDER BY l.started_at DESC
@@ -307,6 +311,7 @@ export async function listExerciseMetricTrend(
      JOIN workout_logs l ON l.id = s.workout_log_id
      WHERE s.exercise_id = ?
        AND s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'
        AND l.status = 'completed'
      GROUP BY l.id
      ORDER BY l.started_at DESC
@@ -362,7 +367,8 @@ export async function getWorkoutComparison(
      JOIN exercises e ON e.id = s.exercise_id
      LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
      WHERE s.workout_log_id = ?
-     ORDER BY COALESCE(we.sort_order, 0) ASC, s.set_number ASC`,
+     ORDER BY CASE COALESCE(s.section, we.section, 'main') WHEN 'warmup' THEN 0 ELSE 1 END,
+              COALESCE(we.sort_order, 0) ASC, s.set_number ASC`,
     workoutLogId,
   );
 
@@ -403,6 +409,7 @@ export async function listPersonalRecords(
      JOIN exercises e ON e.id = s.exercise_id
      JOIN workout_logs l ON l.id = s.workout_log_id
      WHERE s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'
        AND s.load_kg IS NOT NULL
        AND s.load_kg > 0
        AND s.load_kg = (
@@ -410,6 +417,7 @@ export async function listPersonalRecords(
          FROM set_logs s2
          WHERE s2.exercise_id = s.exercise_id
            AND s2.status = 'completed'
+           AND COALESCE(s2.section, 'main') != 'warmup'
            AND s2.load_kg IS NOT NULL
            AND s2.load_kg > 0
        )
@@ -480,7 +488,8 @@ export async function getSessionRecap(
      FROM set_logs s
      JOIN exercises e ON e.id = s.exercise_id
      LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
-     WHERE s.workout_log_id = ? AND s.status = 'completed'`,
+     WHERE s.workout_log_id = ? AND s.status = 'completed'
+       AND COALESCE(s.section, 'main') != 'warmup'`,
     workoutLogId,
   );
 
@@ -506,7 +515,8 @@ export async function getSessionRecap(
         target_reps: number | null;
       }>(
         `SELECT load_kg, actual_reps, target_reps FROM set_logs
-         WHERE workout_log_id = ? AND status = 'completed'`,
+         WHERE workout_log_id = ? AND status = 'completed'
+           AND COALESCE(section, 'main') != 'warmup'`,
         previous.id,
       );
       const prevVolume = prevRows.reduce((sum, row) => sum + setVolume(row), 0);
@@ -537,6 +547,7 @@ export async function getSessionRecap(
        JOIN workout_logs l ON l.id = s.workout_log_id
        WHERE s.exercise_id = ?
          AND s.status = 'completed'
+         AND COALESCE(s.section, 'main') != 'warmup'
          AND l.status = 'completed'
          AND l.id != ?
          AND l.started_at < ?`,
@@ -588,7 +599,8 @@ export async function getExercisePriorBests(
             MAX(actual_reps) as max_reps,
             MAX(actual_duration_sec) as max_duration
      FROM set_logs
-     WHERE exercise_id = ? AND status = 'completed'`,
+     WHERE exercise_id = ? AND status = 'completed'
+       AND COALESCE(section, 'main') != 'warmup'`,
     exerciseId,
   );
   return {

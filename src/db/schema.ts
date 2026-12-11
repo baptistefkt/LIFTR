@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 7;
+export const SQLITE_SCHEMA_VERSION = 8;
 
 export type SqliteMigration = {
   version: number;
@@ -237,6 +237,14 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
     ON schedule_entries(session_template_id, planned_date);
   CREATE INDEX IF NOT EXISTS idx_schedule_entries_date_status
     ON schedule_entries(planned_date, status);
+  `,
+  },
+  {
+    // Session warm-up section: workout exercises + denormalized set logs.
+    version: 8,
+    sql: `
+  ALTER TABLE workout_exercises ADD COLUMN section TEXT NOT NULL DEFAULT 'main';
+  ALTER TABLE set_logs ADD COLUMN section TEXT NOT NULL DEFAULT 'main';
   `,
   },
 ];

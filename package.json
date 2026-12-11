@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "convex:dev": "convex dev",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/domain/progression/decide.test.ts src/domain/load.test.ts src/lib/exercise-rank.test.ts src/lib/session-duration.test.ts src/domain/gamification/gamification.test.ts",
+    "test": "tsx --test src/domain/progression/decide.test.ts src/domain/load.test.ts src/lib/exercise-rank.test.ts src/lib/session-duration.test.ts src/domain/gamification/gamification.test.ts src/data/warmup-library.test.ts",
     "update:preview": "EXPO_PUBLIC_CONVEX_URL=https://necessary-crab-76.eu-west-1.convex.cloud npx eas-cli@latest update --channel preview --environment preview --platform android",
     "lint": "expo lint"
   },

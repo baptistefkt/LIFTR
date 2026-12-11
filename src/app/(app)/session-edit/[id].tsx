@@ -1,18 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
   Stack as RouterStack,
   router,
   useFocusEffect,
   useLocalSearchParams,
+  type Href,
 } from "expo-router";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
 import { Pill } from "@/components/pill";
-import { icons } from "@/components/icon";
+import { Icon, icons } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -31,7 +33,10 @@ import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
 import { ReorderList } from "@/components/reorder-list";
 import { formatEstimatedDuration, formatPrescription } from "@/lib/format";
-import { estimateSessionDurationSec } from "@/lib/session-duration";
+import {
+  estimateSessionDurationSec,
+  estimateWarmupBlockDurationSec,
+} from "@/lib/session-duration";
 import { SessionSheet } from "@/components/session-sheet";
 import {
   deleteSessionTemplate,
@@ -43,8 +48,9 @@ import {
   updateSession,
   updateWorkoutExercise,
   type WorkoutExercise,
+  type WorkoutSection,
 } from "@/db/repositories";
-import { spacing } from "@/theme";
+import { colors, spacing, typography } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
@@ -64,10 +70,13 @@ export default function SessionEditScreen() {
     useState<WorkoutExercise | null>(null);
   const [savingExercise, setSavingExercise] = useState(false);
   const [editingSession, setEditingSession] = useState(false);
-  const [reordering, setReordering] = useState(false);
+  const [reorderingSection, setReorderingSection] =
+    useState<WorkoutSection | null>(null);
   const [draft, setDraft] = useState<WorkoutExercise[]>([]);
   const [dragging, setDragging] = useState(false);
   const [ready, setReady] = useState(false);
+  /** Warm-up block stays collapsed so main exercises stay above the fold. */
+  const [warmupExpanded, setWarmupExpanded] = useState(false);
 
   const trackingModes = useMemo(
     () =>
@@ -79,6 +88,15 @@ export default function SessionEditScreen() {
         },
       ] as const,
     [t],
+  );
+
+  const warmupItems = useMemo(
+    () => items.filter((item) => item.section === "warmup"),
+    [items],
+  );
+  const mainItems = useMemo(
+    () => items.filter((item) => item.section !== "warmup"),
+    [items],
   );
 
   const reload = useCallback(async () => {
@@ -164,6 +182,30 @@ export default function SessionEditScreen() {
     [items],
   );
 
+  const warmupDurationRaw = useMemo(() => {
+    if (warmupItems.length === 0) return null;
+    const sec = estimateWarmupBlockDurationSec(warmupItems, {
+      includeTransitionToMain: mainItems.length > 0,
+    });
+    return formatEstimatedDuration(sec);
+  }, [warmupItems, mainItems.length]);
+
+  const warmupDurationLabel = useMemo(() => {
+    if (!warmupDurationRaw) return null;
+    return t("sessionEdit.warmupDuration", { duration: warmupDurationRaw });
+  }, [warmupDurationRaw, t]);
+
+  const warmupSummaryLabel = useMemo(() => {
+    if (warmupItems.length === 0 || !warmupDurationRaw) return null;
+    return t("sessionEdit.warmupSummary", {
+      count: warmupItems.length,
+      duration: warmupDurationRaw,
+    });
+  }, [warmupItems.length, warmupDurationRaw, t]);
+
+  const warmupDetailsOpen =
+    warmupExpanded || reorderingSection === "warmup";
+
   const reorderItems = useMemo(
     () =>
       draft.map((item) => ({
@@ -174,21 +216,27 @@ export default function SessionEditScreen() {
     [draft, t],
   );
 
-  function startReordering() {
-    setDraft(items);
-    setReordering(true);
+  function startReordering(section: WorkoutSection) {
+    if (section === "warmup") setWarmupExpanded(true);
+    setDraft(section === "warmup" ? warmupItems : mainItems);
+    setReorderingSection(section);
   }
 
   function cancelReordering() {
-    setReordering(false);
+    setReorderingSection(null);
     setDragging(false);
   }
 
   async function saveOrder() {
-    if (!id) return;
-    const changed = draft.some((item, index) => item.id !== items[index]?.id);
-    setItems(draft);
-    setReordering(false);
+    if (!id || !reorderingSection) return;
+    const baseline = reorderingSection === "warmup" ? warmupItems : mainItems;
+    const changed = draft.some((item, index) => item.id !== baseline[index]?.id);
+    if (reorderingSection === "warmup") {
+      setItems([...draft, ...mainItems]);
+    } else {
+      setItems([...warmupItems, ...draft]);
+    }
+    setReorderingSection(null);
     if (changed) {
       await reorderWorkoutExercises(
         id,
@@ -213,6 +261,14 @@ export default function SessionEditScreen() {
       params: { sessionId: id },
     });
 
+  const openWarmupLibrary = () => {
+    if (!id) return;
+    router.push({
+      pathname: "/(app)/warmup-library",
+      params: { sessionId: id },
+    } as unknown as Href);
+  };
+
   const weekdaysLabel = formatWeekdaysShort(weekdays);
   const schedulePill =
     scheduleMode === "weekly"
@@ -223,7 +279,13 @@ export default function SessionEditScreen() {
             | "warning",
         }
       : null;
-  const canStart = ready && !reordering && programActive && items.length > 0 && programId != null;
+  const canStart =
+    ready &&
+    !reorderingSection &&
+    programActive &&
+    items.length > 0 &&
+    programId != null;
+  const editingWarmup = exerciseDraft?.section === "warmup";
 
   const confirmDeleteSession = () => {
     showDialog({
@@ -255,9 +317,7 @@ export default function SessionEditScreen() {
       <Screen
         scrollEnabled={!dragging}
         footer={
-          // Training is the goal of a filled-in session, so it leads; adding
-          // exercises steps back to secondary. An empty session can only add.
-          reordering ? (
+          reorderingSection ? (
             <>
               <Button
                 size="lg"
@@ -304,11 +364,16 @@ export default function SessionEditScreen() {
               <View style={styles.meta}>
                 <Pill
                   label={
-                    items.length === 0
+                    mainItems.length === 0
                       ? t("sessionEdit.noExercises")
-                      : t("sessionEdit.exerciseCount", { count: items.length })
+                      : t("sessionEdit.exerciseCount", {
+                          count: mainItems.length,
+                        })
                   }
                 />
+                {warmupDurationLabel ? (
+                  <Pill label={warmupDurationLabel} />
+                ) : null}
                 {estimatedDurationLabel ? (
                   <Pill label={estimatedDurationLabel} />
                 ) : null}
@@ -342,43 +407,226 @@ export default function SessionEditScreen() {
         {!ready ? (
           <SkeletonRows count={3} />
         ) : items.length === 0 ? (
-          <EmptyState
-            icon={icons.dumbbell}
-            title={t("sessionEdit.emptyTitle")}
-            body={t("sessionEdit.emptyBody")}
-          />
+          <FadeIn>
+            <Stack gap="md">
+              <Stack gap="sm">
+                <SectionHeader
+                  title={t("sessionEdit.warmup")}
+                  actionLabel={t("sessionEdit.addWarmup")}
+                  actionIcon={icons.plus}
+                  onAction={openWarmupLibrary}
+                />
+                <Text variant="caption">{t("sessionEdit.warmupEmpty")}</Text>
+              </Stack>
+              <EmptyState
+                icon={icons.dumbbell}
+                title={t("sessionEdit.emptyTitle")}
+                body={t("sessionEdit.emptyBody")}
+              />
+            </Stack>
+          </FadeIn>
         ) : (
           <FadeIn>
-            <Stack gap="sm">
-              <SectionHeader
-                title={t("sessionEdit.exercises")}
-                actionLabel={
-                  items.length > 1 && !reordering
-                    ? t("common.reorder")
-                    : undefined
-                }
-                actionIcon={icons.reorder}
-                onAction={startReordering}
-              />
-              {reordering ? (
-                <>
-                  <Text variant="caption">{t("sessionEdit.reorderHint")}</Text>
-                  <ReorderList
-                    items={reorderItems}
-                    onReorder={applyDrop}
-                    onDragActiveChange={setDragging}
-                  />
-                </>
-              ) : (
-                items.map((item, index) => (
-                  <ExerciseCard
-                    key={item.id}
-                    index={index}
-                    item={item}
-                    onPress={() => openExerciseEdit(item)}
-                  />
-                ))
-              )}
+            <Stack gap="md">
+              <Stack gap="sm">
+                {warmupItems.length === 0 ? (
+                  <>
+                    <SectionHeader
+                      title={t("sessionEdit.warmup")}
+                      actionLabel={
+                        reorderingSection
+                          ? undefined
+                          : t("sessionEdit.addWarmup")
+                      }
+                      actionIcon={icons.plus}
+                      onAction={
+                        reorderingSection ? undefined : openWarmupLibrary
+                      }
+                    />
+                    <Text variant="caption">
+                      {t("sessionEdit.warmupEmpty")}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Card padded={false} style={styles.warmupList}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          warmupDetailsOpen
+                            ? t("sessionEdit.warmupCollapse")
+                            : t("sessionEdit.warmupExpandA11y")
+                        }
+                        accessibilityState={{ expanded: warmupDetailsOpen }}
+                        disabled={reorderingSection === "warmup"}
+                        onPress={() =>
+                          setWarmupExpanded((open) => !open)
+                        }
+                        style={({ pressed }) => [
+                          styles.warmupSummary,
+                          pressed && reorderingSection !== "warmup"
+                            ? styles.warmupRowPressed
+                            : null,
+                        ]}
+                      >
+                        <View style={styles.warmupSummaryCopy}>
+                          <Text variant="label">
+                            {t("sessionEdit.warmup")}
+                          </Text>
+                          {warmupSummaryLabel ? (
+                            <Text variant="caption">
+                              {warmupSummaryLabel}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <Icon
+                          name={
+                            warmupDetailsOpen
+                              ? icons.chevronUp
+                              : icons.chevronDown
+                          }
+                          size={14}
+                          tone="muted"
+                        />
+                      </Pressable>
+                      {warmupDetailsOpen ? (
+                        <>
+                          <View style={styles.warmupSeparator} />
+                          {reorderingSection === "warmup" ? (
+                            <View style={styles.warmupReorderPad}>
+                              <Text variant="caption">
+                                {t("sessionEdit.reorderHint")}
+                              </Text>
+                              <ReorderList
+                                items={reorderItems}
+                                onReorder={applyDrop}
+                                onDragActiveChange={setDragging}
+                              />
+                            </View>
+                          ) : (
+                            warmupItems.map((item, index) => {
+                              const name = displayExerciseName(
+                                item.exercise_name,
+                                t,
+                              );
+                              const last =
+                                index === warmupItems.length - 1;
+                              return (
+                                <View key={item.id}>
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t(
+                                      "exerciseCard.editA11y",
+                                      { name },
+                                    )}
+                                    onPress={() => openExerciseEdit(item)}
+                                    style={({ pressed }) => [
+                                      styles.warmupRow,
+                                      pressed
+                                        ? styles.warmupRowPressed
+                                        : null,
+                                    ]}
+                                  >
+                                    <Text
+                                      style={styles.warmupIndex}
+                                      tabular
+                                    >
+                                      {String(index + 1).padStart(2, "0")}
+                                    </Text>
+                                    <Text
+                                      style={styles.warmupName}
+                                      numberOfLines={1}
+                                    >
+                                      {name}
+                                    </Text>
+                                    <Text
+                                      style={styles.warmupDuration}
+                                      tabular
+                                    >
+                                      {item.target_duration_sec ?? 30}s
+                                    </Text>
+                                    <Icon
+                                      name={icons.chevronRight}
+                                      size={12}
+                                      tone="muted"
+                                    />
+                                  </Pressable>
+                                  {!last ? (
+                                    <View
+                                      style={styles.warmupSeparator}
+                                    />
+                                  ) : null}
+                                </View>
+                              );
+                            })
+                          )}
+                        </>
+                      ) : null}
+                    </Card>
+                    {warmupDetailsOpen &&
+                    reorderingSection !== "warmup" ? (
+                      <View style={styles.warmupExpandedActions}>
+                        <Button
+                          label={t("sessionEdit.addWarmup")}
+                          variant="tertiary"
+                          size="sm"
+                          icon={icons.plus}
+                          onPress={openWarmupLibrary}
+                        />
+                        {warmupItems.length > 1 ? (
+                          <Button
+                            label={t("common.reorder")}
+                            variant="tertiary"
+                            size="sm"
+                            icon={icons.reorder}
+                            onPress={() => startReordering("warmup")}
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </>
+                )}
+              </Stack>
+
+              <Stack gap="sm">
+                <SectionHeader
+                  title={t("sessionEdit.exercises")}
+                  actionLabel={
+                    mainItems.length > 1 && !reorderingSection
+                      ? t("common.reorder")
+                      : undefined
+                  }
+                  actionIcon={icons.reorder}
+                  onAction={
+                    mainItems.length > 1 && !reorderingSection
+                      ? () => startReordering("main")
+                      : undefined
+                  }
+                />
+                {reorderingSection === "main" ? (
+                  <>
+                    <Text variant="caption">
+                      {t("sessionEdit.reorderHint")}
+                    </Text>
+                    <ReorderList
+                      items={reorderItems}
+                      onReorder={applyDrop}
+                      onDragActiveChange={setDragging}
+                    />
+                  </>
+                ) : mainItems.length === 0 ? (
+                  <Text variant="caption">{t("sessionEdit.emptyBody")}</Text>
+                ) : (
+                  mainItems.map((item, index) => (
+                    <ExerciseCard
+                      key={item.id}
+                      index={index}
+                      item={item}
+                      onPress={() => openExerciseEdit(item)}
+                    />
+                  ))
+                )}
+              </Stack>
             </Stack>
           </FadeIn>
         )}
@@ -408,38 +656,17 @@ export default function SessionEditScreen() {
         {exerciseDraft ? (
           <>
             <Stack gap="xxs">
-              <Text variant="eyebrow">{t("sessionEdit.editExercise")}</Text>
+              <Text variant="eyebrow">
+                {editingWarmup
+                  ? t("sessionEdit.editWarmup")
+                  : t("sessionEdit.editExercise")}
+              </Text>
               <Text variant="title" numberOfLines={2}>
                 {displayExerciseName(exerciseDraft.exercise_name, t)}
               </Text>
             </Stack>
-            <Stack gap="xs">
-              <Text variant="label">{t("sessionEdit.trackedBy")}</Text>
-              <SegmentedControl
-                options={[...trackingModes]}
-                value={exerciseDraft.tracking_mode}
-                onChange={(trackingMode) =>
-                  patchExerciseDraft({ trackingMode })
-                }
-              />
-            </Stack>
-            <View style={styles.grid}>
-              <Stepper
-                label={t("sessionEdit.sets")}
-                value={exerciseDraft.sets}
-                min={1}
-                onChange={(sets) => patchExerciseDraft({ sets })}
-              />
-              {exerciseDraft.tracking_mode === "reps" ? (
-                <Stepper
-                  label={t("sessionEdit.trackingReps")}
-                  value={exerciseDraft.target_reps ?? 8}
-                  min={1}
-                  onChange={(targetReps) =>
-                    patchExerciseDraft({ targetReps })
-                  }
-                />
-              ) : (
+            {editingWarmup ? (
+              <View style={styles.grid}>
                 <Stepper
                   label={t("sessionEdit.seconds")}
                   value={exerciseDraft.target_duration_sec ?? 30}
@@ -449,29 +676,77 @@ export default function SessionEditScreen() {
                     patchExerciseDraft({ targetDurationSec })
                   }
                 />
-              )}
-            </View>
-            <View style={styles.grid}>
-              <Stepper
-                label={t("sessionEdit.loadKg")}
-                value={exerciseDraft.load_kg ?? 0}
-                min={0}
-                step={LOAD_EDIT_STEP_KG}
-                format={(value) =>
-                  value === 0 ? t("common.none") : String(value)
-                }
-                onChange={(loadKg) =>
-                  patchExerciseDraft({ loadKg: normalizeLoadKg(loadKg) })
-                }
-              />
-              <Stepper
-                label={t("sessionEdit.restSec")}
-                value={exerciseDraft.rest_sec}
-                min={0}
-                step={15}
-                onChange={(restSec) => patchExerciseDraft({ restSec })}
-              />
-            </View>
+                <Stepper
+                  label={t("sessionEdit.restSec")}
+                  value={exerciseDraft.rest_sec}
+                  min={0}
+                  step={5}
+                  onChange={(restSec) => patchExerciseDraft({ restSec })}
+                />
+              </View>
+            ) : (
+              <>
+                <Stack gap="xs">
+                  <Text variant="label">{t("sessionEdit.trackedBy")}</Text>
+                  <SegmentedControl
+                    options={[...trackingModes]}
+                    value={exerciseDraft.tracking_mode}
+                    onChange={(trackingMode) =>
+                      patchExerciseDraft({ trackingMode })
+                    }
+                  />
+                </Stack>
+                <View style={styles.grid}>
+                  <Stepper
+                    label={t("sessionEdit.sets")}
+                    value={exerciseDraft.sets}
+                    min={1}
+                    onChange={(sets) => patchExerciseDraft({ sets })}
+                  />
+                  {exerciseDraft.tracking_mode === "reps" ? (
+                    <Stepper
+                      label={t("sessionEdit.trackingReps")}
+                      value={exerciseDraft.target_reps ?? 8}
+                      min={1}
+                      onChange={(targetReps) =>
+                        patchExerciseDraft({ targetReps })
+                      }
+                    />
+                  ) : (
+                    <Stepper
+                      label={t("sessionEdit.seconds")}
+                      value={exerciseDraft.target_duration_sec ?? 30}
+                      min={5}
+                      step={5}
+                      onChange={(targetDurationSec) =>
+                        patchExerciseDraft({ targetDurationSec })
+                      }
+                    />
+                  )}
+                </View>
+                <View style={styles.grid}>
+                  <Stepper
+                    label={t("sessionEdit.loadKg")}
+                    value={exerciseDraft.load_kg ?? 0}
+                    min={0}
+                    step={LOAD_EDIT_STEP_KG}
+                    format={(value) =>
+                      value === 0 ? t("common.none") : String(value)
+                    }
+                    onChange={(loadKg) =>
+                      patchExerciseDraft({ loadKg: normalizeLoadKg(loadKg) })
+                    }
+                  />
+                  <Stepper
+                    label={t("sessionEdit.restSec")}
+                    value={exerciseDraft.rest_sec}
+                    min={0}
+                    step={15}
+                    onChange={(restSec) => patchExerciseDraft({ restSec })}
+                  />
+                </View>
+              </>
+            )}
             <Button
               label={t("common.save")}
               size="lg"
@@ -530,7 +805,7 @@ function displayExerciseName(
   fallbackKey: "exercise" | "thisExercise" = "exercise",
 ) {
   if (!name) return t(`common.${fallbackKey}`);
-  return exerciseDisplayName(name, "library");
+  return exerciseDisplayName(name);
 }
 
 function cloneExercise(item: WorkoutExercise): WorkoutExercise {
@@ -552,6 +827,21 @@ function applyExercisePatch(
   item: WorkoutExercise,
   patch: Parameters<typeof updateWorkoutExercise>[1],
 ): WorkoutExercise {
+  if (item.section === "warmup") {
+    return {
+      ...item,
+      tracking_mode: "duration",
+      sets: 1,
+      target_reps: null,
+      target_duration_sec:
+        patch.targetDurationSec === undefined
+          ? item.target_duration_sec
+          : patch.targetDurationSec,
+      load_kg: null,
+      rest_sec: patch.restSec ?? item.rest_sec,
+    };
+  }
+
   const nextMode = patch.trackingMode ?? item.tracking_mode;
   const switching = nextMode !== item.tracking_mode;
   const defaults = switching ? defaultPrescription(nextMode) : null;
@@ -597,5 +887,63 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: "row",
     gap: spacing.sm,
+  },
+  warmupSummary: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  warmupSummaryCopy: {
+    flex: 1,
+    gap: 2,
+    minWidth: 0,
+  },
+  warmupExpandedActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  warmupList: {
+    overflow: "hidden",
+  },
+  warmupReorderPad: {
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  warmupRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 40,
+  },
+  warmupRowPressed: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  warmupIndex: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.caption,
+    color: colors.textMuted,
+    width: 22,
+  },
+  warmupName: {
+    flex: 1,
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.body,
+    color: colors.text,
+    minWidth: 0,
+  },
+  warmupDuration: {
+    fontFamily: typography.family.medium,
+    fontSize: typography.size.caption,
+    color: colors.textSecondary,
+  },
+  warmupSeparator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
+    marginLeft: spacing.md + 22 + spacing.sm,
   },
 });

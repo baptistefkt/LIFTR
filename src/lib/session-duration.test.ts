@@ -98,4 +98,35 @@ describe("estimateSessionDurationSec", () => {
       5 * SEC_PER_REP,
     );
   });
+
+  it("uses a 30s transition between warmup and main", () => {
+    const exercises = [
+      ex({
+        tracking_mode: "duration",
+        sets: 1,
+        target_duration_sec: 45,
+        rest_sec: 5,
+        section: "warmup",
+      }),
+      ex({
+        tracking_mode: "duration",
+        sets: 1,
+        target_duration_sec: 30,
+        rest_sec: 5,
+        section: "warmup",
+      }),
+      ex({
+        tracking_mode: "reps",
+        sets: 1,
+        target_reps: 8,
+        rest_sec: 90,
+        section: "main",
+      }),
+    ];
+    // warmup: 45+30 work, 5 rest between; +30 transition; main: 24 work
+    assert.equal(
+      estimateSessionDurationSec(exercises),
+      45 + 5 + 30 + 30 + 8 * SEC_PER_REP,
+    );
+  });
 });

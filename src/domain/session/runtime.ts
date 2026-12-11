@@ -4,8 +4,10 @@ import {
   clearActiveSession,
   listWorkoutExercises,
   loadActiveSession,
+  normalizeWorkoutSection,
   saveActiveSession,
   type WorkoutExercise,
+  type WorkoutSection,
 } from "@/db/repositories";
 import { enqueueSync } from "@/domain/sync/queue";
 import { runProgressionEngine } from "@/domain/progression/engine";
@@ -13,6 +15,28 @@ import { classifySetPr } from "@/domain/gamification/pr";
 import { emitPersonalRecord } from "@/domain/gamification/events";
 import { getExercisePriorBests } from "@/db/progress";
 import { evaluateAndUnlockAchievements } from "@/db/achievements";
+import { WARMUP_TO_MAIN_REST_SEC } from "@/lib/exercise-defaults";
+
+function normalizeActiveExercises(
+  exercises: WorkoutExercise[],
+): WorkoutExercise[] {
+  return exercises.map((ex) => ({
+    ...ex,
+    section: normalizeWorkoutSection(ex.section),
+  }));
+}
+
+export function exerciseSection(ex: WorkoutExercise | undefined): WorkoutSection {
+  return normalizeWorkoutSection(ex?.section);
+}
+
+/** Index of the first main exercise, or exercises.length if none. */
+export function firstMainExerciseIndex(exercises: WorkoutExercise[]): number {
+  const index = exercises.findIndex(
+    (ex) => normalizeWorkoutSection(ex.section) === "main",
+  );
+  return index < 0 ? exercises.length : index;
+}
 
 export type ActiveSetState = {
   workoutLogId: string;
@@ -57,7 +81,10 @@ async function startSessionInner(sessionId: string, programId?: string) {
     if (existing.sessionId !== sessionId) {
       throw new Error("Another session is already in progress");
     }
-    return existing;
+    return {
+      ...existing,
+      exercises: normalizeActiveExercises(existing.exercises ?? []),
+    };
   }
 
   const exercises = await listWorkoutExercises(sessionId);
@@ -138,25 +165,29 @@ export async function completeCurrentSet(
       ? null
       : (options?.actualDurationSec ?? current.target_duration_sec ?? null);
 
+  const section = exerciseSection(current);
+
   // Must run before the insert so the new set isn't compared against itself.
-  const prHit = skipped
-    ? null
-    : classifySetPr(
-        {
-          trackingMode: current.tracking_mode,
-          loadKg: current.load_kg ?? null,
-          reps: actualReps,
-          durationSec: actualDuration,
-        },
-        await getExercisePriorBests(current.exercise_id),
-      );
+  // Warm-up sets never count toward PRs.
+  const prHit =
+    skipped || section === "warmup"
+      ? null
+      : classifySetPr(
+          {
+            trackingMode: current.tracking_mode,
+            loadKg: current.load_kg ?? null,
+            reps: actualReps,
+            durationSec: actualDuration,
+          },
+          await getExercisePriorBests(current.exercise_id),
+        );
 
   await db.runAsync(
     `INSERT INTO set_logs
       (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
        target_reps, actual_reps, reps_delta, target_duration_sec, actual_duration_sec,
-       load_kg, rest_extra_sec, updated_at, dirty)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+       load_kg, rest_extra_sec, section, updated_at, dirty)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     setId,
     state.workoutLogId,
     current.id,
@@ -170,6 +201,7 @@ export async function completeCurrentSet(
     actualDuration,
     current.load_kg ?? null,
     options?.extraRestSec ?? null,
+    section,
     now,
   );
 
@@ -190,6 +222,7 @@ export async function completeCurrentSet(
       actualDurationSec: actualDuration,
       loadKg: current.load_kg ?? null,
       restExtraSec: options?.extraRestSec ?? null,
+      section,
     },
   });
 
@@ -232,17 +265,41 @@ function advanceState(
     ? current
     : state.exercises[state.exerciseIndex + 1];
 
+  const crossingToMain =
+    !hasMoreSets &&
+    exerciseSection(current) === "warmup" &&
+    exerciseSection(nextExercise) === "main";
+  const restSec = crossingToMain
+    ? WARMUP_TO_MAIN_REST_SEC
+    : current.rest_sec;
+
   return {
     ...state,
     exerciseIndex: hasMoreSets ? state.exerciseIndex : state.exerciseIndex + 1,
     setIndex: hasMoreSets ? state.setIndex + 1 : 0,
     phase: rest ? "rest" : "work",
     restEndsAt: rest
-      ? Date.now() + (current.rest_sec + extraRestSec) * 1000
+      ? Date.now() + (restSec + extraRestSec) * 1000
       : null,
     workStartedAt:
       !rest && nextExercise?.tracking_mode === "duration" ? Date.now() : null,
   };
+}
+
+/** Skip every remaining warm-up exercise and land on the first main (or review). */
+export function skipWarmup(state: ActiveSetState) {
+  if (exerciseSection(state.exercises[state.exerciseIndex]) !== "warmup") {
+    return Promise.resolve(state);
+  }
+  const target = firstMainExerciseIndex(state.exercises);
+  if (target >= state.exercises.length) {
+    // Warm-up only session — skip everything left into review.
+    return skipWhile(
+      state,
+      (cursor) => cursor.phase !== "review" && cursor.phase !== "done",
+    );
+  }
+  return jumpToExercise(state, target);
 }
 
 export async function endRest(state: ActiveSetState) {
