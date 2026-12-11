@@ -10,7 +10,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.liftr.app",
-      "infoPlist": {}
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -34,8 +36,14 @@
         "expo-localization",
         {
           "supportedLocales": {
-            "ios": ["en", "fr"],
-            "android": ["en", "fr"]
+            "ios": [
+              "en",
+              "fr"
+            ],
+            "android": [
+              "en",
+              "fr"
+            ]
           }
         }
       ],
@@ -51,7 +59,9 @@
       [
         "react-native-audio-api",
         {
-          "androidPermissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
+          "androidPermissions": [
+            "android.permission.MODIFY_AUDIO_SETTINGS"
+          ]
         }
       ],
       [
@@ -60,7 +70,8 @@
           "enableRemoteNotifications": false,
           "color": "#16171B"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
