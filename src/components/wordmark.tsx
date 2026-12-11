@@ -1,6 +1,7 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/text";
-import { colors, radius, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, typography } from "@/theme";
 
 type Props = {
   size?: number;
@@ -8,6 +9,7 @@ type Props = {
 
 /** LIFTR wordmark: heavy tight caps with a lime full stop. */
 export function Wordmark({ size = 44 }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="LIFTR">
       <Text
@@ -33,17 +35,19 @@ export function Wordmark({ size = 44 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-  },
-  word: {
-    fontFamily: typography.family.extrabold,
-    color: colors.text,
-  },
-  dot: {
-    borderRadius: radius.full,
-    backgroundColor: colors.accent,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    row: {
+      flexDirection: "row" as const,
+      alignItems: "flex-end" as const,
+    },
+    word: {
+      fontFamily: typography.family.extrabold,
+      color: colors.text,
+    },
+    dot: {
+      borderRadius: radius.full,
+      backgroundColor: colors.accent,
+    },
+  };
+}

@@ -6,7 +6,8 @@ import { formatPrescription, formatRest } from "@/lib/format";
 import type { WorkoutExercise } from "@/db/repositories";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   index: number;
@@ -20,6 +21,7 @@ type Props = {
  */
 export function ExerciseCard({ index, item, onPress }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const name = item.exercise_name
     ? exerciseDisplayName(item.exercise_name)
     : t("common.exercise");
@@ -59,15 +61,16 @@ export function ExerciseCard({ index, item, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   card: {
     borderRadius: radius.md,
     gap: spacing.sm,
     paddingVertical: spacing.sm + 2,
   },
   top: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
   indexDot: {
@@ -77,14 +80,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairlineStrong,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   index: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.caption,
     color: colors.textSecondary,
-    fontVariant: ["tabular-nums"],
+    fontVariant: ["tabular-nums"] as const,
   },
   copy: {
     flex: 1,
@@ -97,8 +100,8 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   strip: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
     marginLeft: 28 + spacing.sm,
   },
@@ -115,4 +118,5 @@ const styles = StyleSheet.create({
     fontSize: typography.size.caption,
     color: colors.textSecondary,
   },
-});
+  };
+}

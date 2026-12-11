@@ -16,7 +16,8 @@ import { scheduleOnRN } from "react-native-worklets";
 import * as Haptics from "@/lib/haptics";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 
 export type ReorderItem = {
   id: string;
@@ -99,6 +100,7 @@ function ReorderRow({
   onDrop: (slots: Record<string, number>) => void;
   onDragActiveChange?: (active: boolean) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const id = item.id;
   const y = useSharedValue(initialSlot * ROW);
   const startY = useSharedValue(0);
@@ -198,19 +200,20 @@ function tick() {
   void Haptics.selectionAsync();
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   row: {
-    position: "absolute",
+    position: "absolute" as const,
     top: 0,
     left: 0,
     right: 0,
     height: ROW - GAP,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     paddingLeft: spacing.md,
     borderRadius: radius.md,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
@@ -230,7 +233,8 @@ const styles = StyleSheet.create({
   handle: {
     width: 56,
     height: "100%",
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
-});
+  };
+}

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
+import { TextInput, type TextInputProps, View } from "react-native";
 import { Text } from "@/components/text";
-import { colors, radius, spacing, typography } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing, typography } from "@/theme";
 
 type Props = TextInputProps & {
   label: string;
@@ -21,6 +22,8 @@ export function TextField({
   onBlur,
   ...props
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
 
   return (
@@ -63,39 +66,41 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    gap: spacing.xs,
-  },
-  field: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    backgroundColor: colors.surfaceRaised,
-    paddingHorizontal: spacing.md,
-  },
-  focused: {
-    borderColor: colors.accent,
-  },
-  errored: {
-    borderColor: colors.danger,
-  },
-  input: {
-    flex: 1,
-    minHeight: 52,
-    color: colors.text,
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.body,
-    paddingVertical: 0,
-  },
-  trailing: {
-    marginLeft: spacing.xs,
-  },
-  error: {
-    color: colors.danger,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    wrap: {
+      gap: spacing.xs,
+    },
+    field: {
+      minHeight: 52,
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      borderRadius: radius.md,
+      borderCurve: "continuous" as const,
+      borderWidth: 1.5,
+      borderColor: "transparent",
+      backgroundColor: colors.surfaceRaised,
+      paddingHorizontal: spacing.md,
+    },
+    focused: {
+      borderColor: colors.accent,
+    },
+    errored: {
+      borderColor: colors.danger,
+    },
+    input: {
+      flex: 1,
+      minHeight: 52,
+      color: colors.text,
+      fontFamily: typography.family.medium,
+      fontSize: typography.size.body,
+      paddingVertical: 0,
+    },
+    trailing: {
+      marginLeft: spacing.xs,
+    },
+    error: {
+      color: colors.danger,
+    },
+  };
+}

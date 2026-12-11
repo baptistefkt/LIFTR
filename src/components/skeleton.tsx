@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -7,7 +7,8 @@ import Animated, {
   withTiming,
   Easing,
 } from "react-native-reanimated";
-import { colors, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing } from "@/theme";
 
 type Props = {
   width?: number | `${number}%`;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function Skeleton({ width = "100%", height = 16, style }: Props) {
+  const styles = useThemedStyles(createStyles);
   const opacity = useSharedValue(0.4);
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export function Skeleton({ width = "100%", height = 16, style }: Props) {
 
 /** Placeholder that matches the hero card + list rhythm of the real screens. */
 export function SkeletonRows({ count = 3 }: { count?: number }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.rows}>
       {Array.from({ length: count }, (_, index) => (
@@ -57,29 +60,31 @@ export function SkeletonRows({ count = 3 }: { count?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: radius.sm,
-    borderCurve: "continuous",
-  },
-  rows: {
-    gap: spacing.sm,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    padding: spacing.md,
-  },
-  well: {
-    borderRadius: radius.sm,
-  },
-  copy: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    base: {
+      backgroundColor: colors.surfaceRaised,
+      borderRadius: radius.sm,
+      borderCurve: "continuous" as const,
+    },
+    rows: {
+      gap: spacing.sm,
+    },
+    row: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: spacing.sm,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderCurve: "continuous" as const,
+      padding: spacing.md,
+    },
+    well: {
+      borderRadius: radius.sm,
+    },
+    copy: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+  };
+}

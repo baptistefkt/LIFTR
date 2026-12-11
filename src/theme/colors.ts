@@ -2,8 +2,11 @@
  * Semantic color tokens. Screens and components must import from here —
  * never hardcode hex values in UI files.
  *
+ * Prefer `useColors()` from the theme provider so values follow light/dark.
+ * The `colors` export is the dark palette alias for rare static fallbacks.
+ *
  * Rules:
- * - `accent` (lime) means primary action, **selected/active** state, progress
+ * - `accent` means primary action, **selected/active** state, progress
  *   or PR. Selected chips, segmented tabs, switches (default), and choice
  *   cards all use accent — never a one-off white/inverted fill.
  * - Soft rims (`accentBorder` / `warningBorder` / `dangerBorder`) edge
@@ -14,7 +17,8 @@
  * - Icons are monochrome (`textSecondary`) unless they carry meaning.
  * - Prefer **one** accent signal per card (rim *or* glyph *or* number).
  */
-export const colors = {
+
+export const darkColors = {
   bg: "#16171B",
   surface: "#202228",
   surfaceRaised: "#2A2C33",
@@ -44,4 +48,45 @@ export const colors = {
   black: "#000000",
 } as const;
 
-export type ColorToken = keyof typeof colors;
+/** Warm stone + olive-lime — darker accent so fills and labels stay readable. */
+export const lightColors = {
+  bg: "#F3F4EF",
+  surface: "#FFFFFF",
+  surfaceRaised: "#E8EBE3",
+  surfacePressed: "#DCE0D6",
+  hairline: "rgba(26, 28, 24, 0.1)",
+  hairlineStrong: "rgba(26, 28, 24, 0.18)",
+
+  text: "#1A1C18",
+  textSecondary: "#5C6358",
+  textMuted: "#7A8274",
+
+  accent: "#5E7C12",
+  accentPressed: "#4E6810",
+  accentText: "#FFFFFF",
+  accentSoft: "rgba(94, 124, 18, 0.12)",
+  accentBorder: "rgba(94, 124, 18, 0.35)",
+
+  danger: "#E5484D",
+  dangerSoft: "rgba(229, 72, 77, 0.12)",
+  dangerBorder: "rgba(229, 72, 77, 0.35)",
+  warning: "#D97706",
+  warningSoft: "rgba(217, 119, 6, 0.12)",
+  warningBorder: "rgba(217, 119, 6, 0.35)",
+
+  overlay: "rgba(0, 0, 0, 0.45)",
+  white: "#FFFFFF",
+  black: "#000000",
+} as const;
+
+export const palettes = {
+  dark: darkColors,
+  light: lightColors,
+} as const;
+
+export type ThemeScheme = keyof typeof palettes;
+export type ColorTokens = (typeof palettes)[ThemeScheme];
+export type ColorToken = keyof ColorTokens;
+
+/** Dark palette alias — prefer `useColors()` in UI. */
+export const colors: ColorTokens = darkColors;

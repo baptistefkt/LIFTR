@@ -5,7 +5,8 @@ import { IconButton } from "@/components/icon-button";
 import { Pill } from "@/components/pill";
 import { Text } from "@/components/text";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   index: number;
@@ -33,6 +34,7 @@ export function SessionCard({
   onStart,
 }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   return (
     <Card
       onPress={onPress}
@@ -79,31 +81,32 @@ export function SessionCard({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   card: {
     borderRadius: radius.lg,
   },
   row: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.md,
   },
   indexWell: {
     width: 52,
     height: 52,
     borderRadius: radius.sm,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
     backgroundColor: colors.accentSoft,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.accentBorder,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   index: {
     fontFamily: typography.family.bold,
     fontSize: typography.size.heading,
     color: colors.accent,
-    fontVariant: ["tabular-nums"],
+    fontVariant: ["tabular-nums"] as const,
   },
   copy: {
     flex: 1,
@@ -116,9 +119,10 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
     marginTop: spacing.xxs,
   },
-});
+  };
+}

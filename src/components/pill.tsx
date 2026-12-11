@@ -1,7 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, spacing, typography } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing, typography } from "@/theme";
 
 type Tone = "neutral" | "accent" | "warning" | "danger";
 
@@ -13,34 +14,41 @@ type Props = {
   solid?: boolean;
 };
 
-const SOFT: Record<Tone, { bg: string; fg: string; border: string }> = {
-  neutral: {
-    bg: colors.surfaceRaised,
-    fg: colors.textSecondary,
-    border: colors.hairline,
-  },
-  accent: {
-    bg: colors.accentSoft,
-    fg: colors.accent,
-    border: colors.accentBorder,
-  },
-  warning: {
-    bg: colors.warningSoft,
-    fg: colors.warning,
-    border: colors.warningBorder,
-  },
-  danger: {
-    bg: colors.dangerSoft,
-    fg: colors.danger,
-    border: colors.dangerBorder,
-  },
-};
+function softPalette(
+  colors: ColorTokens,
+): Record<Tone, { bg: string; fg: string; border: string }> {
+  return {
+    neutral: {
+      bg: colors.surfaceRaised,
+      fg: colors.textSecondary,
+      border: colors.hairline,
+    },
+    accent: {
+      bg: colors.accentSoft,
+      fg: colors.accent,
+      border: colors.accentBorder,
+    },
+    warning: {
+      bg: colors.warningSoft,
+      fg: colors.warning,
+      border: colors.warningBorder,
+    },
+    danger: {
+      bg: colors.dangerSoft,
+      fg: colors.danger,
+      border: colors.dangerBorder,
+    },
+  };
+}
 
 export function Pill({ label, tone = "neutral", icon, solid }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const soft = softPalette(colors);
   const palette =
     solid && tone === "accent"
       ? { bg: colors.accent, fg: colors.accentText, border: colors.accent }
-      : SOFT[tone];
+      : soft[tone];
   return (
     <View
       style={[
@@ -59,20 +67,22 @@ export function Pill({ label, tone = "neutral", icon, solid }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 4,
-    paddingHorizontal: spacing.xs + 2,
-    paddingVertical: 3,
-    borderRadius: radius.full,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  text: {
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.eyebrow,
-    lineHeight: 16,
-  },
-});
+function createStyles(_colors: ColorTokens) {
+  return {
+    base: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      alignSelf: "flex-start" as const,
+      gap: 4,
+      paddingHorizontal: spacing.xs + 2,
+      paddingVertical: 3,
+      borderRadius: radius.full,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    text: {
+      fontFamily: typography.family.bold,
+      fontSize: typography.size.eyebrow,
+      lineHeight: 16,
+    },
+  };
+}

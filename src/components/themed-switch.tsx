@@ -5,7 +5,7 @@ import {
   accessibilityLabel as accessibilityLabelMod,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { colors } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
 
 export type SwitchTone = "accent" | "warning" | "danger";
 
@@ -21,11 +21,16 @@ type Props = {
   tone?: SwitchTone;
 };
 
-const TONE_COLOR: Record<SwitchTone, string> = {
-  accent: colors.accent,
-  warning: colors.warning,
-  danger: colors.danger,
-};
+function toneColor(colors: ColorTokens, tone: SwitchTone): string {
+  switch (tone) {
+    case "accent":
+      return colors.accent;
+    case "warning":
+      return colors.warning;
+    case "danger":
+      return colors.danger;
+  }
+}
 
 /** Native Expo UI switch. Always use this — never raw RN `Switch`. */
 export function ThemedSwitch({
@@ -34,7 +39,8 @@ export function ThemedSwitch({
   accessibilityLabel,
   tone = "accent",
 }: Props) {
-  const onColor = TONE_COLOR[tone];
+  const colors = useColors();
+  const onColor = toneColor(colors, tone);
 
   if (Platform.OS === "android") {
     return (

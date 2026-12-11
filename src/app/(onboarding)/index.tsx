@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import type { ColorTokens } from "@/providers/theme-provider";
+import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -28,7 +29,7 @@ import {
 } from "@/domain/equipment";
 import { HOME_HREF } from "@/lib/onboarding-gate";
 import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
-import { colors, spacing, typography } from "@/theme";
+import { useThemedStyles, spacing, typography } from "@/theme";
 import { t } from "@/i18n";
 import { useT } from "@/providers/i18n-provider";
 
@@ -72,6 +73,7 @@ function OnboardingWizard({
   initial: ProfileSnapshot;
   units: "metric" | "imperial";
 }) {
+  const styles = useThemedStyles(createStyles);
   const translate = useT();
   const saveStep = useMutation(api.athleteProfiles.saveStep);
   const skipOnboarding = useMutation(api.athleteProfiles.skipOnboarding);
@@ -353,20 +355,22 @@ function OnboardingWizard({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   progressWrap: {
     gap: spacing.sm,
   },
   stepLabel: {
-    textAlign: "right",
+    textAlign: "right" as const,
   },
   skipForNow: {
-    alignItems: "center",
+    alignItems: "center" as const,
     paddingVertical: spacing.xs,
   },
   skipForNowLabel: {
-    textAlign: "center",
+    textAlign: "center" as const,
     fontFamily: typography.family.medium,
     color: colors.textMuted,
   },
-});
+};
+}

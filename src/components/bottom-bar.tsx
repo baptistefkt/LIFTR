@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
@@ -17,6 +18,7 @@ type Props = {
  * thumb zone and above the home indicator (or tab bar).
  */
 export function BottomBar({ children, edge = "stack" }: Props) {
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const paddingBottom =
     edge === "tabs" ? spacing.sm : insets.bottom + spacing.sm;
@@ -27,13 +29,15 @@ export function BottomBar({ children, edge = "stack" }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    gap: spacing.sm,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.screen,
-    backgroundColor: colors.bg,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.hairline,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    bar: {
+      gap: spacing.sm,
+      paddingTop: spacing.sm,
+      paddingHorizontal: spacing.screen,
+      backgroundColor: colors.bg,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.hairline,
+    },
+  };
+}

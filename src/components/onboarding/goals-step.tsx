@@ -1,4 +1,5 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
+import type { ColorTokens } from "@/providers/theme-provider";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Chip } from "@/components/chip";
@@ -8,7 +9,7 @@ import {
   TRAINING_GOAL_OPTIONS,
   type TrainingGoal,
 } from "@/domain/athlete-profile";
-import { colors, spacing } from "@/theme";
+import { useThemedStyles, spacing } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 
 type Props = {
@@ -30,6 +31,7 @@ export function GoalsStep({
   onCustomGoalChange,
   primaryError,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
 
   function toggleSecondary(goal: TrainingGoal) {
@@ -101,13 +103,15 @@ export function GoalsStep({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.sm,
   },
   error: {
     color: colors.danger,
   },
-});
+};
+}

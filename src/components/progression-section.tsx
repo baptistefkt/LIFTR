@@ -13,7 +13,8 @@ import {
 import { badgeTitle } from "@/domain/gamification/format";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, useThemedStyles } from "@/theme";
 
 const GROUPS: BadgeGroup[] = ["sessions", "records", "streak", "warmup", "volume"];
 
@@ -40,6 +41,7 @@ function compact(value: number): string {
 /** Thin XP bar with a one-line caption. Compact enough for the profile header. */
 export function LevelBar({ level }: { level: LevelProgress }) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const percent = Math.round(level.fraction * 100);
   return (
     <Stack gap="xs">
@@ -72,6 +74,7 @@ type Props = {
 /** Full achievements view: badges by category, then exercise mastery. */
 export function AchievementsContent({ summary }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const { mastery, unlocked, stats } = summary;
   const unlockedIds = new Set(unlocked.map((u) => u.id));
 
@@ -208,13 +211,14 @@ export function AchievementsContent({ summary }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   flex: { flex: 1, gap: 2, minWidth: 0 },
   levelCard: { borderColor: colors.accentBorder },
   levelCaption: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
+    flexDirection: "row" as const,
+    alignItems: "baseline" as const,
+    justifyContent: "space-between" as const,
     gap: spacing.sm,
   },
   levelTitle: { color: colors.accent },
@@ -222,7 +226,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
-    overflow: "hidden",
+    overflow: "hidden" as const,
   },
   fill: {
     height: "100%",
@@ -230,13 +234,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   groupHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
+    flexDirection: "row" as const,
+    alignItems: "baseline" as const,
+    justifyContent: "space-between" as const,
   },
   grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
   },
   tile: {
@@ -244,13 +248,13 @@ const styles = StyleSheet.create({
     // including a short last row and the tile that carries a progress bar.
     width: "31%",
     minHeight: 112,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: "center" as const,
+    alignItems: "center" as const,
     gap: spacing.xs,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
     borderRadius: radius.md,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
     backgroundColor: colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
@@ -269,36 +273,37 @@ const styles = StyleSheet.create({
   // Further away: faded and flat.
   tileLocked: {
     opacity: 0.45,
-    borderStyle: "dashed",
+    borderStyle: "dashed" as const,
   },
   checkBadge: {
-    position: "absolute",
+    position: "absolute" as const,
     top: 6,
     right: 6,
     width: 16,
     height: 16,
     borderRadius: radius.full,
     backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   tileLabelEarned: {
     color: colors.accentText,
-    fontWeight: "700",
+    fontWeight: "700" as const,
   },
-  tileProgress: { alignSelf: "stretch", gap: 2 },
+  tileProgress: { alignSelf: "stretch" as const, gap: 2 },
   tileTrack: {
     height: 4,
     borderRadius: radius.full,
     backgroundColor: colors.hairlineStrong,
-    overflow: "hidden",
+    overflow: "hidden" as const,
   },
-  tileCount: { textAlign: "center", color: colors.accent },
-  tileLabel: { textAlign: "center" },
+  tileCount: { textAlign: "center" as const, color: colors.accent },
+  tileLabel: { textAlign: "center" as const },
   tileLabelLocked: { color: colors.textMuted },
   masteryRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
-});
+  };
+}

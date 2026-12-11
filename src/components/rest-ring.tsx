@@ -10,7 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { Text } from "@/components/text";
 import { useT } from "@/providers/i18n-provider";
-import { colors } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles } from "@/theme";
 
 type Props = {
   /** Absolute deadline (ms since epoch). */
@@ -34,8 +35,10 @@ export function RestRing({
   size = 240,
 }: Props) {
   const t = useT();
-  const radius = (size - STROKE) / 2;
-  const circumference = 2 * Math.PI * radius;
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const ringRadius = (size - STROKE) / 2;
+  const circumference = 2 * Math.PI * ringRadius;
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export function RestRing({
         <Circle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
+          r={ringRadius}
           stroke={colors.surfaceRaised}
           strokeWidth={STROKE}
           fill="none"
@@ -73,7 +76,7 @@ export function RestRing({
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
-          r={radius}
+          r={ringRadius}
           stroke={colors.accent}
           strokeWidth={STROKE}
           strokeLinecap="round"
@@ -95,13 +98,15 @@ export function RestRing({
   );
 }
 
-const styles = StyleSheet.create({
-  svg: {
-    position: "absolute",
-  },
-  center: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+function createStyles(_colors: ColorTokens) {
+  return {
+    svg: {
+      position: "absolute" as const,
+    },
+    center: {
+      ...StyleSheet.absoluteFill,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+  };
+}

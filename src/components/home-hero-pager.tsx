@@ -4,7 +4,6 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -19,7 +18,8 @@ import { openSession } from "@/lib/open-session";
 import { confirmDiscardSession } from "@/lib/confirm-discard";
 import { formatEstimatedDuration } from "@/lib/format";
 import type { HomeHeroCard } from "@/db/repositories";
-import { colors, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, useThemedStyles } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
@@ -32,6 +32,7 @@ const PAGE_GAP = spacing.sm;
 
 export function HomeHeroPager({ cards, onChanged }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const [rawPage, setPage] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
   // Cards can disappear (finish/discard) while the pager is on the last one.
@@ -108,6 +109,7 @@ function HeroCard({
   onChanged: () => void;
 }) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
 
   if (card.kind === "resume") {
     const { state } = card;
@@ -226,7 +228,8 @@ function cardKey(card: HomeHeroCard) {
   return `${card.kind}:${card.session.id}`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   wrap: {
     gap: spacing.sm,
   },
@@ -241,11 +244,11 @@ const styles = StyleSheet.create({
     borderColor: colors.warningBorder,
   },
   heroTop: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
   },
   dots: {
-    flexDirection: "row",
-    justifyContent: "center",
+    flexDirection: "row" as const,
+    justifyContent: "center" as const,
     gap: spacing.xs,
   },
   dot: {
@@ -258,4 +261,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     width: 16,
   },
-});
+  };
+}

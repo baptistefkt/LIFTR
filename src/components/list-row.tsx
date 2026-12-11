@@ -4,7 +4,8 @@ import { Text } from "@/components/text";
 import { Icon, icons, type IconName } from "@/components/icon";
 import { IconWell } from "@/components/icon-well";
 import { Card } from "@/components/card";
-import { colors, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, spacing, typography } from "@/theme";
 
 type RowProps = {
   title: string;
@@ -46,6 +47,7 @@ export function ListRow({
   last,
   accessibilityLabel,
 }: RowProps) {
+  const styles = useThemedStyles(createStyles);
   const interactive = !!onPress || !!onLongPress;
   const chevron = showChevron ?? !!onPress;
   const lead = leading ?? (icon ? <IconWell icon={icon} tone={iconTone} size={WELL} /> : null);
@@ -94,33 +96,35 @@ export function ListRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    minHeight: 60,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  title: {
-    fontSize: typography.size.body,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
-  },
-  pressed: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  leading: {
-    width: WELL,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  copy: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    row: {
+      minHeight: 60,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: spacing.sm,
+    },
+    title: {
+      fontSize: typography.size.body,
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.hairline,
+    },
+    pressed: {
+      backgroundColor: colors.surfaceRaised,
+    },
+    leading: {
+      width: WELL,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    copy: {
+      flex: 1,
+      gap: 2,
+      minWidth: 0,
+    },
+  };
+}

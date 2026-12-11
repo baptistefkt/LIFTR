@@ -1,7 +1,8 @@
-import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { type StyleProp, type ViewStyle } from "react-native";
 import { PressableScale } from "@/components/pressable-scale";
 import { Icon, type IconName, type IconTone } from "@/components/icon";
-import { colors, radius, touchTarget } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, touchTarget } from "@/theme";
 
 type Props = {
   icon: IconName;
@@ -25,6 +26,7 @@ export function IconButton({
   disabled,
   style,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -49,21 +51,23 @@ export function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
-  base: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filled: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  accent: {
-    backgroundColor: colors.accent,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    base: {
+      width: touchTarget,
+      height: touchTarget,
+      borderRadius: radius.full,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    filled: {
+      backgroundColor: colors.surfaceRaised,
+    },
+    accent: {
+      backgroundColor: colors.accent,
+    },
+    disabled: {
+      opacity: 0.4,
+    },
+  };
+}

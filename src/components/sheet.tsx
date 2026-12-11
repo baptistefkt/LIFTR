@@ -22,7 +22,8 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useT } from "@/providers/i18n-provider";
-import { colors, motion, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, motion, radius, spacing } from "@/theme";
 
 type Props = {
   visible: boolean;
@@ -51,6 +52,7 @@ export function Sheet({
   size = "half",
 }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
@@ -142,33 +144,35 @@ export function Sheet({
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderCurve: "continuous",
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.screen,
-    gap: spacing.md,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: radius.full,
-    backgroundColor: colors.hairlineStrong,
-    marginBottom: spacing.xxs,
-  },
-  body: {
-    gap: spacing.md,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    root: {
+      flex: 1,
+      justifyContent: "flex-end" as const,
+    },
+    backdrop: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlay,
+    },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      borderCurve: "continuous" as const,
+      paddingTop: spacing.sm,
+      paddingHorizontal: spacing.screen,
+      gap: spacing.md,
+    },
+    handle: {
+      alignSelf: "center" as const,
+      width: 36,
+      height: 5,
+      borderRadius: radius.full,
+      backgroundColor: colors.hairlineStrong,
+      marginBottom: spacing.xxs,
+    },
+    body: {
+      gap: spacing.md,
+    },
+  };
+}

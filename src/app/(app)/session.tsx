@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import type { ColorTokens } from "@/providers/theme-provider";
 import {
   AppState,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -24,7 +24,7 @@ import { Sheet } from "@/components/sheet";
 import { SessionComplete } from "@/components/session-complete";
 import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
-import { colors, radius, spacing } from "@/theme";
+import { useThemedStyles, radius, spacing } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
 import { showDialog } from "@/lib/dialog";
 import { confirmLeaveSession } from "@/lib/confirm-discard";
@@ -54,6 +54,7 @@ import { useT } from "@/providers/i18n-provider";
 const MAX_REPS_DELTA = 5;
 
 export default function SessionScreen() {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   const params = useLocalSearchParams<{
     sessionId?: string;
@@ -545,30 +546,30 @@ export default function SessionScreen() {
           style={styles.list}
         >
           <Stack gap="sm">
-            {renderSessionListSection({
-              title: t("session.warmup"),
-              entries: state.exercises
+            <SessionListSection
+              title={t("session.warmup")}
+              entries={state.exercises
                 .map((exercise, index) => ({ exercise, index }))
-                .filter(({ exercise }) => exerciseSection(exercise) === "warmup"),
-              state,
-              t,
-              onJump: (index) => {
+                .filter(({ exercise }) => exerciseSection(exercise) === "warmup")}
+              state={state}
+              t={t}
+              onJump={(index) => {
                 setListOpen(false);
                 void run(() => jumpToExercise(state, index));
-              },
-            })}
-            {renderSessionListSection({
-              title: t("sessionEdit.exercises"),
-              entries: state.exercises
+              }}
+            />
+            <SessionListSection
+              title={t("sessionEdit.exercises")}
+              entries={state.exercises
                 .map((exercise, index) => ({ exercise, index }))
-                .filter(({ exercise }) => exerciseSection(exercise) !== "warmup"),
-              state,
-              t,
-              onJump: (index) => {
+                .filter(({ exercise }) => exerciseSection(exercise) !== "warmup")}
+              state={state}
+              t={t}
+              onJump={(index) => {
                 setListOpen(false);
                 void run(() => jumpToExercise(state, index));
-              },
-            })}
+              }}
+            />
           </Stack>
         </ScrollView>
       </Sheet>
@@ -581,13 +582,14 @@ function displayName(name: string | null | undefined, fallback: string) {
   return exerciseDisplayName(name);
 }
 
-function renderSessionListSection(input: {
+function SessionListSection(input: {
   title: string;
   entries: { exercise: ActiveSetState["exercises"][number]; index: number }[];
   state: ActiveSetState;
   t: (scope: string, options?: Record<string, unknown>) => string;
   onJump: (index: number) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   if (input.entries.length === 0) return null;
   return (
     <Stack gap="xxs">
@@ -642,7 +644,7 @@ function renderSessionListSection(input: {
               </Text>
             </View>
             {now_ ? (
-              <View style={{ alignSelf: "center" }}>
+              <View style={{ alignSelf: "center" as const }}>
                 <Pill label={input.t("session.now")} tone="accent" />
               </View>
             ) : null}
@@ -657,6 +659,7 @@ function renderSessionListSection(input: {
 }
 
 function SetDots({ total, done }: { total: number; done: number }) {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   return (
     <View
@@ -706,16 +709,17 @@ function upcomingLabel(
   return displayName(next.exercise_name, t("session.finish"));
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   root: {
-    justifyContent: "space-between",
+    justifyContent: "space-between" as const,
   },
   flex: {
     flex: 1,
   },
   topCenter: {
     flex: 1,
-    alignItems: "center",
+    alignItems: "center" as const,
     gap: spacing.xxs,
   },
   loading: {
@@ -725,34 +729,34 @@ const styles = StyleSheet.create({
     color: colors.danger,
   },
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "space-between" as const,
   },
   topActions: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.xs,
   },
   center: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
     gap: spacing.sm,
   },
   centerText: {
-    textAlign: "center",
+    textAlign: "center" as const,
   },
   target: {
-    alignItems: "center",
+    alignItems: "center" as const,
     marginVertical: spacing.xs,
   },
   upNext: {
-    alignSelf: "stretch",
+    alignSelf: "stretch" as const,
     marginTop: spacing.lg,
   },
   stepperWrap: {
-    alignSelf: "center",
+    alignSelf: "center" as const,
     marginTop: spacing.md,
     padding: 4,
     borderRadius: radius.full,
@@ -766,7 +770,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   dots: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
     gap: spacing.xs,
     marginTop: spacing.xs,
   },
@@ -788,13 +792,13 @@ const styles = StyleSheet.create({
     maxHeight: 480,
   },
   listRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     minHeight: 56,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
   },
   listRowActive: {
     backgroundColor: colors.surfaceRaised,
@@ -802,4 +806,5 @@ const styles = StyleSheet.create({
   doneText: {
     color: colors.textMuted,
   },
-});
+};
+}

@@ -7,7 +7,8 @@ import type { WorkoutComparison } from "@/db/repositories";
 import { exerciseDisplayName } from "@/i18n/display";
 import { formatWhen } from "@/lib/format";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   comparison: WorkoutComparison | null;
@@ -23,6 +24,7 @@ function formatDelta(actual: number | null, target: number | null): string {
 
 export function WorkoutComparisonSheet({ comparison, onDismiss }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const visible = comparison != null;
 
   const grouped = (() => {
@@ -199,7 +201,8 @@ function average(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   scroll: {
     maxHeight: 320,
   },
@@ -217,12 +220,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   setRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: "row" as const,
+    justifyContent: "space-between" as const,
     gap: spacing.sm,
   },
   setLabel: {
     color: colors.textMuted,
     fontFamily: typography.family.medium,
   },
-});
+  };
+}

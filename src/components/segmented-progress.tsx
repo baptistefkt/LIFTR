@@ -1,5 +1,6 @@
-import { StyleSheet, View } from "react-native";
-import { colors, radius } from "@/theme";
+import { View } from "react-native";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius } from "@/theme";
 
 type Props = {
   /** One value (0..1) per segment. */
@@ -8,6 +9,7 @@ type Props = {
 
 /** Thin multi-segment progress bar, one segment per exercise. */
 export function SegmentedProgress({ segments }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row} accessibilityRole="progressbar">
       {segments.map((value, index) => (
@@ -24,21 +26,23 @@ export function SegmentedProgress({ segments }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    gap: 4,
-  },
-  track: {
-    flex: 1,
-    height: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceRaised,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    borderRadius: radius.full,
-    backgroundColor: colors.accent,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    row: {
+      flexDirection: "row" as const,
+      gap: 4,
+    },
+    track: {
+      flex: 1,
+      height: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.surfaceRaised,
+      overflow: "hidden" as const,
+    },
+    fill: {
+      height: "100%",
+      borderRadius: radius.full,
+      backgroundColor: colors.accent,
+    },
+  };
+}

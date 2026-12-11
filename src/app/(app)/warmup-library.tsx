@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import type { ColorTokens } from "@/providers/theme-provider";
+import { View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -28,7 +29,7 @@ import {
   listWorkoutExercises,
   type Exercise,
 } from "@/db/repositories";
-import { colors, radius, spacing } from "@/theme";
+import { useThemedStyles, radius, spacing } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
@@ -36,6 +37,7 @@ import { useT } from "@/providers/i18n-provider";
 type SelectedMap = Record<string, string[]>;
 
 export default function WarmupLibraryScreen() {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -272,7 +274,8 @@ function formatWarmupSubtitle(name: string) {
   return `${warmupPrescriptionFor(name).targetDurationSec}s`;
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   header: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
@@ -288,14 +291,15 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   check: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.xxs,
     minWidth: 28,
     height: 28,
     borderRadius: radius.full,
     backgroundColor: colors.accentSoft,
-    justifyContent: "center",
+    justifyContent: "center" as const,
     paddingHorizontal: spacing.xs,
   },
-});
+};
+}

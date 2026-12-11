@@ -1,10 +1,11 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, touchTarget, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing, touchTarget, typography } from "@/theme";
 
 type Props = {
   label: string;
@@ -31,6 +32,7 @@ export function Stepper({
   style,
 }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const display = format ? format(value) : String(value);
   const canDecrease = value > min;
   const canIncrease = max == null || value < max;
@@ -83,6 +85,7 @@ function StepButton({
   disabled: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -101,36 +104,38 @@ function round(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-const styles = StyleSheet.create({
-  tile: {
-    flex: 1,
-    gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceRaised,
-  },
-  control: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.xs,
-  },
-  value: {
-    flex: 1,
-    textAlign: "center",
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.heading,
-  },
-  hit: {
-    width: touchTarget,
-    height: touchTarget,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfacePressed,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  hitDisabled: {
-    opacity: 0.35,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    tile: {
+      flex: 1,
+      gap: spacing.xs,
+      padding: spacing.sm,
+      borderRadius: radius.md,
+      borderCurve: "continuous" as const,
+      backgroundColor: colors.surfaceRaised,
+    },
+    control: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      justifyContent: "space-between" as const,
+      gap: spacing.xs,
+    },
+    value: {
+      flex: 1,
+      textAlign: "center" as const,
+      fontFamily: typography.family.bold,
+      fontSize: typography.size.heading,
+    },
+    hit: {
+      width: touchTarget,
+      height: touchTarget,
+      borderRadius: radius.full,
+      backgroundColor: colors.surfacePressed,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    hitDisabled: {
+      opacity: 0.35,
+    },
+  };
+}

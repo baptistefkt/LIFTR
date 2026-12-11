@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  StyleSheet,
   View,
   type GestureResponderEvent,
   type PressableProps,
@@ -12,7 +11,8 @@ import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, spacing, typography } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing, typography } from "@/theme";
 
 type Variant = "primary" | "secondary" | "tertiary" | "destructive";
 type Size = "lg" | "md" | "sm";
@@ -42,10 +42,12 @@ export function Button({
   style,
   ...props
 }: Props) {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const [pressed, setPressed] = useState(false);
   const isDisabled = disabled || loading;
   const withHaptic = haptic ?? variant === "primary";
-  const tone = labelColor(variant);
+  const tone = labelColor(variant, colors);
 
   return (
     <PressableScale
@@ -64,7 +66,7 @@ export function Button({
         { minHeight: HEIGHT[size] },
         size === "sm" && styles.small,
         size === "lg" && styles.large,
-        containerStyle(variant, pressed),
+        containerStyle(variant, pressed, colors),
         isDisabled && styles.disabled,
         style,
       ]}
@@ -92,7 +94,7 @@ export function Button({
   );
 }
 
-function labelColor(variant: Variant) {
+function labelColor(variant: Variant, colors: ColorTokens) {
   switch (variant) {
     case "primary":
       return colors.accentText;
@@ -105,7 +107,7 @@ function labelColor(variant: Variant) {
   }
 }
 
-function containerStyle(variant: Variant, pressed: boolean) {
+function containerStyle(variant: Variant, pressed: boolean, colors: ColorTokens) {
   switch (variant) {
     case "primary":
       return { backgroundColor: pressed ? colors.accentPressed : colors.accent };
@@ -124,38 +126,40 @@ function containerStyle(variant: Variant, pressed: boolean) {
   }
 }
 
-const styles = StyleSheet.create({
-  base: {
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.full,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  small: {
-    paddingHorizontal: spacing.md,
-  },
-  large: {
-    paddingHorizontal: spacing.xl,
-  },
-  content: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  label: {
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.body,
-  },
-  smallLabel: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.label,
-  },
-  largeLabel: {
-    fontSize: typography.size.heading,
-    letterSpacing: typography.tracking.snug,
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-});
+function createStyles(_colors: ColorTokens) {
+  return {
+    base: {
+      paddingHorizontal: spacing.lg,
+      borderRadius: radius.full,
+      borderCurve: "continuous" as const,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    small: {
+      paddingHorizontal: spacing.md,
+    },
+    large: {
+      paddingHorizontal: spacing.xl,
+    },
+    content: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: spacing.xs,
+    },
+    label: {
+      fontFamily: typography.family.bold,
+      fontSize: typography.size.body,
+    },
+    smallLabel: {
+      fontFamily: typography.family.semibold,
+      fontSize: typography.size.label,
+    },
+    largeLabel: {
+      fontSize: typography.size.heading,
+      letterSpacing: typography.tracking.snug,
+    },
+    disabled: {
+      opacity: 0.4,
+    },
+  };
+}

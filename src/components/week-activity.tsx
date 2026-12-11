@@ -2,7 +2,8 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { Icon, icons } from "@/components/icon";
 import type { WeekDayActivity } from "@/db/repositories";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 
 type Props = {
@@ -13,6 +14,7 @@ const DOT = 32;
 
 export function WeekActivity({ days }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.row} accessibilityRole="summary">
@@ -41,15 +43,16 @@ export function WeekActivity({ days }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: "row" as const,
+    justifyContent: "space-between" as const,
     gap: spacing.xs,
   },
   day: {
     flex: 1,
-    alignItems: "center",
+    alignItems: "center" as const,
     gap: spacing.xs,
   },
   label: {
@@ -67,8 +70,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairline,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   dotTrained: {
     backgroundColor: colors.accent,
@@ -79,4 +82,5 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.accentBorder,
   },
-});
+  };
+}

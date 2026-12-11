@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Card } from "@/components/card";
 import { Icon, icons } from "@/components/icon";
 import { Pill } from "@/components/pill";
@@ -10,7 +10,8 @@ import {
   type ScheduleMode,
 } from "@/lib/schedule-mode";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   name: string;
@@ -35,6 +36,7 @@ export function ProgramCard({
   onPress,
 }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const preview =
     sessionNames.length === 0
       ? t("programCard.noSessions")
@@ -128,7 +130,8 @@ export function ProgramCard({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   card: {
     borderRadius: radius.xl,
     gap: spacing.sm,
@@ -139,12 +142,12 @@ const styles = StyleSheet.create({
   },
   cardInactive: {
     opacity: 0.55,
-    borderStyle: "dashed",
+    borderStyle: "dashed" as const,
     borderColor: colors.hairlineStrong,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "flex-start",
+    flexDirection: "row" as const,
+    alignItems: "flex-start" as const,
     gap: spacing.sm,
   },
   headerCopy: {
@@ -172,16 +175,16 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
   },
   metaInactive: {
     opacity: 0.9,
   },
   footer: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.xs,
     marginTop: spacing.xxs,
   },
@@ -194,4 +197,5 @@ const styles = StyleSheet.create({
   footerTextTrained: {
     color: colors.textSecondary,
   },
-});
+  };
+}

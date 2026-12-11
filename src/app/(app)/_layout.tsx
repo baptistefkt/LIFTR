@@ -6,10 +6,12 @@ import { SkeletonRows } from "@/components/skeleton";
 import { needsOnboarding, ONBOARDING_HREF } from "@/lib/onboarding-gate";
 import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profile-cache";
 import { stackScreenOptions } from "@/theme/navigation";
+import { useColors } from "@/providers/theme-provider";
 import { useT } from "@/providers/i18n-provider";
 
 export default function AppLayout() {
   const t = useT();
+  const colors = useColors();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const profile = useQuery(
     api.athleteProfiles.mine,
@@ -34,7 +36,7 @@ export default function AppLayout() {
   }
 
   return (
-    <Stack screenOptions={stackScreenOptions}>
+    <Stack screenOptions={stackScreenOptions(colors)}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="calendar"

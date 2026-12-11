@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { Stack, router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import {
   addNotificationResponseReceivedListener,
@@ -21,6 +20,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProviders } from "@/providers/app-providers";
 import { DialogHost } from "@/components/dialog-host";
 import { ToastHost } from "@/components/toast-host";
+import { useColors } from "@/providers/theme-provider";
 import { stackScreenOptions } from "@/theme/navigation";
 import { t } from "@/i18n";
 
@@ -72,24 +72,30 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AppProviders>
-        <StatusBar style="light" />
-        <Stack screenOptions={stackScreenOptions}>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-          <Stack.Screen name="(app)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="validate-email"
-            options={{ title: t("nav.validateEmail") }}
-          />
-          <Stack.Screen
-            name="reset-password"
-            options={{ title: t("nav.resetPassword") }}
-          />
-        </Stack>
+        <RootNavigation />
         <ToastHost />
         <DialogHost />
       </AppProviders>
     </GestureHandlerRootView>
+  );
+}
+
+function RootNavigation() {
+  const colors = useColors();
+  return (
+    <Stack screenOptions={stackScreenOptions(colors)}>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
+      <Stack.Screen name="(app)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="validate-email"
+        options={{ title: t("nav.validateEmail") }}
+      />
+      <Stack.Screen
+        name="reset-password"
+        options={{ title: t("nav.resetPassword") }}
+      />
+    </Stack>
   );
 }

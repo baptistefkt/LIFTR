@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import type { ColorTokens } from "@/providers/theme-provider";
+import { ScrollView, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -36,7 +37,7 @@ import {
   listWorkoutExercises,
   type Exercise,
 } from "@/db/repositories";
-import { colors, radius, spacing, typography } from "@/theme";
+import { useThemedStyles, radius, spacing, typography } from "@/theme";
 import {
   equipmentDisplayName,
   exerciseDisplayName,
@@ -50,6 +51,7 @@ type Mode = "reps" | "duration";
 type SelectedMap = Record<string, string[]>;
 
 export default function ExerciseLibraryScreen() {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -402,6 +404,7 @@ function exerciseSubtitle(
 }
 
 function AddBadge({ count }: { count: number }) {
+  const styles = useThemedStyles(createStyles);
   if (count > 0) {
     return (
       <View style={[styles.badge, styles.badgeDone]}>
@@ -495,7 +498,8 @@ function CreateExerciseBody({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   flex: {
     flex: 1,
     gap: 2,
@@ -515,12 +519,12 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   createRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.md,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
     backgroundColor: colors.accentSoft,
   },
   createIcon: {
@@ -528,8 +532,8 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: radius.full,
     backgroundColor: colors.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   count: {
     paddingTop: spacing.xs,
@@ -543,9 +547,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: radius.full,
     backgroundColor: colors.surfaceRaised,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
     gap: 2,
   },
   badgeDone: {
@@ -556,4 +560,5 @@ const styles = StyleSheet.create({
     fontSize: typography.size.eyebrow,
     fontFamily: typography.family.bold,
   },
-});
+};
+}

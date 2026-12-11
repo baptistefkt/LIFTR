@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Card } from "@/components/card";
 import { Icon, icons } from "@/components/icon";
 import { Pill } from "@/components/pill";
@@ -8,7 +8,8 @@ import type { SessionRecap } from "@/db/progress";
 import { formatPrValue } from "@/domain/gamification/format";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { spacing, useThemedStyles } from "@/theme";
 
 type Props = {
   recap: SessionRecap;
@@ -17,6 +18,7 @@ type Props = {
 /** Quiet end-of-session recap: volume, change vs last time, and new records. */
 export function SessionRecapCard({ recap }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const hasVolume = recap.volumeKg > 0;
   if (!hasVolume && recap.prs.length === 0) return null;
 
@@ -72,23 +74,25 @@ export function SessionRecapCard({ recap }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   flex: { flex: 1 },
   volumeRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
   prHeader: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.xs,
   },
   prTitle: { color: colors.accent },
   prRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
   prValue: { color: colors.accent },
-});
+  };
+}

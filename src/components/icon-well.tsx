@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Icon, type IconName, type IconTone } from "@/components/icon";
-import { colors, radius } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius } from "@/theme";
 
 type Props = {
   icon: IconName;
@@ -10,35 +11,43 @@ type Props = {
   round?: boolean;
 };
 
-const TONE: Record<
-  NonNullable<Props["tone"]>,
-  { bg: string; icon: IconTone; border: string }
-> = {
-  neutral: {
-    bg: colors.surfaceRaised,
-    icon: "default",
-    border: colors.hairline,
-  },
-  accent: {
-    bg: colors.accentSoft,
-    icon: "accent",
-    border: colors.accentBorder,
-  },
-  warning: {
-    bg: colors.warningSoft,
-    icon: "warning",
-    border: colors.warningBorder,
-  },
-  danger: {
-    bg: colors.dangerSoft,
-    icon: "danger",
-    border: colors.dangerBorder,
-  },
-};
+function wellTone(
+  colors: ColorTokens,
+  tone: NonNullable<Props["tone"]>,
+): { bg: string; icon: IconTone; border: string } {
+  switch (tone) {
+    case "neutral":
+      return {
+        bg: colors.surfaceRaised,
+        icon: "default",
+        border: colors.hairline,
+      };
+    case "accent":
+      return {
+        bg: colors.accentSoft,
+        icon: "accent",
+        border: colors.accentBorder,
+      };
+    case "warning":
+      return {
+        bg: colors.warningSoft,
+        icon: "warning",
+        border: colors.warningBorder,
+      };
+    case "danger":
+      return {
+        bg: colors.dangerSoft,
+        icon: "danger",
+        border: colors.dangerBorder,
+      };
+  }
+}
 
 /** Rounded square that gives every icon the same footprint in rows and cards. */
 export function IconWell({ icon, tone = "neutral", size = 36, round }: Props) {
-  const t = TONE[tone];
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const t = wellTone(colors, tone);
   return (
     <View
       style={[
@@ -57,11 +66,13 @@ export function IconWell({ icon, tone = "neutral", size = 36, round }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  well: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderCurve: "continuous",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-});
+function createStyles(_colors: ColorTokens) {
+  return {
+    well: {
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      borderCurve: "continuous" as const,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+  };
+}

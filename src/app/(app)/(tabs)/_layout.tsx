@@ -1,9 +1,11 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { colors, typography } from "@/theme";
+import { typography } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
+import { useColors } from "@/providers/theme-provider";
 
 export default function TabsLayout() {
   const t = useT();
+  const colors = useColors();
 
   return (
     <NativeTabs

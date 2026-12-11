@@ -11,12 +11,14 @@ import {
   type DialogAction,
 } from "@/lib/dialog";
 import { t } from "@/i18n";
-import { colors, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing } from "@/theme";
 
 const MODAL_CLOSE_MS = 350;
 
 /** Renders the dialog requested through `showDialog`. Mount once at the root. */
 export function DialogHost() {
+  const styles = useThemedStyles(createStyles);
   const dialog = useSyncExternalStore(
     subscribeDialog,
     getCurrentDialog,
@@ -111,46 +113,48 @@ export function DialogHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.screen,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 360,
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairlineStrong,
-  },
-  copy: {
-    gap: spacing.xs,
-    alignSelf: "stretch",
-  },
-  center: {
-    textAlign: "center",
-  },
-  actions: {
-    alignSelf: "stretch",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  destructive: {
-    backgroundColor: colors.dangerSoft,
-  },
-  // Plain red text, set apart from the safe actions above it.
-  destructiveQuiet: {
-    marginTop: spacing.xs,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    root: {
+      flex: 1,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+      padding: spacing.screen,
+    },
+    backdrop: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlay,
+    },
+    card: {
+      width: "100%",
+      maxWidth: 360,
+      alignItems: "center" as const,
+      gap: spacing.md,
+      padding: spacing.lg,
+      borderRadius: radius.xl,
+      borderCurve: "continuous" as const,
+      backgroundColor: colors.surfaceRaised,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairlineStrong,
+    },
+    copy: {
+      gap: spacing.xs,
+      alignSelf: "stretch" as const,
+    },
+    center: {
+      textAlign: "center" as const,
+    },
+    actions: {
+      alignSelf: "stretch" as const,
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    destructive: {
+      backgroundColor: colors.dangerSoft,
+    },
+    // Plain red text, set apart from the safe actions above it.
+    destructiveQuiet: {
+      marginTop: spacing.xs,
+    },
+  };
+}

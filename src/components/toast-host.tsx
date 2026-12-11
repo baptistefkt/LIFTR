@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,14 +11,17 @@ import {
   subscribeToast,
   type ToastTone,
 } from "@/lib/toast";
-import { colors, motion, radius, spacing } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, motion, radius, spacing } from "@/theme";
 
-const TONE_BORDER: Record<ToastTone, string> = {
-  neutral: colors.hairlineStrong,
-  accent: colors.accentBorder,
-  warning: colors.warningBorder,
-  danger: colors.dangerBorder,
-};
+function toneBorder(colors: ColorTokens): Record<ToastTone, string> {
+  return {
+    neutral: colors.hairlineStrong,
+    accent: colors.accentBorder,
+    warning: colors.warningBorder,
+    danger: colors.dangerBorder,
+  };
+}
 
 const TONE_ICON: Record<ToastTone, "default" | "accent" | "warning" | "danger"> =
   {
@@ -30,6 +33,9 @@ const TONE_ICON: Record<ToastTone, "default" | "accent" | "warning" | "danger"> 
 
 /** Renders toasts requested through `showToast`. Mount once at the root. */
 export function ToastHost() {
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
+  const borders = useMemo(() => toneBorder(colors), [colors]);
   const toast = useSyncExternalStore(
     subscribeToast,
     getCurrentToast,
@@ -76,7 +82,7 @@ export function ToastHost() {
         <Pressable
           accessibilityRole="alert"
           onPress={dismissToast}
-          style={[styles.toast, { borderColor: TONE_BORDER[tone] }]}
+          style={[styles.toast, { borderColor: borders[tone] }]}
         >
           <Icon
             name={icons.checkCircle}
@@ -92,29 +98,31 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    ...StyleSheet.absoluteFill,
-    justifyContent: "flex-end",
-    paddingHorizontal: spacing.screen,
-    zIndex: 50,
-  },
-  toastWrap: {
-    alignSelf: "stretch",
-  },
-  toast: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  message: {
-    flex: 1,
-    color: colors.text,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    root: {
+      ...StyleSheet.absoluteFill,
+      justifyContent: "flex-end" as const,
+      paddingHorizontal: spacing.screen,
+      zIndex: 50,
+    },
+    toastWrap: {
+      alignSelf: "stretch" as const,
+    },
+    toast: {
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2,
+      borderRadius: radius.lg,
+      borderCurve: "continuous" as const,
+      backgroundColor: colors.surfaceRaised,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    message: {
+      flex: 1,
+      color: colors.text,
+    },
+  };
+}

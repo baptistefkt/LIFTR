@@ -15,7 +15,8 @@ import {
 import { roundLoad } from "@/domain/load";
 import { exerciseDisplayName, progressionReasonText } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { radius, spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   items: Recommendation[];
@@ -49,6 +50,7 @@ function fieldLabelKey(field: Recommendation["field"]) {
 
 export function RecommendationList({ items, onChanged }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -199,13 +201,14 @@ export function RecommendationList({ items, onChanged }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   card: {
     borderColor: colors.accentBorder,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
   headerCopy: {
@@ -218,12 +221,12 @@ const styles = StyleSheet.create({
     fontSize: typography.size.body,
   },
   diff: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.md,
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.md,
-    borderCurve: "continuous",
+    borderCurve: "continuous" as const,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.hairlineStrong,
     padding: spacing.md,
@@ -246,7 +249,7 @@ const styles = StyleSheet.create({
   },
   current: {
     color: colors.textMuted,
-    textDecorationLine: "line-through",
+    textDecorationLine: "line-through" as const,
   },
   proposedLabel: {
     color: colors.accent,
@@ -255,11 +258,12 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   actions: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
     gap: spacing.sm,
   },
   action: {
     flex: 1,
     paddingHorizontal: spacing.xs,
   },
-});
+  };
+}

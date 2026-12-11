@@ -5,7 +5,8 @@ import { Sheet } from "@/components/sheet";
 import { Text } from "@/components/text";
 import { Icon, icons, type IconName } from "@/components/icon";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { spacing, typography, useThemedStyles } from "@/theme";
 
 export type MoreMenuAction = {
   id: string;
@@ -26,6 +27,7 @@ type Props = {
  */
 export function MoreMenu({ actions, label }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const [open, setOpen] = useState(false);
   const resolvedLabel = label ?? t("common.more");
 
@@ -78,14 +80,15 @@ export function MoreMenu({ actions, label }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   list: {
     paddingBottom: spacing.xs,
   },
   row: {
     minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     paddingVertical: spacing.sm,
   },
@@ -104,4 +107,5 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
   },
-});
+  };
+}

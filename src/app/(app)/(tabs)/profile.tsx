@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { ColorTokens } from "@/providers/theme-provider";
 import { StyleSheet, View } from "react-native";
 import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
@@ -28,7 +29,7 @@ import {
   type SyncStatus,
 } from "@/domain/sync/queue";
 import { hasTrainingProfileData } from "@/domain/athlete-profile";
-import { colors, radius, sectionGap, spacing, typography } from "@/theme";
+import { useThemedStyles, radius, sectionGap, spacing, typography } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 
 const EMPTY_SYNC: SyncStatus = {
@@ -38,6 +39,7 @@ const EMPTY_SYNC: SyncStatus = {
 };
 
 export default function ProfileScreen() {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   const client = useConvex();
   const user = useQuery(api.users.currentUser);
@@ -246,7 +248,8 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   sections: {
     gap: sectionGap - spacing.sm,
   },
@@ -254,8 +257,8 @@ const styles = StyleSheet.create({
     borderColor: colors.accentBorder,
   },
   identity: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.md,
   },
   avatar: {
@@ -265,8 +268,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accentSoft,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.accentBorder,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   initial: {
     color: colors.accent,
@@ -279,9 +282,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   footer: {
-    alignItems: "center",
+    alignItems: "center" as const,
   },
   version: {
-    textAlign: "center",
+    textAlign: "center" as const,
   },
-});
+};
+}

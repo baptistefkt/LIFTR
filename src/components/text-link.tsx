@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import { Link, type Href } from "expo-router";
 import { Text } from "@/components/text";
-import { colors, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, typography } from "@/theme";
 
 type Props = {
   href: Href;
@@ -14,6 +15,7 @@ type Props = {
 
 /** Inline accent link, optionally preceded by muted text. */
 export function TextLink({ href, label, prefix, replace }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Link href={href} replace={replace} asChild>
       <Pressable accessibilityRole="link" hitSlop={8} style={styles.row}>
@@ -26,16 +28,18 @@ export function TextLink({ href, label, prefix, replace }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-  center: {
-    textAlign: "center",
-  },
-  link: {
-    color: colors.accent,
-    fontFamily: typography.family.bold,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    row: {
+      alignItems: "center" as const,
+      paddingVertical: 8,
+    },
+    center: {
+      textAlign: "center" as const,
+    },
+    link: {
+      color: colors.accent,
+      fontFamily: typography.family.bold,
+    },
+  };
+}

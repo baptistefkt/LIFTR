@@ -2,7 +2,8 @@ import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Text } from "@/components/text";
-import { colors, radius, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing, typography } from "@/theme";
 
 type Size = "md" | "sm";
 
@@ -29,6 +30,7 @@ export function Chip({
   maxWidth,
   style,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -59,37 +61,39 @@ export function Chip({
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    minHeight: 36,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chipSm: {
-    minHeight: 32,
-    minWidth: 40,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-  },
-  selected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  label: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.label,
-    color: colors.textSecondary,
-  },
-  labelSm: {
-    fontFamily: typography.family.bold,
-    fontSize: typography.size.eyebrow,
-  },
-  selectedLabel: {
-    color: colors.accentText,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    chip: {
+      minHeight: 36,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.full,
+      backgroundColor: colors.surfaceRaised,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    chipSm: {
+      minHeight: 32,
+      minWidth: 40,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xxs,
+    },
+    selected: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent,
+    },
+    label: {
+      fontFamily: typography.family.semibold,
+      fontSize: typography.size.label,
+      color: colors.textSecondary,
+    },
+    labelSm: {
+      fontFamily: typography.family.bold,
+      fontSize: typography.size.eyebrow,
+    },
+    selectedLabel: {
+      color: colors.accentText,
+    },
+  };
+}

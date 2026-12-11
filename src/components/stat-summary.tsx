@@ -1,7 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { Card } from "@/components/card";
 import { Text } from "@/components/text";
-import { colors, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { spacing, useThemedStyles } from "@/theme";
 
 type Item = { label: string; value: string | number };
 
@@ -11,6 +12,7 @@ type Props = {
 
 /** One card, N big numbers separated by hairlines. Lead value carries accent. */
 export function StatSummary({ items }: Props) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Card padded={false} style={styles.card}>
       <View style={styles.row}>
@@ -37,12 +39,13 @@ export function StatSummary({ items }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   card: {
     borderColor: colors.accentBorder,
   },
   row: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
   },
   cell: {
     flex: 1,
@@ -57,4 +60,5 @@ const styles = StyleSheet.create({
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderLeftColor: colors.hairline,
   },
-});
+  };
+}

@@ -10,6 +10,14 @@ const QUIET_HOURS_START_HOUR_KEY = "quiet_hours_start_hour";
 const QUIET_HOURS_START_MINUTE_KEY = "quiet_hours_start_minute";
 const QUIET_HOURS_END_HOUR_KEY = "quiet_hours_end_hour";
 const QUIET_HOURS_END_MINUTE_KEY = "quiet_hours_end_minute";
+const APPEARANCE_KEY = "appearance_preference";
+
+export type AppearancePreference = "system" | "light" | "dark";
+const APPEARANCE_VALUES = new Set<AppearancePreference>([
+  "system",
+  "light",
+  "dark",
+]);
 
 export const DEFAULT_REMINDER_HOUR = 9;
 export const DEFAULT_REMINDER_MINUTE = 0;
@@ -149,6 +157,30 @@ export async function setQuietHoursWindow(input: {
   );
   await setIntMeta(QUIET_HOURS_END_HOUR_KEY, clamp(input.endHour, 0, 23));
   await setIntMeta(QUIET_HOURS_END_MINUTE_KEY, clamp(input.endMinute, 0, 59));
+}
+
+/** Device-local appearance; default follows system when unset. */
+export async function getAppearancePreference(): Promise<AppearancePreference> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM meta WHERE key = ?",
+    APPEARANCE_KEY,
+  );
+  if (!row || !APPEARANCE_VALUES.has(row.value as AppearancePreference)) {
+    return "system";
+  }
+  return row.value as AppearancePreference;
+}
+
+export async function setAppearancePreference(
+  preference: AppearancePreference,
+): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)",
+    APPEARANCE_KEY,
+    preference,
+  );
 }
 
 function clamp(value: number, min: number, max: number): number {

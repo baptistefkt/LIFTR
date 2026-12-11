@@ -1,4 +1,4 @@
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 import { Text } from "@/components/text";
 import { Card } from "@/components/card";
@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/empty-state";
 import { icons } from "@/components/icon";
 import type { WeeklyVolumePoint } from "@/db/repositories";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing, typography } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { spacing, typography, useThemedStyles } from "@/theme";
 
 type Props = {
   data: WeeklyVolumePoint[];
@@ -21,6 +22,8 @@ const LABEL_ROW_HEIGHT = 44;
 
 export function VolumeChart({ data }: Props) {
   const t = useT();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const hasData = data.some((point) => point.volume > 0);
 
@@ -113,7 +116,8 @@ function formatCompact(value: number) {
   return String(value);
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   wrap: {
     gap: 0,
   },
@@ -121,7 +125,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   labelRow: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
     height: LABEL_ROW_HEIGHT,
     // Chart marginBottom is negative; this keeps rotated glyphs from clipping
     // against the next card section while staying under the bars.
@@ -129,8 +133,8 @@ const styles = StyleSheet.create({
   },
   labelCell: {
     height: LABEL_ROW_HEIGHT,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   axis: {
     color: colors.textMuted,
@@ -138,11 +142,12 @@ const styles = StyleSheet.create({
     fontSize: typography.size.eyebrow,
     lineHeight: typography.size.eyebrow,
     width: LABEL_ROW_HEIGHT,
-    textAlign: "center",
+    textAlign: "center" as const,
     transform: [{ rotate: "-90deg" }],
   },
   topLabel: {
     color: colors.text,
     marginBottom: 2,
   },
-});
+  };
+}

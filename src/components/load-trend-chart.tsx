@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import { Text } from "@/components/text";
 import { Card } from "@/components/card";
@@ -9,7 +9,8 @@ import { SegmentedControl } from "@/components/segmented-control";
 import type { MetricTrendKind, MetricTrendPoint } from "@/db/repositories";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing, typography } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { spacing, typography, useThemedStyles } from "@/theme";
 
 type ExerciseOption = {
   exercise_id: string;
@@ -42,6 +43,8 @@ export function LoadTrendChart({
   onMetricChange,
 }: Props) {
   const t = useT();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const selected = exercises.find((item) => item.exercise_id === selectedId);
   const metricOptions = (
@@ -149,7 +152,8 @@ export function LoadTrendChart({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   wrap: {
     gap: spacing.sm,
   },
@@ -164,4 +168,5 @@ const styles = StyleSheet.create({
     fontFamily: typography.family.medium,
     fontSize: typography.size.eyebrow,
   },
-});
+  };
+}

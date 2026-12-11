@@ -12,7 +12,8 @@ import { Icon, icons } from "@/components/icon";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { useT } from "@/providers/i18n-provider";
-import { colors, spacing } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
+import { spacing, useThemedStyles } from "@/theme";
 
 type Props = {
   done: number;
@@ -37,6 +38,8 @@ export function WeeklyGoal({
   comeback,
 }: Props) {
   const t = useT();
+  const colors = useColors();
+  const styles = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
   const fraction = Math.min(1, goal > 0 ? done / goal : 0);
   const complete = done >= goal;
@@ -122,24 +125,26 @@ export function WeeklyGoal({
   );
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   row: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.md,
   },
   ringWrap: { width: SIZE, height: SIZE },
-  svg: { position: "absolute" },
+  svg: { position: "absolute" as const },
   center: {
     ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
   },
   copy: { flex: 1 },
   freeze: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.xxs,
   },
   freezeText: { color: colors.accent },
-});
+  };
+}

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import type { ColorTokens } from "@/providers/theme-provider";
 import { Pressable, StyleSheet, View } from "react-native";
 import {
   Stack as RouterStack,
@@ -50,11 +51,12 @@ import {
   type WorkoutExercise,
   type WorkoutSection,
 } from "@/db/repositories";
-import { colors, spacing, typography } from "@/theme";
+import { useThemedStyles, spacing, typography } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
 export default function SessionEditScreen() {
+  const styles = useThemedStyles(createStyles);
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [sessionName, setSessionName] = useState("");
@@ -877,20 +879,21 @@ function applyExercisePatch(
   };
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
     marginTop: spacing.xxs,
   },
   grid: {
-    flexDirection: "row",
+    flexDirection: "row" as const,
     gap: spacing.sm,
   },
   warmupSummary: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
@@ -901,20 +904,20 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   warmupExpandedActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
   },
   warmupList: {
-    overflow: "hidden",
+    overflow: "hidden" as const,
   },
   warmupReorderPad: {
     gap: spacing.sm,
     padding: spacing.md,
   },
   warmupRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -946,4 +949,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.hairline,
     marginLeft: spacing.md + 22 + spacing.sm,
   },
-});
+};
+}

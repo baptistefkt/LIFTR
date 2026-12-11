@@ -1,5 +1,5 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
-import { colors } from "@/theme";
+import { useColors, type ColorTokens } from "@/providers/theme-provider";
 
 export type IconName = {
   ios: SFSymbol;
@@ -15,15 +15,24 @@ export type IconTone =
   | "danger"
   | "warning";
 
-const toneColor: Record<IconTone, string> = {
-  default: colors.textSecondary,
-  strong: colors.text,
-  muted: colors.textMuted,
-  accent: colors.accent,
-  onAccent: colors.accentText,
-  danger: colors.danger,
-  warning: colors.warning,
-};
+function toneColor(colors: ColorTokens, tone: IconTone): string {
+  switch (tone) {
+    case "default":
+      return colors.textSecondary;
+    case "strong":
+      return colors.text;
+    case "muted":
+      return colors.textMuted;
+    case "accent":
+      return colors.accent;
+    case "onAccent":
+      return colors.accentText;
+    case "danger":
+      return colors.danger;
+    case "warning":
+      return colors.warning;
+  }
+}
 
 type Props = {
   name: IconName;
@@ -34,10 +43,11 @@ type Props = {
 };
 
 export function Icon({ name, size = 20, tone = "default", color }: Props) {
+  const colors = useColors();
   return (
     <SymbolView
       name={{ ios: name.ios, android: name.android, web: name.android }}
-      tintColor={color ?? toneColor[tone]}
+      tintColor={color ?? toneColor(colors, tone)}
       size={size}
       weight="medium"
     />

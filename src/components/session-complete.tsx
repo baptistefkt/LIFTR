@@ -6,7 +6,6 @@ import {
   type ElementRef,
 } from "react";
 import {
-  StyleSheet,
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -51,7 +50,8 @@ import {
   type ActiveSetState,
 } from "@/domain/session/runtime";
 import { useT } from "@/providers/i18n-provider";
-import { colors, motion, spacing, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { motion, spacing, typography, useThemedStyles } from "@/theme";
 
 type Feel = "Easy" | "Solid" | "Hard";
 
@@ -74,6 +74,7 @@ type Props = {
  */
 export function SessionComplete({ state, clock }: Props) {
   const t = useT();
+  const styles = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
 
@@ -490,21 +491,22 @@ function displayName(name: string | null | undefined, fallback: string) {
   return exerciseDisplayName(name, "library");
 }
 
-const styles = StyleSheet.create({
+function createStyles(colors: ColorTokens) {
+  return {
   reviewHeader: {
-    alignItems: "center",
+    alignItems: "center" as const,
     paddingTop: spacing.xl,
     gap: spacing.md,
   },
   checkStage: {
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
     marginBottom: spacing.md,
     width: 148,
     height: 148,
   },
   halo: {
-    position: "absolute",
+    position: "absolute" as const,
     width: 148,
     height: 148,
     borderRadius: 74,
@@ -512,10 +514,10 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     letterSpacing: typography.tracking.wide * 2.5,
-    textAlign: "center",
+    textAlign: "center" as const,
   },
   title: {
-    textAlign: "center",
+    textAlign: "center" as const,
     fontSize: typography.size.hero,
     lineHeight: typography.size.hero + 4,
   },
@@ -523,8 +525,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   painRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
     gap: spacing.sm,
   },
   painChoices: {
@@ -532,11 +534,12 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   chipWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "row" as const,
+    flexWrap: "wrap" as const,
     gap: spacing.xs,
   },
   danger: {
     color: colors.danger,
   },
-});
+  };
+}

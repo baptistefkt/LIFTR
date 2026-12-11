@@ -6,7 +6,8 @@ import {
   type ViewStyle,
 } from "react-native";
 import { PressableScale } from "@/components/pressable-scale";
-import { colors, radius, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
@@ -31,6 +32,7 @@ export function Card({
   accessibilityState,
   style,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const cardStyle = [
     styles.card,
     tone === "raised" && styles.raised,
@@ -56,26 +58,28 @@ export function Card({
   return <View style={cardStyle}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-    overflow: "hidden",
-  },
-  raised: {
-    backgroundColor: colors.surfaceRaised,
-    // Slightly stronger edge so elevated cards don’t melt into the page.
-    borderColor: colors.hairlineStrong,
-  },
-  accent: {
-    backgroundColor: colors.accentSoft,
-    borderWidth: 2,
-    borderColor: colors.accent,
-  },
-  padded: {
-    padding: spacing.md,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderCurve: "continuous" as const,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+      overflow: "hidden" as const,
+    },
+    raised: {
+      backgroundColor: colors.surfaceRaised,
+      // Slightly stronger edge so elevated cards don’t melt into the page.
+      borderColor: colors.hairlineStrong,
+    },
+    accent: {
+      backgroundColor: colors.accentSoft,
+      borderWidth: 2,
+      borderColor: colors.accent,
+    },
+    padded: {
+      padding: spacing.md,
+    },
+  };
+}

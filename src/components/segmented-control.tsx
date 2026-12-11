@@ -2,7 +2,8 @@ import { StyleSheet, View } from "react-native";
 import * as Haptics from "@/lib/haptics";
 import { PressableScale } from "@/components/pressable-scale";
 import { Text } from "@/components/text";
-import { colors, radius, typography } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, radius, typography } from "@/theme";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -22,6 +23,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
 }: Props<T>) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.track} accessibilityRole="tablist">
       {options.map((option) => {
@@ -49,31 +51,33 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: "row",
-    padding: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.hairline,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  selected: {
-    backgroundColor: colors.accent,
-  },
-  label: {
-    fontFamily: typography.family.semibold,
-    fontSize: typography.size.label,
-    color: colors.textSecondary,
-  },
-  selectedLabel: {
-    color: colors.accentText,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    track: {
+      flexDirection: "row" as const,
+      padding: 4,
+      borderRadius: radius.full,
+      backgroundColor: colors.surfaceRaised,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.hairline,
+    },
+    segment: {
+      flex: 1,
+      minHeight: 40,
+      borderRadius: radius.full,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
+    },
+    selected: {
+      backgroundColor: colors.accent,
+    },
+    label: {
+      fontFamily: typography.family.semibold,
+      fontSize: typography.size.label,
+      color: colors.textSecondary,
+    },
+    selectedLabel: {
+      color: colors.accentText,
+    },
+  };
+}

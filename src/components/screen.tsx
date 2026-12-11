@@ -1,7 +1,6 @@
 import {
   Platform,
   ScrollView,
-  StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
@@ -12,7 +11,8 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { BottomBar } from "@/components/bottom-bar";
-import { colors, spacing } from "@/theme";
+import { type ColorTokens } from "@/providers/theme-provider";
+import { useThemedStyles, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
@@ -42,6 +42,7 @@ export function Screen({
   footer,
   style,
 }: Props) {
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const bottomInset = Math.max(
     insets.bottom,
@@ -94,12 +95,14 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  flex: {
-    flex: 1,
-  },
-});
+function createStyles(colors: ColorTokens) {
+  return {
+    root: {
+      flex: 1,
+      backgroundColor: colors.bg,
+    },
+    flex: {
+      flex: 1,
+    },
+  };
+}
