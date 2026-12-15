@@ -17,6 +17,10 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/incline-dumbbell-press-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/incline-db-press-dark-lime-thumb.webp"),
   },
+  chest_supported_db_row: {
+    demo: require("../../assets/exercises/chest-supported-db-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/chest-supported-db-row-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
