@@ -39,6 +39,12 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     equipment: "dumbbell",
   },
   {
+    name: "Dumbbell Squat",
+    trackingMode: "reps",
+    muscleGroups: ["quadriceps", "glutes", "hamstrings"],
+    equipment: "dumbbell",
+  },
+  {
     name: "Leg Press",
     trackingMode: "reps",
     muscleGroups: ["quadriceps", "glutes"],

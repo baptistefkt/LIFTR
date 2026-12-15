@@ -2,6 +2,7 @@ export const exercisesFr = {
   "barbell_back_squat": "Squat arrière barre",
   "barbell_front_squat": "Squat avant barre",
   "goblet_squat": "Squat goblet",
+  "dumbbell_squat": "Squat haltères",
   "leg_press": "Presse à cuisses",
   "bulgarian_split_squat": "Squat bulgare",
   "walking_lunges": "Fentes marchées",
