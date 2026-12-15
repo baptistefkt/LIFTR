@@ -33,6 +33,10 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/goblet-squat-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/goblet-squat-dark-lime-thumb.webp"),
   },
+  reverse_lunge: {
+    demo: require("../../assets/exercises/reverse-lunge-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-lunge-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
