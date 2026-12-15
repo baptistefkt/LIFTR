@@ -12,7 +12,12 @@ type ExerciseMedia = {
  * Bundled exercise media keyed by `librarySlug(canonical English name)`.
  * Only curated library exercises — customs have no entry.
  */
-const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {};
+const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
+  incline_dumbbell_press: {
+    demo: require("../../assets/exercises/incline-dumbbell-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/incline-db-press-dark-lime-thumb.webp"),
+  },
+};
 
 /** Animated demo for a library exercise, or null if none yet. */
 export function exerciseMediaSource(
