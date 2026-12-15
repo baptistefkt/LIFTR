@@ -41,6 +41,10 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-thumb.webp"),
   },
+  barbell_back_squat: {
+    demo: require("../../assets/exercises/barbell-back-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-back-squat-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
