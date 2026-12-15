@@ -44,6 +44,7 @@ export const exercisesFr = {
   "tricep_cable_pushdown": "Pushdown triceps",
   "overhead_tricep_extension": "Extension triceps au-dessus de la tête",
   "skull_crushers": "Barre au front",
+  "dumbbell_skull_crushers": "Skull crushers haltères",
   "plank": "Planche",
   "hanging_leg_raise": "Relevé de jambes suspendu",
   "cable_crunch": "Crunch poulie",

@@ -299,6 +299,13 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     requiredEquipment: ["bench"],
   },
   {
+    name: "Dumbbell Skull Crushers",
+    trackingMode: "reps",
+    muscleGroups: ["triceps"],
+    equipment: "dumbbell",
+    requiredEquipment: ["bench"],
+  },
+  {
     name: "Plank",
     trackingMode: "duration",
     muscleGroups: ["abdominals"],

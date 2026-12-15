@@ -44,6 +44,7 @@ export const exercisesEn = {
   "tricep_cable_pushdown": "Tricep Cable Pushdown",
   "overhead_tricep_extension": "Overhead Tricep Extension",
   "skull_crushers": "Skull Crushers",
+  "dumbbell_skull_crushers": "Dumbbell Skull Crushers",
   "plank": "Plank",
   "hanging_leg_raise": "Hanging Leg Raise",
   "cable_crunch": "Cable Crunch",
