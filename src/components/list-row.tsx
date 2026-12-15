@@ -13,11 +13,21 @@ type RowProps = {
   onPress?: () => void;
   onLongPress?: () => void;
   right?: ReactNode;
+  /**
+   * Keep `right` outside the row press target so nested controls
+   * (add badge, switch) don't fire `onPress`.
+   */
+  rightOutside?: boolean;
   /** Convenience: renders the icon in a neutral well. */
   icon?: IconName;
   iconTone?: "neutral" | "accent" | "warning" | "danger";
   /** Custom leading element (overrides `icon`). */
   leading?: ReactNode;
+  /**
+   * Optional slot after the copy block (e.g. exercise thumb).
+   * Sits before `right` / chevron.
+   */
+  trailing?: ReactNode;
   showChevron?: boolean;
   last?: boolean;
   accessibilityLabel?: string;
@@ -40,9 +50,11 @@ export function ListRow({
   onPress,
   onLongPress,
   right,
+  rightOutside = false,
   icon,
   iconTone,
   leading,
+  trailing,
   showChevron,
   last,
   accessibilityLabel,
@@ -52,45 +64,60 @@ export function ListRow({
   const chevron = showChevron ?? !!onPress;
   const lead = leading ?? (icon ? <IconWell icon={icon} tone={iconTone} size={WELL} /> : null);
   const inset = lead ? spacing.md + WELL + spacing.sm : spacing.md;
+  const rightNode =
+    right != null && right !== false ? (
+      typeof right === "string" || typeof right === "number" ? (
+        <Text variant="label" tabular>
+          {right}
+        </Text>
+      ) : (
+        right
+      )
+    ) : null;
+
+  const main = (
+    <>
+      {lead ? <View style={styles.leading}>{lead}</View> : null}
+      <View style={styles.copy}>
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+      {!rightOutside ? rightNode : null}
+      {chevron ? (
+        <Icon name={icons.chevronRight} size={14} tone="muted" />
+      ) : null}
+    </>
+  );
 
   return (
     <View>
-      <Pressable
-        accessibilityRole={interactive ? "button" : undefined}
-        accessibilityLabel={accessibilityLabel}
-        onPress={onPress}
-        onLongPress={onLongPress}
-        delayLongPress={350}
-        disabled={!interactive}
-        style={({ pressed }) => [
-          styles.row,
-          pressed && interactive ? styles.pressed : null,
-        ]}
-      >
-        {lead ? <View style={styles.leading}>{lead}</View> : null}
-        <View style={styles.copy}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="caption" numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {right != null && right !== false ? (
-          typeof right === "string" || typeof right === "number" ? (
-            <Text variant="label" tabular>
-              {right}
-            </Text>
-          ) : (
-            right
-          )
-        ) : null}
-        {chevron ? (
-          <Icon name={icons.chevronRight} size={14} tone="muted" />
-        ) : null}
-      </Pressable>
+      <View style={styles.row}>
+        {interactive ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            delayLongPress={350}
+            style={({ pressed }) => [
+              styles.main,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            {main}
+          </Pressable>
+        ) : (
+          <View style={styles.main}>{main}</View>
+        )}
+        {rightOutside ? rightNode : null}
+      </View>
       {!last ? <View style={[styles.separator, { marginLeft: inset }]} /> : null}
     </View>
   );
@@ -105,6 +132,14 @@ function createStyles(colors: ColorTokens) {
       flexDirection: "row" as const,
       alignItems: "center" as const,
       gap: spacing.sm,
+    },
+    main: {
+      flex: 1,
+      flexDirection: "row" as const,
+      alignItems: "center" as const,
+      gap: spacing.sm,
+      minWidth: 0,
+      borderRadius: 8,
     },
     title: {
       fontSize: typography.size.body,

@@ -22,10 +22,12 @@ import { RestRing } from "@/components/rest-ring";
 import { Stepper } from "@/components/stepper";
 import { Sheet } from "@/components/sheet";
 import { SessionComplete } from "@/components/session-complete";
+import { ExerciseDemo } from "@/components/exercise-demo";
 import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
 import { useThemedStyles, radius, spacing } from "@/theme";
 import { loadActiveSession } from "@/db/repositories";
+import { exerciseMediaSource } from "@/data/exercise-media";
 import { showDialog } from "@/lib/dialog";
 import { confirmLeaveSession } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
@@ -280,6 +282,7 @@ export default function SessionScreen() {
   const plannedReps = current.target_reps ?? 0;
   const reps = Math.max(0, plannedReps + repsDelta);
   const currentName = displayName(current.exercise_name, t("common.exercise"));
+  const demoSource = exerciseMediaSource(current.exercise_name);
 
   return (
     <>
@@ -361,6 +364,15 @@ export default function SessionScreen() {
                 <Card tone="raised" style={styles.upNext}>
                   <Stack gap="xxs">
                     <Text variant="eyebrow">{t("session.upNext")}</Text>
+                    {demoSource ? (
+                      <View style={styles.upNextDemo}>
+                        <ExerciseDemo
+                          source={demoSource}
+                          size="md"
+                          accessibilityLabel={currentName}
+                        />
+                      </View>
+                    ) : null}
                     <Text variant="heading" numberOfLines={1}>
                       {currentName}
                     </Text>
@@ -386,6 +398,13 @@ export default function SessionScreen() {
                 ) : inWarmup ? (
                   <Text variant="eyebrow">{t("session.warmup")}</Text>
                 ) : null}
+                {demoSource ? (
+                  <ExerciseDemo
+                    source={demoSource}
+                    size="lg"
+                    accessibilityLabel={currentName}
+                  />
+                ) : null}
                 <Text
                   variant="headline"
                   style={styles.centerText}
@@ -404,11 +423,18 @@ export default function SessionScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.target}>
-                    <Text variant="display" tabular>
-                      {reps}
-                    </Text>
-                    <Text variant="bodySecondary">
+                  <View style={styles.repsControl}>
+                    <Stepper
+                      variant="inline"
+                      size="hero"
+                      label={t("session.reps")}
+                      value={reps}
+                      min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
+                      max={plannedReps + MAX_REPS_DELTA}
+                      format={(value) => String(value)}
+                      onChange={(value) => setRepsDelta(value - plannedReps)}
+                    />
+                    <Text variant="bodySecondary" style={styles.centerText}>
                       {t("session.rep", { count: reps })}
                       {repsDelta !== 0
                         ? ` · ${t("session.plannedReps", { count: plannedReps })}`
@@ -421,22 +447,6 @@ export default function SessionScreen() {
                   // Pill pins itself to flex-start, so centre it via a wrapper.
                   <View style={styles.target}>
                     <Pill label={`${current.load_kg} kg`} />
-                  </View>
-                ) : null}
-
-                {!isDuration ? (
-                  <View style={styles.stepperWrap}>
-                    <Stepper
-                      variant="inline"
-                      label={t("session.reps")}
-                      value={reps}
-                      min={Math.max(0, plannedReps - MAX_REPS_DELTA)}
-                      max={plannedReps + MAX_REPS_DELTA}
-                      format={(value) =>
-                        t("session.repsFormat", { count: value })
-                      }
-                      onChange={(value) => setRepsDelta(value - plannedReps)}
-                    />
                   </View>
                 ) : null}
                 {showSetCounter ? (
@@ -755,13 +765,15 @@ function createStyles(colors: ColorTokens) {
     alignSelf: "stretch" as const,
     marginTop: spacing.lg,
   },
-  stepperWrap: {
-    alignSelf: "center" as const,
-    marginTop: spacing.md,
-    padding: 4,
-    borderRadius: radius.full,
-    backgroundColor: colors.surface,
-    minWidth: 220,
+  upNextDemo: {
+    alignSelf: "stretch" as const,
+    alignItems: "center" as const,
+    paddingVertical: spacing.xxs,
+  },
+  repsControl: {
+    alignItems: "center" as const,
+    gap: spacing.xxs,
+    marginTop: spacing.xs,
   },
   done: {
     minHeight: 64,

@@ -10,6 +10,8 @@ import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
 import { TextField } from "@/components/text-field";
+import { ExerciseDetailSheet } from "@/components/exercise-detail-sheet";
+import { ExerciseThumb } from "@/components/exercise-thumb";
 import { ListRow } from "@/components/list-row";
 import { PressableScale } from "@/components/pressable-scale";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -63,6 +65,7 @@ export default function ExerciseLibraryScreen() {
   const [selected, setSelected] = useState<SelectedMap>({});
   const [initialSelected, setInitialSelected] = useState<SelectedMap>({});
   const [creating, setCreating] = useState(false);
+  const [detail, setDetail] = useState<Exercise | null>(null);
   const selectedRef = useRef<SelectedMap>({});
   const busyRef = useRef(new Set<string>());
 
@@ -327,22 +330,48 @@ export default function ExerciseLibraryScreen() {
               <ListRow
                 title={name}
                 subtitle={exerciseSubtitle(item, t)}
-                right={<AddBadge count={count} />}
-                showChevron={false}
-                onPress={() => {
-                  void toggleExercise(item);
-                }}
-                accessibilityLabel={
-                  count > 0
-                    ? t("library.removeA11y", { name })
-                    : t("library.addA11y", { name })
+                trailing={
+                  <ExerciseThumb
+                    name={item.name}
+                    accessibilityLabel={name}
+                  />
                 }
+                right={
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      count > 0
+                        ? t("library.removeA11y", { name })
+                        : t("library.addA11y", { name })
+                    }
+                    hitSlop={8}
+                    onPress={() => {
+                      void toggleExercise(item);
+                    }}
+                  >
+                    <AddBadge count={count} />
+                  </PressableScale>
+                }
+                rightOutside
+                showChevron={false}
+                onPress={() => setDetail(item)}
+                accessibilityLabel={t("library.openDetailA11y", { name })}
                 last={index === filtered.length - 1}
               />
             );
           }}
         />
       </Screen>
+
+      <ExerciseDetailSheet
+        exercise={detail}
+        selectedCount={detail ? (selected[detail.id]?.length ?? 0) : 0}
+        onDismiss={() => setDetail(null)}
+        onToggle={() => {
+          if (!detail) return;
+          void toggleExercise(detail);
+        }}
+      />
 
       <CreateExerciseSheet
         visible={creating}

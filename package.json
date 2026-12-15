@@ -27,6 +27,7 @@
     "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",
     "expo-haptics": "*",
+    "expo-image": "~58.0.19",
     "expo-keep-awake": "*",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "*",
