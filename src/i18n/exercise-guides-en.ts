@@ -69,4 +69,64 @@ export const exerciseGuidesEn = {
     execution:
       "Set the pads on the shoulders and the balls of the feet on the platform, then let the heels drop into a stretch. Rise as high as you can without bouncing, pause, and lower under control. Keep a soft lock in the knees.",
   },
+  seated_calf_raise: {
+    description:
+      "Seated with a pad across the thighs, you raise the heels and lower them. With the knees bent, it isolates the calves.",
+    execution:
+      "Sit with the balls of the feet on the platform and the pad on the lower thighs. Let the heels drop, then rise as high as you can without bouncing. Pause, and lower under control. Keep the knees bent and the work in the ankles.",
+  },
+  barbell_bench_press: {
+    description:
+      "Lying on a flat bench, you lower the bar to the chest and press it back up. It loads the chest, shoulders, and triceps.",
+    execution:
+      "Lie down with your eyes under the bar, feet flat, and a grip a little wider than the shoulders. Unrack, lower the bar to the mid-chest with the elbows tucked a bit, then press up until the arms are straight. Keep the shoulder blades set and the hips on the bench. Use safeties when the bar is heavy.",
+  },
+  dumbbell_bench_press: {
+    description:
+      "Lying on a flat bench, you press a dumbbell in each hand from the chest to over the shoulders. It loads the chest, shoulders, and triceps, with a freer path than the bar.",
+    execution:
+      "Lie back with a dumbbell in each hand, wrists over the chest. Lower them until the elbows are about level with the bench, then press up until the arms are straight. Keep the shoulder blades set and don’t let the dumbbells drift out of line.",
+  },
+  incline_barbell_press: {
+    description:
+      "On an incline bench, you lower the bar to the upper chest and press it up. The slope shifts the load toward the upper chest, with the shoulders and triceps helping.",
+    execution:
+      "Set the bench to a moderate incline, lie back, and grip the bar a little wider than the shoulders. Lower it to the upper chest, then press up until the arms are straight. Keep the shoulder blades set and the hips on the bench.",
+  },
+  push_up: {
+    description:
+      "From a straight-body plank on your hands and toes, you bend the arms until the chest nears the floor, then press back up. It loads the chest, shoulders, and triceps.",
+    execution:
+      "Set your hands about shoulder-width apart and hold the body in one line from head to heels. Bend the elbows and lower the chest toward the floor, then press back to straight arms. Don’t let the hips sag or the elbows flare straight out.",
+  },
+  chest_dip: {
+    description:
+      "Supported on parallel bars, you bend the arms and lean the torso forward, then press back up. The forward lean loads the chest, with the triceps and shoulders helping.",
+    execution:
+      "Start with the arms straight and the shoulders down. Lean the chest forward, bend the elbows until the upper arms are about parallel to the floor, then press back up. Don’t drop the shoulders toward the ears or swing the legs.",
+  },
+  cable_crossover: {
+    description:
+      "Standing between the cables, you bring the handles together in front of the chest and let them open again. It isolates the chest.",
+    execution:
+      "Set the pulleys up high or at shoulder height, one handle in each hand, and step forward so the cables are taut. With a soft bend in the elbows, sweep the hands together in front of the chest, pause, then open under control. Don’t turn it into a press.",
+  },
+  pec_deck_fly_machine: {
+    description:
+      "Seated at the machine, you bring the pads together in front of the chest and let them open again. It isolates the chest.",
+    execution:
+      "Sit tall with the pads or handles at chest height and the elbows slightly bent. Bring the arms together in front of the chest, pause, then open until you feel a stretch. Don’t shrug or straighten the arms into a press.",
+  },
+  pull_up: {
+    description:
+      "Hanging from a bar with an overhand grip, you pull until the chin clears the bar, then lower. It loads the lats and biceps, with the middle back helping.",
+    execution:
+      "Hang with the arms straight and the shoulders set down. Pull the elbows down until the chin is over the bar, pause, then lower under control. Don’t kip the hips or let the shoulders shrug up at the bottom.",
+  },
+  lat_pulldown: {
+    description:
+      "Seated at the cable, you pull the bar down toward the upper chest and let it rise again. It loads the lats and biceps.",
+    execution:
+      "Sit with the thighs under the pads and grip the bar a little wider than the shoulders. Pull the bar to the upper chest by driving the elbows down, pause, then let it rise until the arms are straight. Don’t lean far back or pull the bar behind the neck.",
+  },
 } as const;

@@ -68,4 +68,64 @@ export const exerciseGuidesFr = {
     execution:
       "Réglez les coussins sur les épaules et l’avant des pieds sur la plateforme, puis laissez descendre les talons pour étirer. Montez le plus haut possible sans rebond, marquez une pause, et redescendez en contrôle. Gardez les genoux presque tendus.",
   },
+  seated_calf_raise: {
+    description:
+      "Assis, un coussin sur les cuisses, vous montez sur la pointe des pieds puis vous redescendez les talons. Genoux fléchis, le mouvement isole les mollets.",
+    execution:
+      "Asseyez-vous, l’avant des pieds sur la plateforme et le coussin sur le bas des cuisses. Laissez les talons descendre, puis montez aussi haut que possible sans rebond. Marquez une pause, et redescendez en contrôle. Gardez les genoux fléchis et le travail dans les chevilles.",
+  },
+  barbell_bench_press: {
+    description:
+      "Allongé sur un banc plat, vous descendez la barre jusqu’à la poitrine puis vous la poussez. Le développé charge les pectoraux, les épaules et les triceps.",
+    execution:
+      "Allongez-vous, les yeux sous la barre, les pieds au sol, et une prise un peu plus large que les épaules. Décollez la barre, descendez-la au milieu de la poitrine avec les coudes un peu rentrés, puis poussez jusqu’à bras tendus. Gardez les omoplates serrées et les hanches sur le banc. Utilisez les sécurités quand la barre est lourde.",
+  },
+  dumbbell_bench_press: {
+    description:
+      "Allongé sur un banc plat, vous poussez un haltère dans chaque main, de la poitrine jusqu’au-dessus des épaules. Le mouvement charge les pectoraux, les épaules et les triceps, avec une trajectoire plus libre que la barre.",
+    execution:
+      "Allongez-vous, un haltère dans chaque main, les poignets au-dessus de la poitrine. Descendez jusqu’à ce que les coudes arrivent à peu près au niveau du banc, puis poussez jusqu’à bras tendus. Gardez les omoplates serrées et n’écartez pas les haltères hors de l’axe.",
+  },
+  incline_barbell_press: {
+    description:
+      "Sur un banc incliné, vous descendez la barre vers le haut de la poitrine puis vous la poussez. L’inclinaison déplace la charge vers le haut des pectoraux, avec l’aide des épaules et des triceps.",
+    execution:
+      "Réglez le banc sur une inclinaison modérée, allongez-vous, et prenez la barre un peu plus large que les épaules. Descendez-la vers le haut de la poitrine, puis poussez jusqu’à bras tendus. Gardez les omoplates serrées et les hanches sur le banc.",
+  },
+  push_up: {
+    description:
+      "En appui sur les mains et les orteils, le corps droit, vous pliez les bras jusqu’à ce que la poitrine approche le sol, puis vous poussez. Le mouvement charge les pectoraux, les épaules et les triceps.",
+    execution:
+      "Placez les mains à peu près à largeur d’épaules et tenez le corps aligné, de la tête aux talons. Pliez les coudes et descendez la poitrine vers le sol, puis poussez jusqu’à bras tendus. Ne laissez pas les hanches s’affaisser ni les coudes partir tout droit sur les côtés.",
+  },
+  chest_dip: {
+    description:
+      "En appui sur des barres parallèles, vous pliez les bras en penchant le buste vers l’avant, puis vous poussez. L’inclinaison charge les pectoraux, avec l’aide des triceps et des épaules.",
+    execution:
+      "Partez bras tendus, les épaules basses. Penchez la poitrine vers l’avant, pliez les coudes jusqu’à ce que les bras soient à peu près parallèles au sol, puis poussez pour remonter. Ne laissez pas les épaules monter vers les oreilles et ne balancez pas les jambes.",
+  },
+  cable_crossover: {
+    description:
+      "Debout entre les câbles, vous ramenez les poignées l’une contre l’autre devant la poitrine, puis vous les rouvrez. Le mouvement isole les pectoraux.",
+    execution:
+      "Réglez les poulies en haut ou à hauteur d’épaules, une poignée dans chaque main, et avancez d’un pas pour tendre les câbles. Coudes légèrement fléchis, ramenez les mains l’une vers l’autre devant la poitrine, marquez une pause, puis rouvrez en contrôle. N’en faites pas un développé.",
+  },
+  pec_deck_fly_machine: {
+    description:
+      "Assis à la machine, vous rapprochez les coussins devant la poitrine puis vous les rouvrez. Le mouvement isole les pectoraux.",
+    execution:
+      "Asseyez-vous droit, les coussins ou les poignées à hauteur de poitrine, les coudes légèrement fléchis. Ramenez les bras l’un vers l’autre devant la poitrine, marquez une pause, puis rouvrez jusqu’à sentir l’étirement. Ne haussez pas les épaules et ne tendez pas les bras comme pour un développé.",
+  },
+  pull_up: {
+    description:
+      "Suspendu à une barre en prise pronation, vous tirez jusqu’à ce que le menton passe la barre, puis vous redescendez. Le mouvement charge les dorsaux et les biceps, avec l’aide du milieu du dos.",
+    execution:
+      "Partez bras tendus, les épaules abaissées. Tirez les coudes vers le bas jusqu’à passer le menton au-dessus de la barre, marquez une pause, puis redescendez en contrôle. Ne donnez pas d’élan avec les hanches et ne laissez pas les épaules remonter en bas du mouvement.",
+  },
+  lat_pulldown: {
+    description:
+      "Assis au câble, vous tirez la barre vers le haut de la poitrine puis vous la laissez remonter. Le mouvement charge les dorsaux et les biceps.",
+    execution:
+      "Asseyez-vous, les cuisses sous les coussins, et prenez la barre un peu plus large que les épaules. Tirez la barre vers le haut de la poitrine en abaissant les coudes, marquez une pause, puis laissez-la remonter jusqu’à bras tendus. Ne vous penchez pas loin en arrière et ne passez pas la barre derrière la nuque.",
+  },
 } as const;
