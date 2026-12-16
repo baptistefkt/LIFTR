@@ -1,3 +1,4 @@
+import { exerciseGuidesEn } from "./exercise-guides-en";
 import { exercisesEn } from "./exercises-en";
 
 const en = {
@@ -729,6 +730,8 @@ const en = {
     detailEquipmentEmpty: "No equipment listed.",
     detailMuscles: "Muscles trained",
     detailMusclesEmpty: "No muscle groups listed.",
+    detailDescription: "Description",
+    detailExecution: "Correct execution",
     addToSession: "Add to session",
     removeFromSession: "Remove from session",
     onSession: "On session",
@@ -768,6 +771,10 @@ const en = {
       triceps: "Triceps",
     },
     exercises: exercisesEn as Record<string, string>,
+    exerciseGuides: exerciseGuidesEn as Record<
+      string,
+      { description: string; execution: string }
+    >,
   },
 };
 
