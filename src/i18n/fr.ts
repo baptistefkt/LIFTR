@@ -1,3 +1,4 @@
+import { exerciseGuidesFr } from "./exercise-guides-fr";
 import { exercisesFr } from "./exercises-fr";
 import type en from "./en";
 
@@ -746,6 +747,8 @@ const fr = {
     detailEquipmentEmpty: "Aucun matériel renseigné.",
     detailMuscles: "Muscles travaillés",
     detailMusclesEmpty: "Aucun groupe musculaire renseigné.",
+    detailDescription: "Description",
+    detailExecution: "Exécution correcte",
     addToSession: "Ajouter à la séance",
     removeFromSession: "Retirer de la séance",
     onSession: "Dans la séance",
@@ -785,6 +788,10 @@ const fr = {
       triceps: "Triceps",
     },
     exercises: exercisesFr as Record<string, string>,
+    exerciseGuides: exerciseGuidesFr as Record<
+      string,
+      { description: string; execution: string }
+    >,
   },
 } satisfies typeof en;
 

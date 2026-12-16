@@ -24,6 +24,35 @@ export function exerciseDisplayName(
   return t(`library.exercises.${librarySlug(name)}`, { defaultValue: name });
 }
 
+export type ExerciseGuide = {
+  description: string;
+  execution: string;
+};
+
+/**
+ * Localized description and execution cues for a library exercise.
+ * Missing copy (and custom exercises) returns null so the detail sheet can hide it.
+ */
+export function exerciseGuide(
+  name: string,
+  origin?: "library" | "custom" | string | null,
+): ExerciseGuide | null {
+  if (!name || origin === "custom") return null;
+  const slug = librarySlug(name);
+  const description = guideField(slug, "description");
+  const execution = guideField(slug, "execution");
+  if (!description && !execution) return null;
+  return { description, execution };
+}
+
+function guideField(slug: string, field: "description" | "execution"): string {
+  const value = t(`library.exerciseGuides.${slug}.${field}`, {
+    defaultValue: "",
+  }).trim();
+  if (!value || value.startsWith("[missing")) return "";
+  return value;
+}
+
 export function muscleDisplayName(muscle: string): string {
   return t(`library.muscle.${librarySlug(muscle)}`, {
     defaultValue: muscle,

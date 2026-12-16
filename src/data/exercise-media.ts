@@ -4,7 +4,11 @@ import { librarySlug } from "@/i18n/slug";
 type ExerciseMedia = {
   /** Looping 2-pose (or similar) demo for the live session. */
   demo: ImageSource;
-  /** Start-pose still for list / card thumbnails. */
+  /**
+   * Still for list / card thumbnails.
+   * Of the two demo poses, use the less neutral one: the position with the
+   * most pronounced joint angles (usually the bottom or contracted pose).
+   */
   thumb: ImageSource;
 };
 
@@ -41,6 +45,11 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-thumb.webp"),
   },
+  // Deep squat: hips and knees are flexed, which is the exercise. Standing is neutral.
+  barbell_back_squat: {
+    demo: require("../../assets/exercises/barbell-back-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-back-squat-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
@@ -51,7 +60,7 @@ export function exerciseMediaSource(
   return EXERCISE_MEDIA[librarySlug(name)]?.demo ?? null;
 }
 
-/** Start-pose thumbnail for cards / lists, or null if none yet. */
+/** Representative-pose thumbnail for cards / lists, or null if none yet. */
 export function exerciseThumbSource(
   name: string | null | undefined,
 ): ImageSource | null {
