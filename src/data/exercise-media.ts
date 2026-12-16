@@ -50,6 +50,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-back-squat-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-back-squat-dark-lime-thumb.webp"),
   },
+  // Deep front squat: knees and hips flexed. The tall rack position is neutral.
+  barbell_front_squat: {
+    demo: require("../../assets/exercises/barbell-front-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-front-squat-dark-lime-thumb.webp"),
+  },
+  // Knees bent against the platform. Straight legs are the open, less loaded angle.
+  leg_press: {
+    demo: require("../../assets/exercises/leg-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/leg-press-dark-lime-thumb.webp"),
+  },
+  // Deep split: front knee and hip flexed, rear knee lowered.
+  bulgarian_split_squat: {
+    demo: require("../../assets/exercises/bulgarian-split-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bulgarian-split-squat-dark-lime-thumb.webp"),
+  },
+  // Bottom of the lunge. Standing with the feet together is neutral.
+  walking_lunges: {
+    demo: require("../../assets/exercises/walking-lunges-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/walking-lunges-dark-lime-thumb.webp"),
+  },
+  // Knees bent under the pad. Straight legs are the open position.
+  leg_extension: {
+    demo: require("../../assets/exercises/leg-extension-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/leg-extension-dark-lime-thumb.webp"),
+  },
+  // Setup at the floor: hips and knees flexed, back hinged. Lockout is upright.
+  conventional_deadlift: {
+    demo: require("../../assets/exercises/conventional-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/conventional-deadlift-dark-lime-thumb.webp"),
+  },
+  // Hinge: hips pushed back, torso inclined. Standing is the neutral end.
+  romanian_deadlift_rdl: {
+    demo: require("../../assets/exercises/romanian-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/romanian-deadlift-dark-lime-thumb.webp"),
+  },
+  // Heels curled toward the glutes. Straight legs are the start.
+  lying_leg_curl: {
+    demo: require("../../assets/exercises/lying-leg-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/lying-leg-curl-dark-lime-thumb.webp"),
+  },
+  // Hips driven up. Sitting with the hips low is the resting position.
+  barbell_hip_thrust: {
+    demo: require("../../assets/exercises/barbell-hip-thrust-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-hip-thrust-dark-lime-thumb.webp"),
+  },
+  // Heels raised. Feet flat is the neutral ankle.
+  standing_calf_raise: {
+    demo: require("../../assets/exercises/standing-calf-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/standing-calf-raise-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
