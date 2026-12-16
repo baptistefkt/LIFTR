@@ -50,6 +50,106 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-back-squat-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-back-squat-dark-lime-thumb.webp"),
   },
+  // Deep front squat: knees and hips flexed. The tall rack position is neutral.
+  barbell_front_squat: {
+    demo: require("../../assets/exercises/barbell-front-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-front-squat-dark-lime-thumb.webp"),
+  },
+  // Knees bent against the platform. Straight legs are the open, less loaded angle.
+  leg_press: {
+    demo: require("../../assets/exercises/leg-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/leg-press-dark-lime-thumb.webp"),
+  },
+  // Deep split: front knee and hip flexed, rear knee lowered.
+  bulgarian_split_squat: {
+    demo: require("../../assets/exercises/bulgarian-split-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bulgarian-split-squat-dark-lime-thumb.webp"),
+  },
+  // Bottom of the lunge. Standing with the feet together is neutral.
+  walking_lunges: {
+    demo: require("../../assets/exercises/walking-lunges-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/walking-lunges-dark-lime-thumb.webp"),
+  },
+  // Knees bent under the pad. Straight legs are the open position.
+  leg_extension: {
+    demo: require("../../assets/exercises/leg-extension-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/leg-extension-dark-lime-thumb.webp"),
+  },
+  // Setup at the floor: hips and knees flexed, back hinged. Lockout is upright.
+  conventional_deadlift: {
+    demo: require("../../assets/exercises/conventional-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/conventional-deadlift-dark-lime-thumb.webp"),
+  },
+  // Hinge: hips pushed back, torso inclined. Standing is the neutral end.
+  romanian_deadlift_rdl: {
+    demo: require("../../assets/exercises/romanian-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/romanian-deadlift-dark-lime-thumb.webp"),
+  },
+  // Heels curled toward the glutes. Straight legs are the start.
+  lying_leg_curl: {
+    demo: require("../../assets/exercises/lying-leg-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/lying-leg-curl-dark-lime-thumb.webp"),
+  },
+  // Hips driven up. Sitting with the hips low is the resting position.
+  barbell_hip_thrust: {
+    demo: require("../../assets/exercises/barbell-hip-thrust-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-hip-thrust-dark-lime-thumb.webp"),
+  },
+  // Heels raised. Feet flat is the neutral ankle.
+  standing_calf_raise: {
+    demo: require("../../assets/exercises/standing-calf-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/standing-calf-raise-dark-lime-thumb.webp"),
+  },
+  // Heels raised off the platform. Feet flat is the neutral ankle.
+  seated_calf_raise: {
+    demo: require("../../assets/exercises/seated-calf-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/seated-calf-raise-dark-lime-thumb.webp"),
+  },
+  // Bar on the chest, elbows bent. Lockout is the open position.
+  barbell_bench_press: {
+    demo: require("../../assets/exercises/barbell-bench-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-bench-press-dark-lime-thumb.webp"),
+  },
+  // Dumbbells at the chest, elbows bent. Locked arms are the open position.
+  dumbbell_bench_press: {
+    demo: require("../../assets/exercises/dumbbell-bench-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-bench-press-dark-lime-thumb.webp"),
+  },
+  // Bar at the upper chest, elbows bent.
+  incline_barbell_press: {
+    demo: require("../../assets/exercises/incline-barbell-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/incline-barbell-press-dark-lime-thumb.webp"),
+  },
+  // Chest near the floor. Straight arms are the open plank.
+  push_up: {
+    demo: require("../../assets/exercises/push-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/push-up-dark-lime-thumb.webp"),
+  },
+  // Elbows bent, torso leaned forward. Straight arms are the top.
+  chest_dip: {
+    demo: require("../../assets/exercises/chest-dip-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/chest-dip-dark-lime-thumb.webp"),
+  },
+  // Hands together in front of the chest. Arms wide is the open position.
+  cable_crossover: {
+    demo: require("../../assets/exercises/cable-crossover-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-crossover-dark-lime-thumb.webp"),
+  },
+  // Handles together. Arms wide is the open position.
+  pec_deck_fly_machine: {
+    demo: require("../../assets/exercises/pec-deck-fly-machine-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/pec-deck-fly-machine-dark-lime-thumb.webp"),
+  },
+  // Chin at the bar, elbows bent. The dead hang is the open position.
+  pull_up: {
+    demo: require("../../assets/exercises/pull-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/pull-up-dark-lime-thumb.webp"),
+  },
+  // Bar at the upper chest, elbows down. Arms overhead is the open position.
+  lat_pulldown: {
+    demo: require("../../assets/exercises/lat-pulldown-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/lat-pulldown-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
