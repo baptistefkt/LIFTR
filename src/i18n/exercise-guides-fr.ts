@@ -146,4 +146,10 @@ export const exerciseGuidesFr = {
     execution:
       "Tenez-vous droit, la barre derrière le corps, prise en pronation, bras tendus. Haussez les épaules droit vers les oreilles, marquez une pause, puis redescendez en contrôle. Ne pliez pas les coudes et ne faites pas rouler les épaules.",
   },
+  barbell_upright_row: {
+    description:
+      "Debout, une barre devant les cuisses, vous tirez la barre jusqu’à la poitrine en montant les coudes haut, puis vous la redescendez. Le mouvement charge les épaules et les trapèzes.",
+    execution:
+      "Tenez-vous droit, prise en pronation largeur d’épaules, la barre devant les cuisses. Tirez la barre droit vers la poitrine, les coudes en tête et plus hauts que les mains, marquez une pause, puis redescendez en contrôle. Ne balancez pas le buste et ne fléchissez pas les poignets.",
+  },
 } as const;

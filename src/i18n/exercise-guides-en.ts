@@ -147,4 +147,10 @@ export const exerciseGuidesEn = {
     execution:
       "Stand tall with the bar behind your body, overhand grip, arms straight. Shrug the shoulders straight up toward the ears, pause, then lower under control. Don’t bend the elbows or roll the shoulders.",
   },
+  barbell_upright_row: {
+    description:
+      "Standing with a barbell in front of the thighs, you pull the bar up to the chest by driving the elbows high, then lower it. It loads the shoulders and traps.",
+    execution:
+      "Stand tall with an overhand grip about shoulder-width, bar in front of the thighs. Pull the bar straight up toward the chest, elbows leading and staying higher than the hands, pause, then lower under control. Don’t swing the torso or curl the wrists.",
+  },
 } as const;
