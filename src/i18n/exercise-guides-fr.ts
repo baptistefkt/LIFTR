@@ -152,4 +152,10 @@ export const exerciseGuidesFr = {
     execution:
       "Tenez-vous droit, prise en pronation largeur d’épaules, la barre devant les cuisses. Tirez la barre droit vers la poitrine, les coudes en tête et plus hauts que les mains, marquez une pause, puis redescendez en contrôle. Ne balancez pas le buste et ne fléchissez pas les poignets.",
   },
+  bicycle_crunch: {
+    description:
+      "Allongé sur le dos, les mains derrière la tête, vous vous redressez en tournant le buste pour amener un coude vers le genou opposé pendant que l’autre jambe s’allonge, puis vous changez de côté. Le mouvement charge les abdos et les obliques, les fléchisseurs de hanche aidant.",
+    execution:
+      "Allongez-vous sur le dos, les mains derrière la tête, les coudes ouverts. Décollez les omoplates et ramenez un genou pendant que l’autre jambe s’allonge. Tournez le buste pour rapprocher le coude opposé du genou plié, puis changez de côté dans un rythme régulier de pédalage. Ne tirez pas sur la nuque et ne laissez pas le bas du dos perdre le contact avec le sol.",
+  },
 } as const;

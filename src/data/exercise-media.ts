@@ -170,6 +170,11 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-upright-row-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-upright-row-dark-lime-thumb.webp"),
   },
+  // Both sides are contracted. Thumb uses the first bicycle side.
+  bicycle_crunch: {
+    demo: require("../../assets/exercises/bicycle-crunch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bicycle-crunch-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

@@ -153,4 +153,10 @@ export const exerciseGuidesEn = {
     execution:
       "Stand tall with an overhand grip about shoulder-width, bar in front of the thighs. Pull the bar straight up toward the chest, elbows leading and staying higher than the hands, pause, then lower under control. Don’t swing the torso or curl the wrists.",
   },
+  bicycle_crunch: {
+    description:
+      "Lying on your back with your hands behind your head, you crunch and rotate so one elbow comes toward the opposite knee while the other leg extends, then switch sides. It loads the abs and obliques, with the hip flexors helping.",
+    execution:
+      "Lie on your back, hands behind your head, elbows open. Lift the shoulder blades and bring one knee in while you extend the other leg. Rotate so the opposite elbow moves toward the bent knee, then switch sides in a steady pedaling rhythm. Don’t pull on your neck or let the lower back lose contact with the floor.",
+  },
 } as const;
