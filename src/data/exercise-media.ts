@@ -155,6 +155,11 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/arnold-press-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/arnold-press-dark-lime-thumb.webp"),
   },
+  // Bar at the chest, elbows bent. Arms down is the open position.
+  cable_bicep_curl: {
+    demo: require("../../assets/exercises/cable-bicep-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-bicep-curl-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

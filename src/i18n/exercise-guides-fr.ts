@@ -134,4 +134,10 @@ export const exerciseGuidesFr = {
     execution:
       "Asseyez-vous droit, le dos contre le dossier, les pieds à plat, un haltère dans chaque main à hauteur d’épaules, paumes face à vous et coudes devant. Poussez vers le haut en tournant les paumes pour qu’elles regardent l’avant une fois les bras tendus. Redescendez en inversant la rotation jusqu’à ce que les paumes soient de nouveau face à vous. Gardez les côtes basses, ne haussez pas les épaules et ne balancez pas les haltères.",
   },
+  cable_bicep_curl: {
+    description:
+      "Debout face à une poulie basse, vous montez la barre des cuisses jusqu’à la poitrine puis vous la redescendez. Le mouvement isole les biceps.",
+    execution:
+      "Tenez-vous droit, un pas en arrière de la poulie basse, prise en supination, les coudes près du corps. Montez la barre vers la poitrine sans balancer le buste, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne vous penchez pas en arrière.",
+  },
 } as const;

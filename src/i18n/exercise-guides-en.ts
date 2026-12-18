@@ -135,4 +135,10 @@ export const exerciseGuidesEn = {
     execution:
       "Sit tall with your back on the pad, feet flat, and a dumbbell in each hand at shoulder height, palms facing you and elbows in front. Press up and rotate the palms so they face forward as the arms straighten overhead. Lower by reversing the turn until the palms face you again. Keep the ribs down and don’t shrug or swing the weights.",
   },
+  cable_bicep_curl: {
+    description:
+      "Standing at a low cable, you curl the bar from the thighs up to the chest and lower it again. It isolates the biceps.",
+    execution:
+      "Stand tall a step back from the low pulley, underhand grip on the bar, elbows at your sides. Curl the bar up toward the chest without swinging the torso, pause, then lower until the arms are straight. Keep the elbows still and don’t lean back.",
+  },
 } as const;
