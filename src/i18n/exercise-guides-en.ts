@@ -129,4 +129,10 @@ export const exerciseGuidesEn = {
     execution:
       "Sit with the thighs under the pads and grip the bar a little wider than the shoulders. Pull the bar to the upper chest by driving the elbows down, pause, then let it rise until the arms are straight. Don’t lean far back or pull the bar behind the neck.",
   },
+  arnold_press: {
+    description:
+      "Seated with a dumbbell in each hand, you press from the shoulders to overhead while the palms rotate from facing you to facing forward. It loads the shoulders, with the triceps helping at the top.",
+    execution:
+      "Sit tall with your back on the pad, feet flat, and a dumbbell in each hand at shoulder height, palms facing you and elbows in front. Press up and rotate the palms so they face forward as the arms straighten overhead. Lower by reversing the turn until the palms face you again. Keep the ribs down and don’t shrug or swing the weights.",
+  },
 } as const;

@@ -128,4 +128,10 @@ export const exerciseGuidesFr = {
     execution:
       "Asseyez-vous, les cuisses sous les coussins, et prenez la barre un peu plus large que les épaules. Tirez la barre vers le haut de la poitrine en abaissant les coudes, marquez une pause, puis laissez-la remonter jusqu’à bras tendus. Ne vous penchez pas loin en arrière et ne passez pas la barre derrière la nuque.",
   },
+  arnold_press: {
+    description:
+      "Assis, un haltère dans chaque main, vous poussez des épaules jusqu’au-dessus de la tête en tournant les paumes, d’abord face à vous puis vers l’avant. Le mouvement charge les épaules, les triceps aidant en haut.",
+    execution:
+      "Asseyez-vous droit, le dos contre le dossier, les pieds à plat, un haltère dans chaque main à hauteur d’épaules, paumes face à vous et coudes devant. Poussez vers le haut en tournant les paumes pour qu’elles regardent l’avant une fois les bras tendus. Redescendez en inversant la rotation jusqu’à ce que les paumes soient de nouveau face à vous. Gardez les côtes basses, ne haussez pas les épaules et ne balancez pas les haltères.",
+  },
 } as const;

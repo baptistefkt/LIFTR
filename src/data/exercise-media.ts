@@ -150,6 +150,11 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/lat-pulldown-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/lat-pulldown-dark-lime-thumb.webp"),
   },
+  // Dumbbells at the shoulders, elbows forward. Arms overhead is the open position.
+  arnold_press: {
+    demo: require("../../assets/exercises/arnold-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/arnold-press-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
