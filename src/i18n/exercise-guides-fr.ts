@@ -158,4 +158,34 @@ export const exerciseGuidesFr = {
     execution:
       "Allongez-vous sur le dos, les mains derrière la tête, les coudes ouverts. Décollez les omoplates et ramenez un genou pendant que l’autre jambe s’allonge. Tournez le buste pour rapprocher le coude opposé du genou plié, puis changez de côté dans un rythme régulier de pédalage. Ne tirez pas sur la nuque et ne laissez pas le bas du dos perdre le contact avec le sol.",
   },
+  barbell_bicep_curl: {
+    description:
+      "Debout, une barre en prise supination, vous montez la barre des cuisses jusqu’à la poitrine puis vous la redescendez. Le mouvement isole les biceps.",
+    execution:
+      "Tenez-vous droit, pieds à largeur de hanches, prise en supination un peu plus large que les épaules. Montez la barre vers la poitrine sans balancer le buste, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne vous penchez pas en arrière.",
+  },
+  dumbbell_hammer_curl: {
+    description:
+      "Debout, un haltère dans chaque main, paumes face à face, vous montez les haltères des côtés jusqu’aux épaules puis vous les redescendez. Le mouvement charge les biceps et les avant-bras.",
+    execution:
+      "Tenez-vous droit, un haltère dans chaque main, paumes vers l’intérieur, bras le long du corps. Montez les deux haltères vers les épaules sans tourner les paumes, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne balancez pas le buste.",
+  },
+  barbell_bent_over_row: {
+    description:
+      "Penché en avant avec une barre, vous tirez la barre vers le ventre puis vous la redescendez. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Tenez-vous avec la barre devant les cuisses, penchez-vous en poussant les hanches en arrière, dos plat, bras pendants. Tirez la barre vers le ventre en ramenant les coudes en arrière, marquez une pause, puis redescendez en contrôle. N’arrondissez pas le dos et ne tirez pas la barre par élan.",
+  },
+  seated_cable_row: {
+    description:
+      "Assis face à une poulie basse, vous tirez la poignée vers le ventre puis vous la laissez revenir. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Asseyez-vous droit, les pieds sur la plateforme, les genoux légèrement fléchis, et prenez la poignée bras tendus. Tirez la poignée vers le ventre en ramenant les coudes en arrière, marquez une pause, puis laissez-la revenir jusqu’à bras longs. N’arrondissez pas le dos et ne vous penchez pas loin en arrière.",
+  },
+  skull_crushers: {
+    description:
+      "Allongé sur un banc, vous descendez la barre vers le front en pliant les coudes, puis vous tendez les bras. Le mouvement isole les triceps.",
+    execution:
+      "Allongez-vous sur le banc, la barre au-dessus de la poitrine, bras tendus, prise à peu près largeur d’épaules. Pliez les coudes pour descendre la barre vers le front, puis poussez jusqu’à bras tendus. Gardez les bras immobiles au-dessus du buste et n’écartez pas les coudes.",
+  },
 } as const;
