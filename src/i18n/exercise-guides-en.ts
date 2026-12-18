@@ -141,4 +141,10 @@ export const exerciseGuidesEn = {
     execution:
       "Stand tall a step back from the low pulley, underhand grip on the bar, elbows at your sides. Curl the bar up toward the chest without swinging the torso, pause, then lower until the arms are straight. Keep the elbows still and don’t lean back.",
   },
+  barbell_shrug: {
+    description:
+      "Standing with a barbell behind the hips, you shrug the shoulders up toward the ears and lower them again. It isolates the traps.",
+    execution:
+      "Stand tall with the bar behind your body, overhand grip, arms straight. Shrug the shoulders straight up toward the ears, pause, then lower under control. Don’t bend the elbows or roll the shoulders.",
+  },
 } as const;

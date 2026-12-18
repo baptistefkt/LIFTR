@@ -160,6 +160,11 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/cable-bicep-curl-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/cable-bicep-curl-dark-lime-thumb.webp"),
   },
+  // Shoulders shrugged toward the ears. Shoulders down is the open position.
+  barbell_shrug: {
+    demo: require("../../assets/exercises/barbell-shrug-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-shrug-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

@@ -140,4 +140,10 @@ export const exerciseGuidesFr = {
     execution:
       "Tenez-vous droit, un pas en arrière de la poulie basse, prise en supination, les coudes près du corps. Montez la barre vers la poitrine sans balancer le buste, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne vous penchez pas en arrière.",
   },
+  barbell_shrug: {
+    description:
+      "Debout, une barre derrière les hanches, vous haussez les épaules vers les oreilles puis vous les redescendez. Le mouvement isole les trapèzes.",
+    execution:
+      "Tenez-vous droit, la barre derrière le corps, prise en pronation, bras tendus. Haussez les épaules droit vers les oreilles, marquez une pause, puis redescendez en contrôle. Ne pliez pas les coudes et ne faites pas rouler les épaules.",
+  },
 } as const;
