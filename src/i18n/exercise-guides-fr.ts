@@ -230,4 +230,58 @@ export const exerciseGuidesFr = {
     execution:
       "Posez un genou et la main du même côté sur le banc, penchez-vous dos plat, et tenez un haltère, le bras près du buste, le coude plié. Tendez le bras vers l’arrière jusqu’à ce qu’il soit long, marquez une pause, puis repliez le coude pour revenir. Gardez le bras immobile et ne balancez pas l’haltère.",
   },
+  skull_crushers: {
+    description:
+      "Allongé sur un banc avec une barre, vous pliez les coudes pour descendre la barre vers le front ou juste derrière la tête, puis vous tendez les bras. Le mouvement isole les triceps.",
+    execution:
+      "Allongez-vous, la barre au-dessus du haut de la poitrine, prise à peu près largeur d’épaules, et gardez les bras presque immobiles. Pliez les coudes pour descendre la barre vers le front ou derrière la tête, puis tendez les coudes pour revenir. Ne balancez pas les bras et n’écartez pas les coudes comme pour un développé.",
+  },
+  trap_bar_deadlift: {
+    description:
+      "Debout dans une trap bar, vous saisissez les poignées le long des jambes, vous vous relevez avec le cadre, puis vous le reposez au sol. Le mouvement charge les quadriceps, les fessiers et le dos, les bras restant longs.",
+    execution:
+      "Placez-vous au centre de la trap bar, pieds à largeur de hanches, et saisissez les deux poignées de façon égale. Gainez, gardez le dos neutre, et poussez le sol jusqu’à être debout. Redescendez en pliant hanches et genoux, et laissez la barre se poser avant la répétition suivante. Ne tirez pas d’un seul bras et ne laissez pas les hanches monter en premier.",
+  },
+  sumo_deadlift: {
+    description:
+      "En stance large, les mains à l’intérieur des jambes, vous soulevez une barre du sol puis vous vous redressez. La trajectoire plus courte charge les quadriceps, les fessiers et le dos.",
+    execution:
+      "Prenez une stance large, pointes de pieds ouvertes, la barre au-dessus du milieu du pied. Saisissez la barre à l’intérieur des jambes, gainez, et gardez le dos plat. Poussez le sol jusqu’à tendre hanches et genoux, puis redescendez en contrôle. N’arrondissez pas le dos et ne laissez pas la barre s’éloigner.",
+  },
+  good_morning: {
+    description:
+      "Une barre sur le haut du dos, vous penchez le buste vers l’avant, genoux légèrement fléchis, puis vous vous relevez. Le mouvement charge les ischio-jambiers, les fessiers et le bas du dos.",
+    execution:
+      "Placez la barre sur le haut du dos et tenez-vous droit, genoux un peu fléchis. Poussez les hanches en arrière et penchez-vous jusqu’à ce que le buste soit à peu près parallèle au sol, dos plat, puis ramenez les hanches vers l’avant pour vous relever. N’arrondissez pas le dos et n’en faites pas un squat.",
+  },
+  decline_barbell_bench_press: {
+    description:
+      "Allongé sur un banc décliné, vous descendez la barre vers le bas de la poitrine puis vous la poussez. L’inclinaison déplace la charge vers le bas des pectoraux, avec l’aide des épaules et des triceps.",
+    execution:
+      "Calez les jambes, allongez-vous, et prenez la barre un peu plus large que les épaules. Descendez-la vers le bas de la poitrine, les coudes un peu rentrés, puis poussez jusqu’à bras tendus. Gardez les omoplates serrées et utilisez les sécurités quand la barre est lourde.",
+  },
+  push_press: {
+    description:
+      "La barre sur l’avant des épaules, vous fléchissez légèrement les genoux, vous poussez avec les jambes, puis vous tendez les bras au-dessus de la tête. Le mouvement charge les épaules et les triceps, les quadriceps et les fessiers lançant la poussée.",
+    execution:
+      "Tenez-vous droit, la barre sur l’avant des épaules, pieds à largeur de hanches. Fléchissez un peu les genoux en gardant le buste droit, poussez dans les jambes, puis tendez les bras jusqu’à ce que la barre soit au-dessus de la tête. Redescendez la barre aux épaules en contrôle. Ne vous penchez pas en arrière et ne repliez pas les genoux une seconde fois pour recevoir la barre.",
+  },
+  close_grip_bench_press: {
+    description:
+      "Allongé sur un banc plat, prise largeur d’épaules, vous descendez la barre jusqu’à la poitrine puis vous la poussez. La prise plus serrée charge davantage les triceps, avec l’aide des pectoraux et des épaules.",
+    execution:
+      "Allongez-vous, les pieds au sol, et prenez la barre à peu près largeur d’épaules, pouces autour de la barre. Descendez-la vers le bas de la poitrine, les coudes plus près du buste, puis poussez jusqu’à bras tendus. Ne serrez pas la prise au point de casser les poignets et ne faites pas rebondir la barre.",
+  },
+  barbell_wrist_curl: {
+    description:
+      "Assis, les avant-bras calés et la barre en prise supination, vous fléchissez les poignets pour monter la barre, puis vous la redescendez. Le mouvement isole les fléchisseurs de l’avant-bras.",
+    execution:
+      "Asseyez-vous, les avant-bras sur les cuisses ou un banc, les poignets dans le vide, paumes vers le haut. Laissez la barre descendre vers les doigts, puis fléchissez les poignets sans décoller les avant-bras. Redescendez en contrôle. Ne balancez pas la charge et ne vous aidez pas des coudes.",
+  },
+  barbell_reverse_wrist_curl: {
+    description:
+      "Assis, les avant-bras calés et la barre en prise pronation, vous tendez les poignets pour monter la barre, puis vous la redescendez. Le mouvement isole les extenseurs de l’avant-bras.",
+    execution:
+      "Asseyez-vous, les avant-bras sur les cuisses ou un banc, les poignets dans le vide, paumes vers le bas. Laissez les poignets descendre, puis relevez le dos des mains sans bouger les avant-bras. Redescendez en contrôle. Ne balancez pas la barre et ne laissez pas les coudes prendre le relais.",
+  },
 } as const;

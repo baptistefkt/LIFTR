@@ -235,6 +235,51 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/dumbbell-tricep-kickback-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-tricep-kickback-dark-lime-thumb.webp"),
   },
+  // Bar overhead, elbows bent. Lowered bar toward the head is the other pose.
+  skull_crushers: {
+    demo: require("../../assets/exercises/skull-crushers-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/skull-crushers-dark-lime-thumb.webp"),
+  },
+  // Setup at the floor inside the trap bar. Lockout is upright.
+  trap_bar_deadlift: {
+    demo: require("../../assets/exercises/trap-bar-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/trap-bar-deadlift-dark-lime-thumb.webp"),
+  },
+  // Wide stance at the floor: hips and knees flexed. Lockout is upright.
+  sumo_deadlift: {
+    demo: require("../../assets/exercises/sumo-deadlift-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/sumo-deadlift-dark-lime-thumb.webp"),
+  },
+  // Hinge: torso nearly parallel, knees soft. Standing is the open position.
+  good_morning: {
+    demo: require("../../assets/exercises/good-morning-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/good-morning-dark-lime-thumb.webp"),
+  },
+  // Bar at the lower chest, elbows bent. Lockout is the open position.
+  decline_barbell_bench_press: {
+    demo: require("../../assets/exercises/decline-barbell-bench-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/decline-barbell-bench-press-dark-lime-thumb.webp"),
+  },
+  // Bar overhead, legs straight. The dip is the loaded start.
+  push_press: {
+    demo: require("../../assets/exercises/push-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/push-press-dark-lime-thumb.webp"),
+  },
+  // Arms locked out. Bar at the chest is the other pose.
+  close_grip_bench_press: {
+    demo: require("../../assets/exercises/close-grip-bench-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/close-grip-bench-press-dark-lime-thumb.webp"),
+  },
+  // Wrists curled up. Wrists extended is the open position.
+  barbell_wrist_curl: {
+    demo: require("../../assets/exercises/barbell-wrist-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-wrist-curl-dark-lime-thumb.webp"),
+  },
+  // Wrists extended up. Wrists lowered is the open position.
+  barbell_reverse_wrist_curl: {
+    demo: require("../../assets/exercises/barbell-reverse-wrist-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/barbell-reverse-wrist-curl-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
