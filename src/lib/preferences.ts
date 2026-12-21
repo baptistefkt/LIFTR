@@ -1,6 +1,8 @@
 import { getDb } from "@/db/client";
 
 const TIMER_SOUND_KEY = "timer_sound_enabled";
+const TIMER_NOTIFICATIONS_KEY = "timer_notifications_enabled";
+const TIMER_EXACT_ALARM_PROMPTED_KEY = "timer_exact_alarm_prompted";
 const HAPTICS_KEY = "haptics_enabled";
 const REMINDERS_ENABLED_KEY = "reminders_enabled";
 const REMINDER_HOUR_KEY = "reminder_hour";
@@ -64,6 +66,27 @@ export async function getTimerSoundEnabled(): Promise<boolean> {
 
 export async function setTimerSoundEnabled(enabled: boolean): Promise<void> {
   await setBoolMeta(TIMER_SOUND_KEY, enabled);
+}
+
+/** Device-local preference; default on when unset. */
+export async function getTimerNotificationsEnabled(): Promise<boolean> {
+  return getBoolMeta(TIMER_NOTIFICATIONS_KEY);
+}
+
+export async function setTimerNotificationsEnabled(
+  enabled: boolean,
+): Promise<void> {
+  await setBoolMeta(TIMER_NOTIFICATIONS_KEY, enabled);
+}
+
+export async function getTimerExactAlarmPrompted(): Promise<boolean> {
+  return getBoolMeta(TIMER_EXACT_ALARM_PROMPTED_KEY, false);
+}
+
+export async function setTimerExactAlarmPrompted(
+  prompted: boolean,
+): Promise<void> {
+  await setBoolMeta(TIMER_EXACT_ALARM_PROMPTED_KEY, prompted);
 }
 
 /** Device-local preference; default on when unset. */

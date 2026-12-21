@@ -10,11 +10,15 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.liftr.app",
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "adaptiveIcon": {
         "backgroundColor": "#16171B",
         "foregroundImage": "./assets/android-icon-foreground.png",

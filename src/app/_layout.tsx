@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { Stack, router } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import {
   addNotificationResponseReceivedListener,
@@ -26,12 +26,23 @@ import { t } from "@/i18n";
 
 void SplashScreen.preventAutoHideAsync();
 
+function isSessionPath(pathname: string): boolean {
+  return pathname === "/session" || pathname.endsWith("/session");
+}
+
 function useNotificationObserver() {
+  const pathname = usePathname();
+
   useEffect(() => {
     if (Platform.OS !== "ios" && Platform.OS !== "android") return;
 
     function redirect(notification: Notification) {
       const url = notification.request.content.data?.url;
+      const kind = notification.request.content.data?.kind;
+      if (kind === "session_timer" && isSessionPath(pathname)) {
+        clearLastNotificationResponse();
+        return;
+      }
       if (typeof url === "string") {
         router.push(url as never);
         clearLastNotificationResponse();
@@ -48,7 +59,7 @@ function useNotificationObserver() {
     });
 
     return () => subscription.remove();
-  }, []);
+  }, [pathname]);
 }
 
 export default function RootLayout() {

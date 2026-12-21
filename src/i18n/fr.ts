@@ -54,6 +54,20 @@ const fr = {
     soundsSubtitle: "Retours audio de l’app, y compris les bips du timer",
     haptics: "Retour haptique",
     hapticsSubtitle: "Vibrations sur les taps, timers et actions",
+    timerAlerts: "Alertes timer",
+    timerAlertsSubtitle:
+      "Prévenir quand le repos ou une série chronométrée se termine pendant que LIFTR est en arrière-plan",
+    timerAlertsDeniedSubtitle:
+      "Les notifications sont bloquées. Activez-les dans les réglages système.",
+    timerAlertsChannel: "Timers de séance",
+    timerRestTitle: "Repos terminé",
+    timerRestBody: "C’est l’heure de la série suivante",
+    timerRestBodyNamed: "Ensuite : %{name}",
+    timerGetReadyTitle: "Préparation terminée",
+    timerGetReadyBody: "L’échauffement commence",
+    timerDurationTitle: "Temps écoulé",
+    timerDurationBody: "Série chronométrée terminée",
+    timerDurationBodyNamed: "%{name} — série chronométrée terminée",
     reminders: "Rappels d’entraînement",
     remindersSubtitle: "Notifier les jours avec une séance planifiée",
     remindersDeniedSubtitle:

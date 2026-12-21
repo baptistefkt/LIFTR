@@ -409,6 +409,10 @@ export async function pauseSession(state: ActiveSetState) {
   }
   const next: ActiveSetState = { ...state, pausedAt: Date.now() };
   await saveActiveSession(next);
+  const { cancelSessionTimerNotification } = await import(
+    "@/lib/session-timer-notifications"
+  );
+  void cancelSessionTimerNotification();
   return next;
 }
 
@@ -622,6 +626,10 @@ export async function finishSession(
     () => [] as string[],
   );
   await clearActiveSession();
+  const { cancelSessionTimerNotification } = await import(
+    "@/lib/session-timer-notifications"
+  );
+  void cancelSessionTimerNotification();
   const { resyncSessionReminders } = await import("@/lib/session-reminders");
   void resyncSessionReminders();
   return { recommendationIds, newBadgeIds };
@@ -654,4 +662,8 @@ export async function deleteSession(state: ActiveSetState) {
     });
   });
   await clearActiveSession();
+  const { cancelSessionTimerNotification } = await import(
+    "@/lib/session-timer-notifications"
+  );
+  void cancelSessionTimerNotification();
 }

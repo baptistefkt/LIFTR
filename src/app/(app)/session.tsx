@@ -34,6 +34,11 @@ import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import { useCountdownBeeps } from "@/hooks/use-countdown-beeps";
 import { initTimerSounds, playCountdownMark } from "@/lib/timer-sound";
 import {
+  dismissDeliveredSessionTimerNotification,
+  prepareSessionTimerNotifications,
+  syncSessionTimerNotification,
+} from "@/lib/session-timer-notifications";
+import {
   completeCurrentSet,
   endGetReady,
   endRest,
@@ -113,7 +118,10 @@ export default function SessionScreen() {
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), tickMs);
     const subscription = AppState.addEventListener("change", (next) => {
-      if (next === "active") setNow(Date.now());
+      if (next === "active") {
+        setNow(Date.now());
+        void dismissDeliveredSessionTimerNotification();
+      }
     });
     return () => {
       clearInterval(id);
@@ -265,6 +273,17 @@ export default function SessionScreen() {
           : null;
 
   useCountdownBeeps(countdownEndsAt, countdownEndsAt != null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      await prepareSessionTimerNotifications();
+      if (!cancelled) await syncSessionTimerNotification(state);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [state]);
 
   if (error) {
     return (

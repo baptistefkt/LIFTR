@@ -53,6 +53,20 @@ const en = {
     soundsSubtitle: "App audio feedback, including timer beeps",
     haptics: "Haptic feedback",
     hapticsSubtitle: "Vibration on taps, timers, and actions",
+    timerAlerts: "Timer alerts",
+    timerAlertsSubtitle:
+      "Notify when rest or a timed set ends while LIFTR is in the background",
+    timerAlertsDeniedSubtitle:
+      "Notifications are blocked. Enable them in system settings.",
+    timerAlertsChannel: "Session timers",
+    timerRestTitle: "Rest over",
+    timerRestBody: "Time for the next set",
+    timerRestBodyNamed: "Next: %{name}",
+    timerGetReadyTitle: "Get ready is over",
+    timerGetReadyBody: "Warm-up starts now",
+    timerDurationTitle: "Time’s up",
+    timerDurationBody: "Timed set complete",
+    timerDurationBodyNamed: "%{name} — timed set complete",
     reminders: "Workout reminders",
     remindersSubtitle: "Notify on days with a scheduled session",
     remindersDeniedSubtitle:

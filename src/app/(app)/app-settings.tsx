@@ -24,21 +24,28 @@ import {
   getQuietHoursWindow,
   getReminderTime,
   getRemindersEnabled,
+  getTimerNotificationsEnabled,
   getTimerSoundEnabled,
   setHapticsEnabled,
   setQuietHoursEnabled,
   setQuietHoursWindow,
   setReminderTime,
   setRemindersEnabled,
+  setTimerNotificationsEnabled,
   setTimerSoundEnabled,
 } from "@/lib/preferences";
 import { setHapticsEnabledCache } from "@/lib/haptics";
 import { setTimerSoundEnabledCache } from "@/lib/timer-sound";
 import {
+  areNotificationPermissionsDenied,
   hasReminderPermissions,
   requestReminderPermissions,
   resyncSessionReminders,
 } from "@/lib/session-reminders";
+import {
+  cancelSessionTimerNotification,
+  requestTimerNotificationPermissions,
+} from "@/lib/session-timer-notifications";
 import { sectionGap, spacing } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
 import type { AppLocale } from "@/i18n";
@@ -58,6 +65,8 @@ export default function AppSettingsScreen() {
   const updatePreferences = useMutation(api.users.updatePreferences);
   const [timerSound, setTimerSound] = useState(true);
   const [haptics, setHaptics] = useState(true);
+  const [timerAlerts, setTimerAlerts] = useState(true);
+  const [timerAlertsDenied, setTimerAlertsDenied] = useState(false);
   const [reminders, setReminders] = useState(false);
   const [remindersDenied, setRemindersDenied] = useState(false);
   const [reminderHour, setReminderHour] = useState(DEFAULT_REMINDER_HOUR);
@@ -85,24 +94,30 @@ export default function AppSettingsScreen() {
       void Promise.all([
         getTimerSoundEnabled(),
         getHapticsEnabled(),
+        getTimerNotificationsEnabled(),
         getRemindersEnabled(),
         getReminderTime(),
         getQuietHoursEnabled(),
         getQuietHoursWindow(),
         hasReminderPermissions(),
+        areNotificationPermissionsDenied(),
       ]).then(
         ([
           soundEnabled,
           hapticsEnabled,
+          timerAlertsEnabled,
           remindersEnabled,
           reminderTime,
           quietEnabled,
           quietWindow,
           permitted,
+          denied,
         ]) => {
           if (!alive) return;
           setTimerSound(soundEnabled);
           setHaptics(hapticsEnabled);
+          setTimerAlerts(timerAlertsEnabled);
+          setTimerAlertsDenied(timerAlertsEnabled && denied);
           setReminders(remindersEnabled);
           setReminderHour(reminderTime.hour);
           setReminderMinute(reminderTime.minute);
@@ -130,6 +145,27 @@ export default function AppSettingsScreen() {
 
   const localeLabel = (value: AppLocale) =>
     t(value === "fr" ? "settings.localeFr" : "settings.localeEn");
+
+  const onTimerAlertsChange = async (value: boolean) => {
+    if (value) {
+      const granted = await requestTimerNotificationPermissions();
+      if (!granted) {
+        setTimerAlerts(false);
+        setTimerAlertsDenied(true);
+        await setTimerNotificationsEnabled(false);
+        void cancelSessionTimerNotification();
+        return;
+      }
+      setTimerAlertsDenied(false);
+      setTimerAlerts(true);
+      await setTimerNotificationsEnabled(true);
+      return;
+    }
+    setTimerAlerts(false);
+    setTimerAlertsDenied(false);
+    await setTimerNotificationsEnabled(false);
+    void cancelSessionTimerNotification();
+  };
 
   const onRemindersChange = async (value: boolean) => {
     if (value) {
@@ -208,6 +244,25 @@ export default function AppSettingsScreen() {
                   setHaptics(value);
                   setHapticsEnabledCache(value);
                   void setHapticsEnabled(value);
+                }}
+              />
+            }
+          />
+          <ListRow
+            title={t("settings.timerAlerts")}
+            subtitle={
+              timerAlertsDenied
+                ? t("settings.timerAlertsDeniedSubtitle")
+                : t("settings.timerAlertsSubtitle")
+            }
+            icon={icons.timer}
+            showChevron={false}
+            right={
+              <ThemedSwitch
+                accessibilityLabel={t("settings.timerAlerts")}
+                value={timerAlerts}
+                onValueChange={(value) => {
+                  void onTimerAlertsChange(value);
                 }}
               />
             }

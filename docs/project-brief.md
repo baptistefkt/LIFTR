@@ -81,7 +81,7 @@ People who follow a structured strength or conditioning program and want to log 
 | Rep and duration tracking, timers | Live coaching features |
 | Quick feedback + optional session review | Heavy per-set advanced logging |
 | Per-exercise progression suggestions with confirmation | Conversational AI assistant |
-| Flexible calendar, ScheduleEntry reschedule, reminders (quiet hours, missed nudge, analysis ready) | Weekly summary, advanced automations and custom reports |
+| Flexible calendar, ScheduleEntry reschedule, reminders (quiet hours, missed nudge, analysis ready), in-session timer-complete alerts | Weekly summary, advanced automations and custom reports |
 | History, charts, records | Advanced predictive analytics |
 | Offline-first on **one device**; cloud sync for signed-in users | Multi-device sync |
 | EN / FR, metric default + imperial toggle | Extra locales |
@@ -127,7 +127,7 @@ Goals under consideration: hypertrophy, strength, muscular endurance, fat loss /
 | Distribution | **Locked:** Free MVP; open-source; later BYOK for AI |
 | Languages | **Locked:** English and French at launch |
 | Units | **Locked:** Metric default, imperial available |
-| Notifications | **Locked:** Session reminder, missed nudge, analysis ready; quiet hours; no weekly summary |
+| Notifications | **Locked:** Session reminder, missed nudge, analysis ready, in-session timer complete; quiet hours apply to reminders only; no weekly summary |
 | Progression thresholds | **Locked:** Documented in `progression-rules.md` (rules-v4+) |
 | Health data retention/export/delete | **Won't do (MVP)** — see PRD §11 |
 | Duration over/under mid-session UX | **Won't do (MVP)** — see PRD §11 |

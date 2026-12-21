@@ -1,9 +1,10 @@
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import {
   AndroidImportance,
   IosAuthorizationStatus,
   SchedulableTriggerInputTypes,
-  cancelAllScheduledNotificationsAsync,
+  cancelScheduledNotificationAsync,
+  getAllScheduledNotificationsAsync,
   getPermissionsAsync,
   requestPermissionsAsync,
   scheduleNotificationAsync,
@@ -31,17 +32,31 @@ const ANDROID_CHANNEL_ID = "session-reminders";
 const REMINDER_KIND = "session_reminder";
 const ANALYSIS_KIND = "analysis_ready";
 const MISSED_KIND = "missed_session";
+const SESSION_TIMER_KIND = "session_timer";
+const REMINDER_KINDS = new Set([REMINDER_KIND, ANALYSIS_KIND, MISSED_KIND]);
 const HOME_URL = "/(app)/(tabs)/home";
 const PROGRESS_URL = "/(app)/(tabs)/progress";
 
 if (Platform.OS === "ios" || Platform.OS === "android") {
   setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (notification) => {
+      const kind = notification.request.content.data?.kind;
+      if (kind === SESSION_TIMER_KIND) {
+        const foreground = AppState.currentState === "active";
+        return {
+          shouldShowBanner: !foreground,
+          shouldShowList: !foreground,
+          shouldPlaySound: !foreground,
+          shouldSetBadge: false,
+        };
+      }
+      return {
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      };
+    },
   });
 }
 
@@ -74,6 +89,16 @@ export async function hasReminderPermissions(): Promise<boolean> {
   return isPermissionGranted(current);
 }
 
+export async function areNotificationPermissionsDenied(): Promise<boolean> {
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return false;
+  const current = await getPermissionsAsync();
+  if (isPermissionGranted(current)) return false;
+  if (Platform.OS === "ios") {
+    return current.ios?.status === IosAuthorizationStatus.DENIED;
+  }
+  return current.status === "denied";
+}
+
 function isPermissionGranted(status: NotificationPermissionsStatus): boolean {
   if (status.granted) return true;
   if (Platform.OS === "ios") {
@@ -98,7 +123,7 @@ export async function resyncSessionReminders(): Promise<void> {
     const enabled = await getRemindersEnabled();
     const permitted = await hasReminderPermissions();
 
-    await cancelAllScheduledNotificationsAsync();
+    await cancelReminderNotifications();
 
     if (!enabled || !permitted) return;
 
@@ -165,6 +190,20 @@ type QuietHours = {
   startMinutes: number;
   endMinutes: number;
 };
+
+/** Cancels reminder kinds only so an in-session timer alert can stay scheduled. */
+async function cancelReminderNotifications(): Promise<void> {
+  const scheduled = await getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((notification) =>
+        REMINDER_KINDS.has(String(notification.content.data?.kind ?? "")),
+      )
+      .map((notification) =>
+        cancelScheduledNotificationAsync(notification.identifier),
+      ),
+  );
+}
 
 async function loadQuietHours(): Promise<QuietHours> {
   const enabled = await getQuietHoursEnabled();

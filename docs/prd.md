@@ -169,8 +169,8 @@ Let a user plan workouts, run them with minimal interaction, then receive indivi
 - Start off-plan from Calendar (any session of an active program).
 - Calendar lists active programs’ sessions with weekday labels (weekly) or rotation / “next up” (rotation).
 - One-off reschedule via `ScheduleEntry` (planned local date); calendar can move/cancel; Home and reminders honor the day plan.
-- Notifications (local): session reminder, missed-session nudge, analysis ready.
-- Preferences: enable/disable, reminder time, quiet hours.
+- Notifications (local): session reminder, missed-session nudge, analysis ready, in-session timer complete.
+- Preferences: enable/disable, reminder time, quiet hours. Timer-complete alerts are independent of quiet hours and the workout-reminder toggle.
 - Weekly summary notifications are out of MVP.
 
 ### FR-11 — History and statistics
