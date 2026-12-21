@@ -7,7 +7,7 @@ export type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyl
 type LooseStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 /**
- * Build a StyleSheet from the active palette. Pass a **module-level** factory
+ * Build a StyleSheet from the app palette. Pass a **module-level** factory
  * so the only reactive dependency is `colors`.
  */
 export function useThemedStyles<T extends LooseStyles>(

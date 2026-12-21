@@ -40,10 +40,6 @@ import {
   resyncSessionReminders,
 } from "@/lib/session-reminders";
 import { sectionGap, spacing } from "@/theme";
-import {
-  useAppearancePreference,
-  type AppearancePreference,
-} from "@/providers/theme-provider";
 import { useT } from "@/providers/i18n-provider";
 import type { AppLocale } from "@/i18n";
 
@@ -58,8 +54,6 @@ function formatReminderTime(hour: number, minute: number): string {
 
 export default function AppSettingsScreen() {
   const t = useT();
-  const { preference: appearance, setPreference: setAppearance } =
-    useAppearancePreference();
   const user = useQuery(api.users.currentUser);
   const updatePreferences = useMutation(api.users.updatePreferences);
   const [timerSound, setTimerSound] = useState(true);
@@ -132,12 +126,6 @@ export default function AppSettingsScreen() {
   const unitsOptions = [
     { value: "metric" as const, label: t("settings.unitsMetric") },
     { value: "imperial" as const, label: t("settings.unitsImperial") },
-  ];
-
-  const appearanceOptions = [
-    { value: "system" as const, label: t("settings.appearanceSystem") },
-    { value: "light" as const, label: t("settings.appearanceLight") },
-    { value: "dark" as const, label: t("settings.appearanceDark") },
   ];
 
   const localeLabel = (value: AppLocale) =>
@@ -287,17 +275,6 @@ export default function AppSettingsScreen() {
             last
           />
         </ListGroup>
-
-        <Stack gap="xs">
-          <Text variant="eyebrow">{t("settings.appearance")}</Text>
-          <SegmentedControl
-            options={appearanceOptions}
-            value={appearance}
-            onChange={(value: AppearancePreference) => {
-              setAppearance(value);
-            }}
-          />
-        </Stack>
 
         <Stack gap="xs">
           <Text variant="eyebrow">{t("settings.units")}</Text>
