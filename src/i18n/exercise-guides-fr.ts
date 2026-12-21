@@ -170,4 +170,64 @@ export const exerciseGuidesFr = {
     execution:
       "Tenez-vous avec la barre devant les cuisses, penchez-vous en poussant les hanches en arrière, dos plat, bras pendants. Tirez la barre vers le ventre en ramenant les coudes en arrière, marquez une pause, puis redescendez en contrôle. N’arrondissez pas le dos et ne tirez pas la barre par élan.",
   },
+  dumbbell_hammer_curl: {
+    description:
+      "Debout, un haltère dans chaque main, paumes face à face, vous montez les haltères des côtés jusqu’aux épaules puis vous les redescendez. Le mouvement charge les biceps et les avant-bras.",
+    execution:
+      "Tenez-vous droit, un haltère dans chaque main, paumes vers l’intérieur, bras le long du corps. Montez les deux haltères vers les épaules sans tourner les paumes, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne balancez pas le buste.",
+  },
+  single_arm_dumbbell_row: {
+    description:
+      "Un genou et une main sur un banc, vous tirez un haltère du bras pendant jusqu’à la hanche puis vous le redescendez. Le mouvement charge le dorsal et le milieu du dos de ce côté, avec l’aide du biceps.",
+    execution:
+      "Posez un genou et la main du même côté sur le banc, l’autre pied au sol, et laissez pendre l’haltère. Gardez le dos plat et tirez le coude vers la hanche, marquez une pause, puis redescendez jusqu’à bras long. Ne tournez pas le buste et ne haussez pas l’épaule.",
+  },
+  seated_db_shoulder_press: {
+    description:
+      "Assis, un haltère dans chaque main, vous poussez des épaules jusqu’au-dessus de la tête puis vous les redescendez. Le mouvement charge les épaules, les triceps aidant en haut.",
+    execution:
+      "Asseyez-vous droit, le dos contre le dossier, les pieds à plat, un haltère dans chaque main à hauteur d’épaules, paumes vers l’avant. Poussez jusqu’à bras tendus, puis redescendez jusqu’à ce que les coudes soient à peu près au niveau des épaules. Gardez les côtes basses, ne haussez pas les épaules et ne balancez pas les haltères.",
+  },
+  dumbbell_chest_fly: {
+    description:
+      "Allongé sur un banc plat, un haltère dans chaque main, vous ouvrez les bras sur les côtés puis vous les ramenez au-dessus de la poitrine. Le mouvement isole les pectoraux.",
+    execution:
+      "Allongez-vous, un haltère dans chaque main au-dessus de la poitrine, paumes face à face, les coudes légèrement fléchis. Ouvrez les bras sur les côtés jusqu’à sentir l’étirement, puis ramenez les haltères au-dessus de la poitrine. N’en faites pas un développé et ne descendez pas les coudes sous le banc.",
+  },
+  dumbbell_pullover: {
+    description:
+      "Allongé sur un banc, vous descendez un haltère derrière la tête, bras presque tendus, puis vous le ramenez au-dessus de la poitrine. Le mouvement charge les pectoraux et les dorsaux, les triceps aidant à garder les bras longs.",
+    execution:
+      "Allongez-vous dans le sens du banc, les hanches calées, et tenez un haltère au-dessus de la poitrine, les deux mains sous le disque du haut. Gardez les coudes légèrement fléchis et descendez la charge derrière la tête jusqu’à ce que les bras soient à peu près parallèles au sol, puis ramenez-la au-dessus de la poitrine. Ne pliez pas les coudes comme pour un développé et ne cambrez pas trop le bas du dos.",
+  },
+  dumbbell_front_raise: {
+    description:
+      "Debout, un haltère dans chaque main, vous montez les haltères devant vous jusqu’à hauteur d’épaules puis vous les redescendez. Le mouvement isole l’avant des épaules.",
+    execution:
+      "Tenez-vous droit, un haltère dans chaque main devant les cuisses, paumes face à vous. Montez les bras vers l’avant jusqu’à ce que les mains soient à peu près à hauteur d’épaules, marquez une pause, puis redescendez en contrôle. Gardez les coudes légèrement fléchis et ne balancez pas le buste.",
+  },
+  incline_db_bicep_curl: {
+    description:
+      "Assis contre un banc incliné, un haltère dans chaque main, vous montez les haltères des bras pendants jusqu’aux épaules puis vous les redescendez. L’inclinaison étire les biceps en bas du mouvement.",
+    execution:
+      "Réglez le banc sur une inclinaison modérée et asseyez-vous contre le dossier, un haltère dans chaque main, bras pendants, paumes vers l’avant. Montez les haltères vers les épaules sans décoller les coudes, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez le dos contre le dossier et ne balancez pas les haltères.",
+  },
+  concentration_curl: {
+    description:
+      "Assis, le coude du bras de travail calé contre l’intérieur de la cuisse, vous montez un haltère du bras pendant jusqu’à l’épaule puis vous le redescendez. Le mouvement isole le biceps.",
+    execution:
+      "Asseyez-vous au bout d’un banc, pieds écartés, et calez le coude de travail contre l’intérieur de la cuisse. Laissez pendre l’haltère, montez-le vers l’épaule sans bouger le bras, marquez une pause, puis redescendez jusqu’à bras tendu. Ne balancez pas le buste et ne décollez pas le coude de la cuisse.",
+  },
+  zottman_curl: {
+    description:
+      "Debout, un haltère dans chaque main, vous montez en supination, vous tournez les paumes vers le bas en haut, puis vous redescendez en pronation. Le mouvement charge les biceps à la montée et les avant-bras à la descente.",
+    execution:
+      "Tenez-vous droit, un haltère dans chaque main, paumes vers l’avant, bras le long du corps. Montez les haltères vers les épaules, tournez les paumes vers le bas, puis redescendez jusqu’à bras tendus. Retournez les paumes vers l’avant en bas. Gardez les coudes immobiles et ne balancez pas le buste.",
+  },
+  dumbbell_tricep_kickback: {
+    description:
+      "Penché, une main sur un banc, vous tendez l’autre bras vers l’arrière jusqu’à ce qu’il soit long, puis vous repliez le coude. Le mouvement isole le triceps.",
+    execution:
+      "Posez un genou et la main du même côté sur le banc, penchez-vous dos plat, et tenez un haltère, le bras près du buste, le coude plié. Tendez le bras vers l’arrière jusqu’à ce qu’il soit long, marquez une pause, puis repliez le coude pour revenir. Gardez le bras immobile et ne balancez pas l’haltère.",
+  },
 } as const;
