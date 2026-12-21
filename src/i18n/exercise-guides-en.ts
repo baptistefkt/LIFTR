@@ -165,28 +165,10 @@ export const exerciseGuidesEn = {
     execution:
       "Stand tall, feet about hip-width, and take an underhand grip a little wider than the shoulders. Curl the bar up toward the chest without swinging the torso, pause, then lower until the arms are straight. Keep the elbows still and don’t lean back.",
   },
-  dumbbell_hammer_curl: {
-    description:
-      "Standing with a dumbbell in each hand and the palms facing each other, you curl the weights from your sides up to the shoulders and lower them. It loads the biceps and forearms.",
-    execution:
-      "Stand tall with a dumbbell in each hand, palms facing in, arms at your sides. Curl both weights up toward the shoulders without turning the palms, pause, then lower until the arms are straight. Keep the elbows still and don’t swing the torso.",
-  },
   barbell_bent_over_row: {
     description:
       "Hinged forward with a barbell, you pull the bar toward the stomach and lower it again. It loads the middle back and lats, with the biceps helping.",
     execution:
       "Stand with the bar in front of the thighs, hinge at the hips with a flat back, and let the arms hang. Pull the bar toward the stomach by driving the elbows back, pause, then lower under control. Don’t round the back or yank the bar with momentum.",
-  },
-  seated_cable_row: {
-    description:
-      "Seated at a low cable, you pull the handle toward the stomach and let it return. It loads the middle back and lats, with the biceps helping.",
-    execution:
-      "Sit tall with the feet on the platform, knees slightly bent, and take the handle with the arms extended. Pull the handle to the stomach by driving the elbows back, pause, then let it return until the arms are long. Don’t round the back or lean far backward.",
-  },
-  skull_crushers: {
-    description:
-      "Lying on a bench, you lower the bar toward the forehead by bending the elbows, then straighten the arms. It isolates the triceps.",
-    execution:
-      "Lie on the bench with the bar held over the chest, arms straight, and a grip about shoulder-width. Bend the elbows to lower the bar toward the forehead, then press back up until the arms are straight. Keep the upper arms still and don’t flare the elbows out wide.",
   },
 } as const;

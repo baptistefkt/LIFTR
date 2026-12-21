@@ -180,25 +180,10 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-bicep-curl-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-bicep-curl-dark-lime-thumb.webp"),
   },
-  // Dumbbells at the shoulders, elbows bent. Arms down is the open position.
-  dumbbell_hammer_curl: {
-    demo: require("../../assets/exercises/dumbbell-hammer-curl-dark-lime-2pose.webp"),
-    thumb: require("../../assets/exercises/dumbbell-hammer-curl-dark-lime-thumb.webp"),
-  },
   // Bar at the stomach, elbows back. Arms hanging is the open position.
   barbell_bent_over_row: {
     demo: require("../../assets/exercises/barbell-bent-over-row-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-bent-over-row-dark-lime-thumb.webp"),
-  },
-  // Handle at the stomach, elbows back. Arms extended is the open position.
-  seated_cable_row: {
-    demo: require("../../assets/exercises/seated-cable-row-dark-lime-2pose.webp"),
-    thumb: require("../../assets/exercises/seated-cable-row-dark-lime-thumb.webp"),
-  },
-  // Bar at the forehead, elbows bent. Lockout is the open position.
-  skull_crushers: {
-    demo: require("../../assets/exercises/skull-crushers-dark-lime-2pose.webp"),
-    thumb: require("../../assets/exercises/skull-crushers-dark-lime-thumb.webp"),
   },
 };
 
