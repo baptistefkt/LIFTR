@@ -345,6 +345,26 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/machine-chest-press-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/machine-chest-press-dark-lime-thumb.webp"),
   },
+  // Bar at the chest, elbows back. Arms hanging is the open position.
+  t_bar_row: {
+    demo: require("../../assets/exercises/t-bar-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/t-bar-row-dark-lime-thumb.webp"),
+  },
+  // Body extended, arms long. Kneeling with the wheel under the shoulders is the start.
+  ab_wheel_rollout: {
+    demo: require("../../assets/exercises/ab-wheel-rollout-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/ab-wheel-rollout-dark-lime-thumb.webp"),
+  },
+  // Mid-stride with the dumbbells at the sides.
+  farmers_walk: {
+    demo: require("../../assets/exercises/farmers-walk-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/farmers-walk-dark-lime-thumb.webp"),
+  },
+  // Hinge: hips back, bell between the legs. Standing with the bell at chest height is the other pose.
+  kettlebell_swing: {
+    demo: require("../../assets/exercises/kettlebell-swing-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/kettlebell-swing-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

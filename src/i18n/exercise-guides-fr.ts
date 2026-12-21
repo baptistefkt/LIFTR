@@ -362,4 +362,28 @@ export const exerciseGuidesFr = {
     execution:
       "Réglez le siège pour que les poignées soient à hauteur de poitrine et asseyez-vous, le dos contre le dossier. Poussez les poignées vers l’avant jusqu’à bras presque tendus, puis revenez jusqu’à ce que les mains soient à peu près au niveau de la poitrine. Ne laissez pas les épaules s’enrouler vers l’avant et ne faites pas rebondir la pile.",
   },
+  t_bar_row: {
+    description:
+      "Penché au-dessus d’une T-bar, vous tirez les poignées vers la poitrine puis vous les redescendez. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Placez-vous au-dessus de la barre, penchez-vous en poussant les hanches en arrière, dos plat, et prenez les poignées. Tirez vers le bas de la poitrine en ramenant les coudes en arrière, marquez une pause, puis redescendez jusqu’à bras longs. N’arrondissez pas le dos et ne tirez pas la charge par élan.",
+  },
+  ab_wheel_rollout: {
+    description:
+      "À genoux, vous faites rouler la roue vers l’avant jusqu’à allonger le corps, puis vous la ramenez sous les épaules. Le mouvement charge les abdos et les épaules, les dorsaux aidant à garder les bras longs.",
+    execution:
+      "Mettez-vous à genoux, la roue sous les épaules, et gainez pour garder les côtes basses. Roulez vers l’avant aussi loin que vous le pouvez sans laisser le bas du dos s’affaisser, puis ramenez la roue. Ne laissez pas les hanches monter ni le bas du dos s’écrouler.",
+  },
+  farmers_walk: {
+    description:
+      "Un haltère dans chaque main, vous marchez à petits pas réguliers. Le mouvement charge la prise, les trapèzes et les abdos, les jambes assurant le déplacement.",
+    execution:
+      "Tenez-vous droit, prenez un haltère dans chaque main, et gardez les bras longs le long du corps. Marchez à petits pas, côtes basses, sans vous pencher. Reposez les charges en contrôle. Ne laissez pas les haltères se balancer ni les épaules s’enrouler vers l’avant.",
+  },
+  kettlebell_swing: {
+    description:
+      "En poussant les hanches en arrière, vous balancez une kettlebell d’entre les jambes jusqu’à peu près la hauteur de poitrine, puis vous la laissez redescendre. Le mouvement charge les fessiers et les ischio-jambiers, les abdos gainant le buste.",
+    execution:
+      "Placez-vous avec la kettlebell un petit pas devant vous, penchez-vous, et ramenez-la entre les jambes. Poussez les hanches vers l’avant pour vous relever afin que la charge monte, puis penchez-vous de nouveau quand elle redescend. Gardez les bras relâchés et le dos plat. N’en faites pas un squat et ne montez pas la kettlebell avec les bras.",
+  },
 } as const;
