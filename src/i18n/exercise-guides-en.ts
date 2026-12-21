@@ -303,4 +303,64 @@ export const exerciseGuidesEn = {
     execution:
       "Set the forearms on the floor with the elbows under the shoulders and the toes down. Hold a straight line from head to heels, squeeze the glutes, and brace. Don’t let the hips sag or pike up, and don’t hold your breath.",
   },
+  seated_cable_row: {
+    description:
+      "Seated at a low cable, you pull the handle toward the stomach and let it return. It loads the middle back and lats, with the biceps helping.",
+    execution:
+      "Sit with the feet on the plates, knees slightly bent, and take the handle with both hands. Sit tall with a slight arch in the lower back, pull the handle to the upper stomach by driving the elbows back, pause, then return until the arms are long. Don’t round the back or yank with the arms.",
+  },
+  straight_arm_cable_pulldown: {
+    description:
+      "Standing at a high cable, you sweep the bar from in front of the chest down to the thighs with the arms nearly straight. It isolates the lats.",
+    execution:
+      "Face the high pulley, take an overhand grip about shoulder-width, and step back so the cable is taut. Keep a soft bend in the elbows and pull the bar down in an arc to the thighs, pause, then let it rise under control. Don’t bend the elbows into a pushdown or swing the torso.",
+  },
+  tricep_cable_pushdown: {
+    description:
+      "Standing at a high cable, you straighten the elbows to push the handle down, then let it rise. It isolates the triceps.",
+    execution:
+      "Stand tall with the elbows pinned at your sides and the handle at about chest height. Press down until the arms are straight, pause, then return until the forearms are about parallel to the floor. Keep the elbows still and don’t lean on the handle.",
+  },
+  cable_crunch: {
+    description:
+      "Kneeling at a high cable with a rope, you curl the ribs toward the pelvis and return. It loads the abs.",
+    execution:
+      "Kneel facing the machine, hold the rope beside the head, and keep the hips mostly still. Crunch by bringing the ribs toward the pelvis, pause, then rise under control. Don’t pull with the arms or turn it into a hip hinge.",
+  },
+  cable_woodchopper: {
+    description:
+      "Standing side-on to a low cable, you lift the handle diagonally from one hip toward the opposite shoulder. It loads the obliques and abs, with the shoulders helping.",
+    execution:
+      "Stand with one side toward the low pulley, feet about shoulder-width, and hold the handle beside the hip with both hands. Lift diagonally toward the opposite shoulder with nearly straight arms, letting the hips and chest turn together, then lower along the same path. Don’t lean back or yank the handle into the chest.",
+  },
+  pallof_press: {
+    description:
+      "Standing side-on to a cable, you press the handle from the chest straight forward and bring it back, resisting the pull that tries to rotate you. It loads the abs and obliques.",
+    execution:
+      "Set the pulley about chest height, stand side-on, and hold the handle at the chest. Step out until the cable is taut, brace, and press the hands straight forward without turning the shoulders or hips. Pause, then return to the chest. Don’t lean away from the stack.",
+  },
+  reverse_pec_deck_fly: {
+    description:
+      "Seated facing the pad, you open the arms out to the sides and bring them back. It loads the rear shoulders and upper back.",
+    execution:
+      "Sit facing the machine with the chest on the pad and take the handles with a slight bend in the elbows. Sweep the arms out until they are about in line with the shoulders, pause, then return under control. Don’t shrug or swing the weight.",
+  },
+  machine_hack_squat: {
+    description:
+      "With the shoulders under the pads, you squat down the rails and press back up. It loads the quads and glutes with the back supported.",
+    execution:
+      "Set the shoulders under the pads, back on the rest, and feet about shoulder-width on the platform. Unlock the sled, lower until the thighs are about parallel, then press up without slamming the knees straight. Keep the back on the pad and don’t let the knees cave in.",
+  },
+  hip_adductor_machine: {
+    description:
+      "Seated at the machine, you squeeze the pads together with the inner thighs, then let them open. It isolates the adductors.",
+    execution:
+      "Sit tall with the pads on the inner thighs and the feet on the rests. Open to a comfortable stretch, then squeeze the pads together under control and return slowly. Keep the hips on the seat and don’t bounce out of the stretch.",
+  },
+  machine_chest_press: {
+    description:
+      "Seated at the machine, you press the handles forward from the chest and let them return. It loads the chest, with the shoulders and triceps helping.",
+    execution:
+      "Set the seat so the handles are at chest height and sit with the back on the pad. Press the handles forward until the arms are nearly straight, then return until the hands are about level with the chest. Don’t let the shoulders roll forward or bounce the stack.",
+  },
 } as const;

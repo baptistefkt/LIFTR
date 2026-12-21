@@ -302,4 +302,64 @@ export const exerciseGuidesFr = {
     execution:
       "Posez les avant-bras au sol, les coudes sous les épaules, et les orteils au sol. Tenez une ligne droite de la tête aux talons, serrez les fessiers et gainez. Ne laissez pas les hanches s’affaisser ni monter, et ne bloquez pas la respiration.",
   },
+  seated_cable_row: {
+    description:
+      "Assis face à une poulie basse, vous tirez la poignée vers le ventre puis vous la laissez revenir. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Asseyez-vous, les pieds sur les plaques, les genoux légèrement fléchis, et prenez la poignée à deux mains. Tenez-vous droit, le bas du dos légèrement cambré, tirez la poignée vers le haut du ventre en ramenant les coudes en arrière, marquez une pause, puis revenez jusqu’à bras longs. N’arrondissez pas le dos et ne tirez pas seulement avec les bras.",
+  },
+  straight_arm_cable_pulldown: {
+    description:
+      "Debout face à une poulie haute, vous amenez la barre de devant la poitrine jusqu’aux cuisses, bras presque tendus. Le mouvement isole les dorsaux.",
+    execution:
+      "Placez-vous face à la poulie haute, prenez la barre en pronation à peu près largeur d’épaules, et reculez pour tendre le câble. Gardez les coudes légèrement fléchis et descendez la barre en arc jusqu’aux cuisses, marquez une pause, puis laissez-la remonter en contrôle. Ne pliez pas les coudes comme pour un pushdown et ne balancez pas le buste.",
+  },
+  tricep_cable_pushdown: {
+    description:
+      "Debout face à une poulie haute, vous tendez les coudes pour pousser la poignée vers le bas, puis vous la laissez remonter. Le mouvement isole les triceps.",
+    execution:
+      "Tenez-vous droit, les coudes collés au buste, la poignée à peu près à hauteur de poitrine. Poussez vers le bas jusqu’à bras tendus, marquez une pause, puis revenez jusqu’à ce que les avant-bras soient à peu près parallèles au sol. Gardez les coudes immobiles et ne vous penchez pas sur la poignée.",
+  },
+  cable_crunch: {
+    description:
+      "À genoux face à une poulie haute, une corde en main, vous enroulez les côtes vers le bassin puis vous revenez. Le mouvement charge les abdos.",
+    execution:
+      "Mettez-vous à genoux face à la machine, tenez la corde de chaque côté de la tête, et gardez les hanches presque immobiles. Enroulez le buste en rapprochant les côtes du bassin, marquez une pause, puis remontez en contrôle. Ne tirez pas avec les bras et n’en faites pas une flexion de hanches.",
+  },
+  cable_woodchopper: {
+    description:
+      "Debout de côté face à une poulie basse, vous montez la poignée en diagonale d’une hanche vers l’épaule opposée. Le mouvement charge les obliques et les abdos, avec l’aide des épaules.",
+    execution:
+      "Placez-vous un côté vers la poulie basse, pieds à peu près largeur d’épaules, et tenez la poignée à deux mains près de la hanche. Montez en diagonale vers l’épaule opposée, bras presque tendus, en laissant hanches et poitrine tourner ensemble, puis redescendez sur la même trajectoire. Ne vous penchez pas en arrière et ne ramenez pas la poignée contre la poitrine.",
+  },
+  pallof_press: {
+    description:
+      "Debout de côté face à un câble, vous poussez la poignée de la poitrine droit devant puis vous la ramenez, en résistant à la rotation. Le mouvement charge les abdos et les obliques.",
+    execution:
+      "Réglez la poulie à peu près à hauteur de poitrine, placez-vous de côté, et tenez la poignée contre la poitrine. Écartez-vous jusqu’à tendre le câble, gainez, et poussez les mains droit devant sans tourner les épaules ni les hanches. Marquez une pause, puis ramenez à la poitrine. Ne vous penchez pas à l’opposé de la pile.",
+  },
+  reverse_pec_deck_fly: {
+    description:
+      "Assis face au coussin, vous ouvrez les bras sur les côtés puis vous les ramenez. Le mouvement charge l’arrière des épaules et le haut du dos.",
+    execution:
+      "Asseyez-vous face à la machine, la poitrine contre le coussin, et prenez les poignées, les coudes légèrement fléchis. Ouvrez les bras jusqu’à ce qu’ils soient à peu près dans l’axe des épaules, marquez une pause, puis revenez en contrôle. Ne haussez pas les épaules et ne balancez pas la charge.",
+  },
+  machine_hack_squat: {
+    description:
+      "Les épaules sous les coussins, vous descendez en squat le long des rails puis vous poussez pour remonter. Le mouvement charge les quadriceps et les fessiers, le dos appuyé.",
+    execution:
+      "Placez les épaules sous les coussins, le dos contre le dossier, et les pieds à peu près largeur d’épaules sur la plateforme. Déverrouillez le chariot, descendez jusqu’à ce que les cuisses soient à peu près parallèles, puis poussez sans claquer les genoux en extension. Gardez le dos contre le dossier et ne laissez pas les genoux rentrer.",
+  },
+  hip_adductor_machine: {
+    description:
+      "Assis à la machine, vous rapprochez les coussins avec l’intérieur des cuisses, puis vous les laissez s’ouvrir. Le mouvement isole les adducteurs.",
+    execution:
+      "Asseyez-vous droit, les coussins contre l’intérieur des cuisses et les pieds sur les repose-pieds. Ouvrez jusqu’à un étirement confortable, puis rapprochez les coussins en contrôle et revenez lentement. Gardez les hanches sur le siège et ne rebondissez pas en fin d’ouverture.",
+  },
+  machine_chest_press: {
+    description:
+      "Assis à la machine, vous poussez les poignées vers l’avant depuis la poitrine puis vous les laissez revenir. Le mouvement charge les pectoraux, avec l’aide des épaules et des triceps.",
+    execution:
+      "Réglez le siège pour que les poignées soient à hauteur de poitrine et asseyez-vous, le dos contre le dossier. Poussez les poignées vers l’avant jusqu’à bras presque tendus, puis revenez jusqu’à ce que les mains soient à peu près au niveau de la poitrine. Ne laissez pas les épaules s’enrouler vers l’avant et ne faites pas rebondir la pile.",
+  },
 } as const;
