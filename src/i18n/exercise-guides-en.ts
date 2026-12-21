@@ -363,4 +363,28 @@ export const exerciseGuidesEn = {
     execution:
       "Set the seat so the handles are at chest height and sit with the back on the pad. Press the handles forward until the arms are nearly straight, then return until the hands are about level with the chest. Don’t let the shoulders roll forward or bounce the stack.",
   },
+  t_bar_row: {
+    description:
+      "Hinged over a T-bar, you pull the handles toward the chest and lower them again. It loads the middle back and lats, with the biceps helping.",
+    execution:
+      "Stand over the bar, hinge at the hips with a flat back, and take the handles. Pull toward the lower chest by driving the elbows back, pause, then lower until the arms are long. Don’t round the back or yank the weight with momentum.",
+  },
+  ab_wheel_rollout: {
+    description:
+      "From a kneeling position, you roll the wheel forward until the body is long, then pull it back under the shoulders. It loads the abs and shoulders, with the lats helping to keep the arms long.",
+    execution:
+      "Kneel with the wheel under the shoulders and brace so the ribs stay down. Roll forward as far as you can without the lower back sagging, then pull the wheel back. Don’t let the hips pike or the lower back collapse.",
+  },
+  farmers_walk: {
+    description:
+      "Holding a dumbbell in each hand, you walk with short, steady steps. It loads the grip, traps, and abs, with the legs carrying you.",
+    execution:
+      "Stand tall, pick up a dumbbell in each hand, and keep the arms long at your sides. Walk with short steps, ribs down, without leaning. Set the weights down under control. Don’t let the bells swing or the shoulders roll forward.",
+  },
+  kettlebell_swing: {
+    description:
+      "Hinging at the hips, you swing a kettlebell from between the legs up to about chest height and let it fall back. It loads the glutes and hamstrings, with the abs bracing the torso.",
+    execution:
+      "Stand with the bell a short step in front, hinge, and hike it back between the legs. Drive the hips forward to stand so the bell floats up, then hinge again as it drops. Keep the arms relaxed and the back flat. Don’t squat the swing or lift the bell with the arms.",
+  },
 } as const;
