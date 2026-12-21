@@ -285,4 +285,22 @@ export const exerciseGuidesEn = {
     execution:
       "Sit with the forearms on the thighs or a bench and the wrists hanging free, palms down. Let the wrists drop, then raise the backs of the hands without moving the forearms. Lower under control. Don’t swing the bar or let the elbows take over.",
   },
+  dead_bug: {
+    description:
+      "Lying on your back with the arms up and the knees over the hips, you lower the opposite arm and leg toward the floor, then return and switch sides. It loads the abs, with the hip flexors helping.",
+    execution:
+      "Lie on your back, arms straight toward the ceiling, and knees bent over the hips. Brace so the lower back stays on the floor. Slowly lower one arm overhead and the opposite leg toward the floor, then return and switch sides. Don’t let the lower back arch or the ribs flare.",
+  },
+  nordic_hamstring_curl: {
+    description:
+      "Kneeling with the ankles held, you lower the torso forward by letting the knees straighten, then pull yourself back up. It loads the hamstrings.",
+    execution:
+      "Kneel with the ankles secured and the body in a straight line from the knees to the head. Keep the hips extended and lower the torso forward as slowly as you can. Catch yourself with the hands if needed, then pull back up with the hamstrings. Don’t bend at the hips or drop without control.",
+  },
+  plank: {
+    description:
+      "You hold a straight-body position on the forearms and toes, keeping the hips level. It loads the abs and the muscles that keep the torso rigid.",
+    execution:
+      "Set the forearms on the floor with the elbows under the shoulders and the toes down. Hold a straight line from head to heels, squeeze the glutes, and brace. Don’t let the hips sag or pike up, and don’t hold your breath.",
+  },
 } as const;
