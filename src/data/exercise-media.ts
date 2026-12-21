@@ -295,6 +295,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/plank-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/plank-dark-lime-thumb.webp"),
   },
+  // Handle at the stomach, elbows back. Arms long is the open position.
+  seated_cable_row: {
+    demo: require("../../assets/exercises/seated-cable-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/seated-cable-row-dark-lime-thumb.webp"),
+  },
+  // Bar at the thighs, arms long. Arms forward is the open position.
+  straight_arm_cable_pulldown: {
+    demo: require("../../assets/exercises/straight-arm-cable-pulldown-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/straight-arm-cable-pulldown-dark-lime-thumb.webp"),
+  },
+  // Arms pressed down. Elbows bent is the start.
+  tricep_cable_pushdown: {
+    demo: require("../../assets/exercises/tricep-cable-pushdown-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/tricep-cable-pushdown-dark-lime-thumb.webp"),
+  },
+  // Ribs curled toward the pelvis. Kneeling tall is the open position.
+  cable_crunch: {
+    demo: require("../../assets/exercises/cable-crunch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-crunch-dark-lime-thumb.webp"),
+  },
+  // Handle lifted toward the opposite shoulder. Hands at the hip is the start.
+  cable_woodchopper: {
+    demo: require("../../assets/exercises/cable-woodchopper-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-woodchopper-dark-lime-thumb.webp"),
+  },
+  // Arms pressed forward. Hands at the chest is the start.
+  pallof_press: {
+    demo: require("../../assets/exercises/pallof-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/pallof-press-dark-lime-thumb.webp"),
+  },
+  // Arms open to the sides. Hands together is the start.
+  reverse_pec_deck_fly: {
+    demo: require("../../assets/exercises/reverse-pec-deck-fly-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-pec-deck-fly-dark-lime-thumb.webp"),
+  },
+  // Deep squat: knees and hips flexed. Lockout is the open position.
+  machine_hack_squat: {
+    demo: require("../../assets/exercises/machine-hack-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/machine-hack-squat-dark-lime-thumb.webp"),
+  },
+  // Pads open, inner thighs stretched. Pads together is the contracted pose.
+  hip_adductor_machine: {
+    demo: require("../../assets/exercises/hip-adductor-machine-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hip-adductor-machine-dark-lime-thumb.webp"),
+  },
+  // Arms pressed forward. Handles at the chest is the start.
+  machine_chest_press: {
+    demo: require("../../assets/exercises/machine-chest-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/machine-chest-press-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
