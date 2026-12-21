@@ -18,6 +18,7 @@ import { openSession } from "@/lib/open-session";
 import { confirmDiscardSession } from "@/lib/confirm-discard";
 import { formatEstimatedDuration } from "@/lib/format";
 import type { HomeHeroCard } from "@/db/repositories";
+import type { ActiveSetState } from "@/domain/session/runtime";
 import { type ColorTokens } from "@/providers/theme-provider";
 import { radius, spacing, useThemedStyles } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
@@ -101,6 +102,30 @@ export function HomeHeroPager({ cards, onChanged }: Props) {
   );
 }
 
+/** Warm-up moves and main exercises are counted separately, as in the session. */
+function resumeProgressLabel(
+  state: ActiveSetState,
+  t: (scope: string, options?: Record<string, unknown>) => string,
+) {
+  const current = state.exercises[state.exerciseIndex];
+  const inWarmup = current?.section === "warmup";
+  const block = state.exercises.filter(
+    (exercise) => (exercise.section === "warmup") === inWarmup,
+  );
+  const position = Math.max(1, block.findIndex((e) => e.id === current?.id) + 1);
+  if (inWarmup) {
+    return `${t("session.warmup")} · ${t("session.moveOf", {
+      current: position,
+      total: block.length,
+    })}`;
+  }
+  return t("home.hero.setProgress", {
+    set: state.setIndex + 1,
+    exercise: position,
+    total: block.length,
+  });
+}
+
 function HeroCard({
   card,
   onChanged,
@@ -136,11 +161,7 @@ function HeroCard({
               {card.programName ? ` · ${card.programName}` : ""}
             </Text>
             <Text variant="caption" tabular>
-              {t("home.hero.setProgress", {
-                set: state.setIndex + 1,
-                exercise: state.exerciseIndex + 1,
-                total: state.exercises.length,
-              })}
+              {resumeProgressLabel(state, t)}
             </Text>
           </Stack>
           <Stack gap="md">

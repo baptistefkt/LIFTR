@@ -186,15 +186,64 @@ async function upsertLocal(
             ].sort((a, b) => a - b),
           )
         : null;
+      const localWarmup = await db.getFirstAsync<{
+        warmup_enabled: number | null;
+        warmup_duration_min: number | null;
+        warmup_type: string | null;
+        warmup_band: number | null;
+        warmup_rope: number | null;
+      }>(
+        `SELECT warmup_enabled, warmup_duration_min, warmup_type, warmup_band, warmup_rope
+         FROM session_templates WHERE id = ?`,
+        id,
+      );
+      const remoteHasWarmup =
+        typeof f.warmupEnabled === "boolean" ||
+        typeof f.warmupDurationMin === "number" ||
+        typeof f.warmupType === "string" ||
+        typeof f.warmupBand === "boolean" ||
+        typeof f.warmupRope === "boolean";
+      const warmupEnabled = remoteHasWarmup
+        ? f.warmupEnabled === true
+          ? 1
+          : 0
+        : (localWarmup?.warmup_enabled ?? 0);
+      const warmupDurationMin = remoteHasWarmup
+        ? typeof f.warmupDurationMin === "number"
+          ? f.warmupDurationMin
+          : 5
+        : (localWarmup?.warmup_duration_min ?? 5);
+      const warmupType = remoteHasWarmup
+        ? typeof f.warmupType === "string"
+          ? f.warmupType
+          : "full"
+        : (localWarmup?.warmup_type ?? "full");
+      const warmupBand = remoteHasWarmup
+        ? f.warmupBand === true
+          ? 1
+          : 0
+        : (localWarmup?.warmup_band ?? 0);
+      const warmupRope = remoteHasWarmup
+        ? f.warmupRope === true
+          ? 1
+          : 0
+        : (localWarmup?.warmup_rope ?? 0);
       await db.runAsync(
         `INSERT INTO session_templates
-          (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
-         VALUES (?, ?, ?, ?, ?, ?, 0)
+          (id, program_id, name, sort_order, schedule_weekdays,
+           warmup_enabled, warmup_duration_min, warmup_type, warmup_band, warmup_rope,
+           updated_at, dirty)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
          ON CONFLICT(id) DO UPDATE SET
            program_id = excluded.program_id,
            name = excluded.name,
            sort_order = excluded.sort_order,
            schedule_weekdays = excluded.schedule_weekdays,
+           warmup_enabled = excluded.warmup_enabled,
+           warmup_duration_min = excluded.warmup_duration_min,
+           warmup_type = excluded.warmup_type,
+           warmup_band = excluded.warmup_band,
+           warmup_rope = excluded.warmup_rope,
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
@@ -202,6 +251,11 @@ async function upsertLocal(
         String(f.name ?? ""),
         Number(f.sortOrder ?? 0),
         weekdays && weekdays !== "[]" ? weekdays : null,
+        warmupEnabled,
+        warmupDurationMin,
+        warmupType,
+        warmupBand,
+        warmupRope,
         stamp,
       );
       return;

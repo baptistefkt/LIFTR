@@ -1,12 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import type { ColorTokens } from "@/providers/theme-provider";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import {
   Stack as RouterStack,
   router,
   useFocusEffect,
   useLocalSearchParams,
-  type Href,
 } from "expo-router";
 import { Screen } from "@/components/screen";
 import { ScreenHeader } from "@/components/screen-header";
@@ -15,7 +13,7 @@ import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
 import { Pill } from "@/components/pill";
-import { Icon, icons } from "@/components/icon";
+import { icons } from "@/components/icon";
 import { Sheet } from "@/components/sheet";
 import { Stepper } from "@/components/stepper";
 import { SegmentedControl } from "@/components/segmented-control";
@@ -27,6 +25,10 @@ import { showToast } from "@/lib/toast";
 import { openSession } from "@/lib/open-session";
 import { LOAD_EDIT_STEP_KG, normalizeLoadKg } from "@/domain/load";
 import { defaultPrescription } from "@/lib/exercise-defaults";
+import {
+  DEFAULT_WARMUP_CONFIG,
+  type WarmupConfig,
+} from "@/domain/warmup/config";
 import { formatWeekdaysShort, parseWeekdays } from "@/lib/weekdays";
 import { normalizeScheduleMode, type ScheduleMode } from "@/lib/schedule-mode";
 import { MoreMenu } from "@/components/more-menu";
@@ -34,11 +36,9 @@ import { SectionHeader } from "@/components/section-header";
 import { ExerciseCard } from "@/components/exercise-card";
 import { ReorderList } from "@/components/reorder-list";
 import { formatEstimatedDuration, formatPrescription } from "@/lib/format";
-import {
-  estimateSessionDurationSec,
-  estimateWarmupBlockDurationSec,
-} from "@/lib/session-duration";
+import { estimateConfiguredSessionDurationSec } from "@/lib/session-duration";
 import { SessionSheet } from "@/components/session-sheet";
+import { WarmupSheet } from "@/components/warmup-sheet";
 import {
   deleteSessionTemplate,
   deleteWorkoutExercise,
@@ -46,12 +46,14 @@ import {
   getSession,
   listWorkoutExercises,
   reorderWorkoutExercises,
+  sessionWarmupConfig,
   updateSession,
+  updateSessionWarmup,
   updateWorkoutExercise,
   type WorkoutExercise,
   type WorkoutSection,
 } from "@/db/repositories";
-import { useThemedStyles, spacing, typography } from "@/theme";
+import { useThemedStyles, spacing } from "@/theme";
 import { exerciseDisplayName } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
@@ -60,6 +62,8 @@ export default function SessionEditScreen() {
   const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [sessionName, setSessionName] = useState("");
+  const [warmup, setWarmup] = useState<WarmupConfig>(DEFAULT_WARMUP_CONFIG);
+  const [editingWarmupConfig, setEditingWarmupConfig] = useState(false);
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [programId, setProgramId] = useState<string | null>(null);
   const [programActive, setProgramActive] = useState(false);
@@ -77,9 +81,6 @@ export default function SessionEditScreen() {
   const [draft, setDraft] = useState<WorkoutExercise[]>([]);
   const [dragging, setDragging] = useState(false);
   const [ready, setReady] = useState(false);
-  /** Warm-up block stays collapsed so main exercises stay above the fold. */
-  const [warmupExpanded, setWarmupExpanded] = useState(false);
-
   const trackingModes = useMemo(
     () =>
       [
@@ -92,10 +93,6 @@ export default function SessionEditScreen() {
     [t],
   );
 
-  const warmupItems = useMemo(
-    () => items.filter((item) => item.section === "warmup"),
-    [items],
-  );
   const mainItems = useMemo(
     () => items.filter((item) => item.section !== "warmup"),
     [items],
@@ -114,8 +111,9 @@ export default function SessionEditScreen() {
       setScheduleMode(normalizeScheduleMode(program?.schedule_mode));
       setSessionName(session.name);
       setWeekdays(parseWeekdays(session.schedule_weekdays));
+      setWarmup(sessionWarmupConfig(session));
     }
-    setItems(workoutExercises);
+    setItems(workoutExercises.filter((item) => item.section !== "warmup"));
     setReady(true);
   }, [id]);
 
@@ -180,34 +178,29 @@ export default function SessionEditScreen() {
   }
 
   const estimatedDurationLabel = useMemo(
-    () => formatEstimatedDuration(estimateSessionDurationSec(items)),
-    [items],
+    () =>
+      formatEstimatedDuration(
+        estimateConfiguredSessionDurationSec(mainItems, warmup),
+      ),
+    [mainItems, warmup],
   );
 
-  const warmupDurationRaw = useMemo(() => {
-    if (warmupItems.length === 0) return null;
-    const sec = estimateWarmupBlockDurationSec(warmupItems, {
-      includeTransitionToMain: mainItems.length > 0,
-    });
-    return formatEstimatedDuration(sec);
-  }, [warmupItems, mainItems.length]);
+  const warmupDurationLabel = warmup.enabled
+    ? t("sessionEdit.warmupDuration", {
+        duration: t("warmupConfig.minutes", { count: warmup.durationMin }),
+      })
+    : null;
 
-  const warmupDurationLabel = useMemo(() => {
-    if (!warmupDurationRaw) return null;
-    return t("sessionEdit.warmupDuration", { duration: warmupDurationRaw });
-  }, [warmupDurationRaw, t]);
-
-  const warmupSummaryLabel = useMemo(() => {
-    if (warmupItems.length === 0 || !warmupDurationRaw) return null;
-    return t("sessionEdit.warmupSummary", {
-      count: warmupItems.length,
-      duration: warmupDurationRaw,
-    });
-  }, [warmupItems.length, warmupDurationRaw, t]);
-
-  const warmupDetailsOpen =
-    warmupExpanded || reorderingSection === "warmup";
-
+  const warmupSummaryLabel = warmup.enabled
+    ? [
+        t("warmupConfig.minutes", { count: warmup.durationMin }),
+        t(`warmupConfig.types.${warmup.type}`),
+        warmup.band ? t("warmupConfig.band") : null,
+        warmup.rope ? t("warmupConfig.rope") : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : t("sessionEdit.warmupEmpty");
   const reorderItems = useMemo(
     () =>
       draft.map((item) => ({
@@ -219,8 +212,7 @@ export default function SessionEditScreen() {
   );
 
   function startReordering(section: WorkoutSection) {
-    if (section === "warmup") setWarmupExpanded(true);
-    setDraft(section === "warmup" ? warmupItems : mainItems);
+    setDraft(mainItems);
     setReorderingSection(section);
   }
 
@@ -231,13 +223,9 @@ export default function SessionEditScreen() {
 
   async function saveOrder() {
     if (!id || !reorderingSection) return;
-    const baseline = reorderingSection === "warmup" ? warmupItems : mainItems;
+    const baseline = mainItems;
     const changed = draft.some((item, index) => item.id !== baseline[index]?.id);
-    if (reorderingSection === "warmup") {
-      setItems([...draft, ...mainItems]);
-    } else {
-      setItems([...warmupItems, ...draft]);
-    }
+    setItems(draft);
     setReorderingSection(null);
     if (changed) {
       await reorderWorkoutExercises(
@@ -263,14 +251,6 @@ export default function SessionEditScreen() {
       params: { sessionId: id },
     });
 
-  const openWarmupLibrary = () => {
-    if (!id) return;
-    router.push({
-      pathname: "/(app)/warmup-library",
-      params: { sessionId: id },
-    } as unknown as Href);
-  };
-
   const weekdaysLabel = formatWeekdaysShort(weekdays);
   const schedulePill =
     scheduleMode === "weekly"
@@ -285,10 +265,8 @@ export default function SessionEditScreen() {
     ready &&
     !reorderingSection &&
     programActive &&
-    items.length > 0 &&
+    mainItems.length > 0 &&
     programId != null;
-  const editingWarmup = exerciseDraft?.section === "warmup";
-
   const confirmDeleteSession = () => {
     showDialog({
       title: t("sessionEdit.deleteTitle", {
@@ -408,18 +386,13 @@ export default function SessionEditScreen() {
         />
         {!ready ? (
           <SkeletonRows count={3} />
-        ) : items.length === 0 ? (
+        ) : mainItems.length === 0 ? (
           <FadeIn>
             <Stack gap="md">
-              <Stack gap="sm">
-                <SectionHeader
-                  title={t("sessionEdit.warmup")}
-                  actionLabel={t("sessionEdit.addWarmup")}
-                  actionIcon={icons.plus}
-                  onAction={openWarmupLibrary}
-                />
-                <Text variant="caption">{t("sessionEdit.warmupEmpty")}</Text>
-              </Stack>
+              <WarmupSummaryCard
+                summary={warmupSummaryLabel}
+                onPress={() => setEditingWarmupConfig(true)}
+              />
               <EmptyState
                 icon={icons.dumbbell}
                 title={t("sessionEdit.emptyTitle")}
@@ -430,165 +403,10 @@ export default function SessionEditScreen() {
         ) : (
           <FadeIn>
             <Stack gap="md">
-              <Stack gap="sm">
-                {warmupItems.length === 0 ? (
-                  <>
-                    <SectionHeader
-                      title={t("sessionEdit.warmup")}
-                      actionLabel={
-                        reorderingSection
-                          ? undefined
-                          : t("sessionEdit.addWarmup")
-                      }
-                      actionIcon={icons.plus}
-                      onAction={
-                        reorderingSection ? undefined : openWarmupLibrary
-                      }
-                    />
-                    <Text variant="caption">
-                      {t("sessionEdit.warmupEmpty")}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Card padded={false} style={styles.warmupList}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          warmupDetailsOpen
-                            ? t("sessionEdit.warmupCollapse")
-                            : t("sessionEdit.warmupExpandA11y")
-                        }
-                        accessibilityState={{ expanded: warmupDetailsOpen }}
-                        disabled={reorderingSection === "warmup"}
-                        onPress={() =>
-                          setWarmupExpanded((open) => !open)
-                        }
-                        style={({ pressed }) => [
-                          styles.warmupSummary,
-                          pressed && reorderingSection !== "warmup"
-                            ? styles.warmupRowPressed
-                            : null,
-                        ]}
-                      >
-                        <View style={styles.warmupSummaryCopy}>
-                          <Text variant="label">
-                            {t("sessionEdit.warmup")}
-                          </Text>
-                          {warmupSummaryLabel ? (
-                            <Text variant="caption">
-                              {warmupSummaryLabel}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <Icon
-                          name={
-                            warmupDetailsOpen
-                              ? icons.chevronUp
-                              : icons.chevronDown
-                          }
-                          size={14}
-                          tone="muted"
-                        />
-                      </Pressable>
-                      {warmupDetailsOpen ? (
-                        <>
-                          <View style={styles.warmupSeparator} />
-                          {reorderingSection === "warmup" ? (
-                            <View style={styles.warmupReorderPad}>
-                              <Text variant="caption">
-                                {t("sessionEdit.reorderHint")}
-                              </Text>
-                              <ReorderList
-                                items={reorderItems}
-                                onReorder={applyDrop}
-                                onDragActiveChange={setDragging}
-                              />
-                            </View>
-                          ) : (
-                            warmupItems.map((item, index) => {
-                              const name = displayExerciseName(
-                                item.exercise_name,
-                                t,
-                              );
-                              const last =
-                                index === warmupItems.length - 1;
-                              return (
-                                <View key={item.id}>
-                                  <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t(
-                                      "exerciseCard.editA11y",
-                                      { name },
-                                    )}
-                                    onPress={() => openExerciseEdit(item)}
-                                    style={({ pressed }) => [
-                                      styles.warmupRow,
-                                      pressed
-                                        ? styles.warmupRowPressed
-                                        : null,
-                                    ]}
-                                  >
-                                    <Text
-                                      style={styles.warmupIndex}
-                                      tabular
-                                    >
-                                      {String(index + 1).padStart(2, "0")}
-                                    </Text>
-                                    <Text
-                                      style={styles.warmupName}
-                                      numberOfLines={1}
-                                    >
-                                      {name}
-                                    </Text>
-                                    <Text
-                                      style={styles.warmupDuration}
-                                      tabular
-                                    >
-                                      {item.target_duration_sec ?? 30}s
-                                    </Text>
-                                    <Icon
-                                      name={icons.chevronRight}
-                                      size={12}
-                                      tone="muted"
-                                    />
-                                  </Pressable>
-                                  {!last ? (
-                                    <View
-                                      style={styles.warmupSeparator}
-                                    />
-                                  ) : null}
-                                </View>
-                              );
-                            })
-                          )}
-                        </>
-                      ) : null}
-                    </Card>
-                    {warmupDetailsOpen &&
-                    reorderingSection !== "warmup" ? (
-                      <View style={styles.warmupExpandedActions}>
-                        <Button
-                          label={t("sessionEdit.addWarmup")}
-                          variant="tertiary"
-                          size="sm"
-                          icon={icons.plus}
-                          onPress={openWarmupLibrary}
-                        />
-                        {warmupItems.length > 1 ? (
-                          <Button
-                            label={t("common.reorder")}
-                            variant="tertiary"
-                            size="sm"
-                            icon={icons.reorder}
-                            onPress={() => startReordering("warmup")}
-                          />
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </>
-                )}
-              </Stack>
+              <WarmupSummaryCard
+                summary={warmupSummaryLabel}
+                onPress={() => setEditingWarmupConfig(true)}
+              />
 
               <Stack gap="sm">
                 <SectionHeader
@@ -641,11 +459,28 @@ export default function SessionEditScreen() {
         scheduleMode={scheduleMode}
         initialName={sessionName}
         initialWeekdays={weekdays}
+        initialWarmup={warmup}
         onCancel={() => setEditingSession(false)}
-        onSubmit={async ({ name, weekdays: nextWeekdays }) => {
+        onSubmit={async ({ name, weekdays: nextWeekdays, warmup: nextWarmup }) => {
           if (!id) return;
-          await updateSession(id, { name, weekdays: nextWeekdays });
+          await updateSession(id, {
+            name,
+            weekdays: nextWeekdays,
+            warmup: nextWarmup,
+          });
           setEditingSession(false);
+          await reload();
+        }}
+      />
+
+      <WarmupSheet
+        visible={editingWarmupConfig}
+        initialValue={warmup}
+        onCancel={() => setEditingWarmupConfig(false)}
+        onSubmit={async (value) => {
+          if (!id) return;
+          await updateSessionWarmup(id, value);
+          setEditingWarmupConfig(false);
           await reload();
         }}
       />
@@ -658,36 +493,12 @@ export default function SessionEditScreen() {
         {exerciseDraft ? (
           <>
             <Stack gap="xxs">
-              <Text variant="eyebrow">
-                {editingWarmup
-                  ? t("sessionEdit.editWarmup")
-                  : t("sessionEdit.editExercise")}
-              </Text>
+              <Text variant="eyebrow">{t("sessionEdit.editExercise")}</Text>
               <Text variant="title" numberOfLines={2}>
                 {displayExerciseName(exerciseDraft.exercise_name, t)}
               </Text>
             </Stack>
-            {editingWarmup ? (
-              <View style={styles.grid}>
-                <Stepper
-                  label={t("sessionEdit.seconds")}
-                  value={exerciseDraft.target_duration_sec ?? 30}
-                  min={5}
-                  step={5}
-                  onChange={(targetDurationSec) =>
-                    patchExerciseDraft({ targetDurationSec })
-                  }
-                />
-                <Stepper
-                  label={t("sessionEdit.restSec")}
-                  value={exerciseDraft.rest_sec}
-                  min={0}
-                  step={5}
-                  onChange={(restSec) => patchExerciseDraft({ restSec })}
-                />
-              </View>
-            ) : (
-              <>
+            <>
                 <Stack gap="xs">
                   <Text variant="label">{t("sessionEdit.trackedBy")}</Text>
                   <SegmentedControl
@@ -747,8 +558,7 @@ export default function SessionEditScreen() {
                     onChange={(restSec) => patchExerciseDraft({ restSec })}
                   />
                 </View>
-              </>
-            )}
+            </>
             <Button
               label={t("common.save")}
               size="lg"
@@ -801,6 +611,25 @@ export default function SessionEditScreen() {
   );
 }
 
+function WarmupSummaryCard({
+  summary,
+  onPress,
+}: {
+  summary: string;
+  onPress: () => void;
+}) {
+  const t = useT();
+  return (
+    <Card onPress={onPress} accessibilityLabel={t("sessionEdit.warmup")}>
+      <Stack gap="xxs">
+        <Text variant="label">{t("sessionEdit.warmup")}</Text>
+        <Text variant="caption">{summary}</Text>
+        <Text variant="caption">{t("warmupConfig.generatedHint")}</Text>
+      </Stack>
+    </Card>
+  );
+}
+
 function displayExerciseName(
   name: string | null | undefined,
   t: (scope: string) => string,
@@ -829,21 +658,6 @@ function applyExercisePatch(
   item: WorkoutExercise,
   patch: Parameters<typeof updateWorkoutExercise>[1],
 ): WorkoutExercise {
-  if (item.section === "warmup") {
-    return {
-      ...item,
-      tracking_mode: "duration",
-      sets: 1,
-      target_reps: null,
-      target_duration_sec:
-        patch.targetDurationSec === undefined
-          ? item.target_duration_sec
-          : patch.targetDurationSec,
-      load_kg: null,
-      rest_sec: patch.restSec ?? item.rest_sec,
-    };
-  }
-
   const nextMode = patch.trackingMode ?? item.tracking_mode;
   const switching = nextMode !== item.tracking_mode;
   const defaults = switching ? defaultPrescription(nextMode) : null;
@@ -879,7 +693,7 @@ function applyExercisePatch(
   };
 }
 
-function createStyles(colors: ColorTokens) {
+function createStyles() {
   return {
   meta: {
     flexDirection: "row" as const,
@@ -890,64 +704,6 @@ function createStyles(colors: ColorTokens) {
   grid: {
     flexDirection: "row" as const,
     gap: spacing.sm,
-  },
-  warmupSummary: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-  },
-  warmupSummaryCopy: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  warmupExpandedActions: {
-    flexDirection: "row" as const,
-    flexWrap: "wrap" as const,
-    gap: spacing.xs,
-  },
-  warmupList: {
-    overflow: "hidden" as const,
-  },
-  warmupReorderPad: {
-    gap: spacing.sm,
-    padding: spacing.md,
-  },
-  warmupRow: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minHeight: 40,
-  },
-  warmupRowPressed: {
-    backgroundColor: colors.surfaceRaised,
-  },
-  warmupIndex: {
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.caption,
-    color: colors.textMuted,
-    width: 22,
-  },
-  warmupName: {
-    flex: 1,
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.body,
-    color: colors.text,
-    minWidth: 0,
-  },
-  warmupDuration: {
-    fontFamily: typography.family.medium,
-    fontSize: typography.size.caption,
-    color: colors.textSecondary,
-  },
-  warmupSeparator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.hairline,
-    marginLeft: spacing.md + 22 + spacing.sm,
   },
 };
 }

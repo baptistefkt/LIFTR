@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  estimateConfiguredSessionDurationSec,
   estimateSessionDurationSec,
   SEC_PER_REP,
   type SessionDurationExercise,
@@ -127,6 +128,32 @@ describe("estimateSessionDurationSec", () => {
     assert.equal(
       estimateSessionDurationSec(exercises),
       45 + 5 + 30 + 30 + 8 * SEC_PER_REP,
+    );
+  });
+
+  it("adds configured warm-up minutes and the handoff when enabled", () => {
+    const main = [
+      ex({
+        tracking_mode: "reps",
+        sets: 1,
+        target_reps: 8,
+        rest_sec: 90,
+        section: "main",
+      }),
+    ];
+    assert.equal(
+      estimateConfiguredSessionDurationSec(main, {
+        enabled: true,
+        durationMin: 5,
+      }),
+      5 * 60 + 30 + 8 * SEC_PER_REP,
+    );
+    assert.equal(
+      estimateConfiguredSessionDurationSec(main, {
+        enabled: false,
+        durationMin: 5,
+      }),
+      8 * SEC_PER_REP,
     );
   });
 });

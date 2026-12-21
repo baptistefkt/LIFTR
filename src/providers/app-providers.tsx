@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import { secureStorage } from "@/lib/secure-storage";
 import { getDb } from "@/db/client";
 import { seedLibraryExercises, seedWarmupExercises } from "@/db/repositories";
+import { convertLegacyWarmups } from "@/db/convert-legacy-warmups";
 import { flushSyncQueue } from "@/domain/sync/queue";
 import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { initHaptics } from "@/lib/haptics";
@@ -50,6 +51,7 @@ function SyncWhenSignedIn({ client }: { client: ConvexReactClient }) {
         await flushSyncQueue(client);
         if (cancelled) return;
         await hydrateFromServer(client);
+        await convertLegacyWarmups();
       } catch {
         // Offline or first-run — keep using local data; retry on next sign-in.
       }
@@ -89,6 +91,7 @@ export function AppProviders({ children }: Props) {
         await getDb();
         await seedLibraryExercises();
         await seedWarmupExercises();
+        await convertLegacyWarmups();
         await initHaptics();
         // Decode countdown samples at launch; play() must stay sync later.
         await initTimerSounds();

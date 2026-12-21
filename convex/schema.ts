@@ -92,6 +92,20 @@ export default defineSchema({
     sortOrder: v.number(),
     /** Monday-first weekday indexes (0=Mon … 6=Sun). Used only when the parent program is weekly. */
     scheduleWeekdays: v.optional(v.array(v.number())),
+    /** Warm-up settings. Optional for docs written before the warm-up engine. */
+    warmupEnabled: v.optional(v.boolean()),
+    warmupDurationMin: v.optional(v.number()),
+    warmupType: v.optional(
+      v.union(
+        v.literal("upper"),
+        v.literal("lower"),
+        v.literal("full"),
+        v.literal("core"),
+        v.literal("mobility"),
+      ),
+    ),
+    warmupBand: v.optional(v.boolean()),
+    warmupRope: v.optional(v.boolean()),
     updatedAt: v.number(),
   })
     .index("by_user", ["userId"])

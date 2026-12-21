@@ -1,4 +1,4 @@
-export const SQLITE_SCHEMA_VERSION = 8;
+export const SQLITE_SCHEMA_VERSION = 9;
 
 export type SqliteMigration = {
   version: number;
@@ -245,6 +245,17 @@ export const SQLITE_MIGRATIONS: SqliteMigration[] = [
     sql: `
   ALTER TABLE workout_exercises ADD COLUMN section TEXT NOT NULL DEFAULT 'main';
   ALTER TABLE set_logs ADD COLUMN section TEXT NOT NULL DEFAULT 'main';
+  `,
+  },
+  {
+    // Warm-up is configured on the session; moves are generated at start.
+    version: 9,
+    sql: `
+  ALTER TABLE session_templates ADD COLUMN warmup_enabled INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE session_templates ADD COLUMN warmup_duration_min INTEGER NOT NULL DEFAULT 5;
+  ALTER TABLE session_templates ADD COLUMN warmup_type TEXT NOT NULL DEFAULT 'full';
+  ALTER TABLE session_templates ADD COLUMN warmup_band INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE session_templates ADD COLUMN warmup_rope INTEGER NOT NULL DEFAULT 0;
   `,
   },
 ];

@@ -13,11 +13,11 @@ import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
-import { IconButton } from "@/components/icon-button";
 import { IconWell } from "@/components/icon-well";
-import { Card } from "@/components/card";
 import { Pill } from "@/components/pill";
-import { SegmentedProgress } from "@/components/segmented-progress";
+import { SessionHeader } from "@/components/session-header";
+import { WarmupStage } from "@/components/warmup-stage";
+import { UpNextCard } from "@/components/up-next-card";
 import { RestRing } from "@/components/rest-ring";
 import { Stepper } from "@/components/stepper";
 import { Sheet } from "@/components/sheet";
@@ -32,9 +32,10 @@ import { showDialog } from "@/lib/dialog";
 import { confirmLeaveSession } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import { useCountdownBeeps } from "@/hooks/use-countdown-beeps";
-import { initTimerSounds } from "@/lib/timer-sound";
+import { initTimerSounds, playCountdownMark } from "@/lib/timer-sound";
 import {
   completeCurrentSet,
+  endGetReady,
   endRest,
   exerciseSection,
   extendRest,
@@ -44,9 +45,10 @@ import {
   skipExercise,
   skipWarmup,
   startSession,
+  startWorkingSets,
   type ActiveSetState,
 } from "@/domain/session/runtime";
-import { exerciseDisplayName } from "@/i18n/display";
+import { exerciseDisplayName, warmupCue } from "@/i18n/display";
 import { subscribePersonalRecord } from "@/domain/gamification/events";
 import { formatPrValue } from "@/domain/gamification/format";
 import { showToast } from "@/lib/toast";
@@ -73,9 +75,11 @@ export default function SessionScreen() {
   const restEnding = useRef(false);
   const durationEnding = useRef(false);
   const lastRestEnd = useRef<number | null>(null);
+  const announcedWarmupDone = useRef(false);
 
   useEffect(() => {
-    activateKeepAwakeAsync("liftr-session");
+    // Browsers may refuse the wake lock; the session works without it.
+    activateKeepAwakeAsync("liftr-session").catch(() => {});
     // Finish decoding before the first rest so play() stays synchronous.
     void initTimerSounds();
     return () => {
@@ -102,6 +106,7 @@ export default function SessionScreen() {
   const tickMs =
     state?.pausedAt == null &&
     (state?.phase === "rest" ||
+      state?.phase === "get_ready" ||
       state?.exercises[state.exerciseIndex]?.tracking_mode === "duration")
       ? 100
       : 1000;
@@ -147,7 +152,11 @@ export default function SessionScreen() {
   }, [params.sessionId, params.programId, t]);
 
   useEffect(() => {
-    if (!state || state.phase !== "rest" || state.restEndsAt == null) {
+    if (
+      !state ||
+      (state.phase !== "rest" && state.phase !== "get_ready") ||
+      state.restEndsAt == null
+    ) {
       restEnding.current = false;
       lastRestEnd.current = null;
       return;
@@ -155,8 +164,20 @@ export default function SessionScreen() {
     if (state.pausedAt != null) return;
     if (now < state.restEndsAt || restEnding.current) return;
     restEnding.current = true;
-    void endRest(state).then(setState);
+    const finish = state.phase === "get_ready" ? endGetReady : endRest;
+    void finish(state).then(setState);
   }, [now, state]);
+
+  useEffect(() => {
+    if (state?.phase === "warmup_done") {
+      if (announcedWarmupDone.current) return;
+      announcedWarmupDone.current = true;
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      playCountdownMark(0);
+      return;
+    }
+    announcedWarmupDone.current = false;
+  }, [state?.phase]);
 
   // Duration sets finish at 0 — no overtime; advance to rest / next set.
   useEffect(() => {
@@ -192,7 +213,9 @@ export default function SessionScreen() {
   const phase = state?.phase;
   const restEndsAt = state?.restEndsAt;
   useEffect(() => {
-    if (phase !== "rest" || restEndsAt == null) return;
+    if ((phase !== "rest" && phase !== "get_ready") || restEndsAt == null) {
+      return;
+    }
     const previous = lastRestEnd.current;
     if (previous == null) {
       setRestTotal(Math.max(1, Math.round((restEndsAt - Date.now()) / 1000)));
@@ -231,7 +254,8 @@ export default function SessionScreen() {
   const countdownEndsAt =
     state?.pausedAt != null
       ? null
-      : state?.phase === "rest" && state.restEndsAt != null
+      : (state?.phase === "rest" || state?.phase === "get_ready") &&
+          state.restEndsAt != null
         ? state.restEndsAt
         : state?.phase === "work" &&
             current?.tracking_mode === "duration" &&
@@ -270,9 +294,21 @@ export default function SessionScreen() {
   }
 
   const paused = state.pausedAt != null;
-  const isRest = state.phase === "rest";
+  const isGetReady = state.phase === "get_ready";
+  const isWarmupDone = state.phase === "warmup_done";
+  const isRest = state.phase === "rest" || isGetReady;
   const isDuration = current.tracking_mode === "duration";
-  const inWarmup = exerciseSection(current) === "warmup";
+  const isWarmup = !isWarmupDone && exerciseSection(current) === "warmup";
+  const block = state.exercises.filter(
+    (exercise) =>
+      (exerciseSection(exercise) === "warmup") ===
+      (isWarmup || isWarmupDone),
+  );
+  const blockPosition = {
+    current: Math.max(1, block.indexOf(current) + 1),
+    total: block.length,
+  };
+  const warmupLeftSec = warmupSecondsLeft(state, clock);
   const showSetCounter = current.sets > 1;
   const durationTarget = current.target_duration_sec ?? 0;
   const durationRemaining =
@@ -283,53 +319,54 @@ export default function SessionScreen() {
   const reps = Math.max(0, plannedReps + repsDelta);
   const currentName = displayName(current.exercise_name, t("common.exercise"));
   const demoSource = exerciseMediaSource(current.exercise_name);
+  const completeSet = () =>
+    void run(async () => {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      return completeCurrentSet(state, {
+        repsDelta,
+        actualDurationSec: isDuration
+          ? (elapsedSec ?? current.target_duration_sec ?? 0)
+          : undefined,
+      });
+    });
 
   return (
     <>
       <Screen scroll={false} safe style={styles.root}>
-        <Stack gap="sm">
-          <View style={styles.topBar}>
-            <IconButton
-              icon={icons.list}
-              label={t("session.list")}
-              variant="filled"
-              onPress={() => setListOpen(true)}
-            />
-            <View style={styles.topCenter}>
-              {inWarmup ? (
-                <Pill label={t("session.warmup")} tone="accent" />
-              ) : null}
-              <Text variant="label" tabular>
-                {t("session.exerciseOf", {
-                  current: state.exerciseIndex + 1,
-                  total: state.exercises.length,
-                })}
-              </Text>
-            </View>
-            <View style={styles.topActions}>
-              <IconButton
-                icon={icons.pause}
-                label={t("session.pause")}
-                variant="filled"
-                onPress={() => {
+        <SessionHeader
+          title={
+            isWarmupDone
+              ? undefined
+              : isWarmup
+                ? t("session.warmup")
+                : t("session.exerciseOf", blockPosition)
+          }
+          progress={progressSegments(state, clock)}
+          progressTone={isWarmup || isWarmupDone ? "neutral" : "accent"}
+          position={
+            isWarmup ? t("session.moveOf", blockPosition) : undefined
+          }
+          detail={
+            isWarmup && warmupLeftSec != null
+              ? t("session.warmupTimeLeft", {
+                  time: formatClock(warmupLeftSec),
+                })
+              : undefined
+          }
+          onList={() => setListOpen(true)}
+          onPause={
+            isWarmupDone || paused
+              ? undefined
+              : () => {
                   void run(() => pauseSession(state));
-                }}
-              />
-              <IconButton
-                icon={icons.close}
-                label={t("session.leave")}
-                variant="filled"
-                tone="default"
-                onPress={() =>
-                  confirmLeaveSession(state, () =>
-                    router.replace("/(app)/(tabs)/home"),
-                  )
                 }
-              />
-            </View>
-          </View>
-          <SegmentedProgress segments={exerciseSegments(state)} />
-        </Stack>
+          }
+          onLeave={() =>
+            confirmLeaveSession(state, () =>
+              router.replace("/(app)/(tabs)/home"),
+            )
+          }
+        />
 
         {paused ? (
           <>
@@ -351,6 +388,95 @@ export default function SessionScreen() {
               }}
             />
           </>
+        ) : isWarmupDone ? (
+          <>
+            <View style={styles.center}>
+              <IconWell icon={icons.checkmark} tone="accent" size={72} round />
+              <Text variant="headline" style={styles.centerText}>
+                {t("session.warmupComplete")}
+              </Text>
+              <Text variant="bodySecondary" style={styles.centerText}>
+                {t("session.warmupCompleteBody")}
+              </Text>
+              <UpNextCard
+                mediaName={current.exercise_name}
+                title={currentName}
+                detail={formatPrescription(current)}
+              />
+            </View>
+            <Button
+              size="lg"
+              label={t("session.startWorkingSets")}
+              icon={icons.play}
+              style={styles.done}
+              onPress={() => {
+                void run(() => startWorkingSets(state));
+              }}
+            />
+          </>
+        ) : isWarmup ? (
+          <>
+            <WarmupStage
+              name={currentName}
+              cue={warmupCue(current.exercise_name ?? "")}
+              waitingLabel={
+                isGetReady
+                  ? t("session.getReady")
+                  : isRest
+                    ? t("session.upNext")
+                    : undefined
+              }
+              endsAt={
+                isRest
+                  ? (state.restEndsAt ?? clock)
+                  : (state.workStartedAt ?? clock) + durationTarget * 1000
+              }
+              totalSec={isRest ? restTotal : durationTarget}
+              remainingSec={isRest ? restRemaining : durationRemaining}
+            />
+            <Stack gap="xs">
+              <Button
+                size="lg"
+                label={isRest ? t("session.startNow") : t("common.done")}
+                icon={isRest ? icons.play : icons.checkmark}
+                style={styles.done}
+                onPress={() => {
+                  if (!isRest) return completeSet();
+                  void run(() =>
+                    isGetReady ? endGetReady(state) : endRest(state),
+                  );
+                }}
+              />
+              <View style={styles.actionRow}>
+                {isGetReady ? null : (
+                  <Button
+                    label={
+                      isRest ? t("session.add15s") : t("session.skipMove")
+                    }
+                    variant="tertiary"
+                    onPress={() => {
+                      void run(() =>
+                        isRest ? extendRest(state, 15) : skipExercise(state),
+                      );
+                    }}
+                  />
+                )}
+                <Button
+                  label={t("session.skipWarmup")}
+                  variant="tertiary"
+                  onPress={() => {
+                    void run(() => skipWarmup(state));
+                  }}
+                />
+              </View>
+              {/* Kept while waiting so the layout does not shift. */}
+              <Text variant="caption" style={styles.centerText}>
+                {isRest
+                  ? " "
+                  : t("session.next", { label: upcomingLabel(state, t) })}
+              </Text>
+            </Stack>
+          </>
         ) : (
           <>
             {isRest ? (
@@ -361,30 +487,14 @@ export default function SessionScreen() {
                   remainingSec={restRemaining}
                   paused={paused}
                 />
-                <Card tone="raised" style={styles.upNext}>
-                  <Stack gap="xxs">
-                    <Text variant="eyebrow">{t("session.upNext")}</Text>
-                    {demoSource ? (
-                      <View style={styles.upNextDemo}>
-                        <ExerciseDemo
-                          source={demoSource}
-                          size="md"
-                          accessibilityLabel={currentName}
-                        />
-                      </View>
-                    ) : null}
-                    <Text variant="heading" numberOfLines={1}>
-                      {currentName}
-                    </Text>
-                    <Text variant="bodySecondary" tabular>
-                      {t("session.setOf", {
-                        current: state.setIndex + 1,
-                        total: current.sets,
-                      })}{" "}
-                      · {formatTarget(current)}
-                    </Text>
-                  </Stack>
-                </Card>
+                <UpNextCard
+                  mediaName={current.exercise_name}
+                  title={currentName}
+                  detail={`${t("session.setOf", {
+                    current: state.setIndex + 1,
+                    total: current.sets,
+                  })} · ${formatTarget(current)}`}
+                />
               </View>
             ) : (
               <View style={styles.center}>
@@ -395,8 +505,6 @@ export default function SessionScreen() {
                       total: current.sets,
                     })}
                   </Text>
-                ) : inWarmup ? (
-                  <Text variant="eyebrow">{t("session.warmup")}</Text>
                 ) : null}
                 {demoSource ? (
                   <ExerciseDemo
@@ -480,30 +588,8 @@ export default function SessionScreen() {
                     label={t("common.done")}
                     icon={icons.checkmark}
                     style={styles.done}
-                    onPress={() => {
-                      void run(async () => {
-                        await Haptics.impactAsync(
-                          Haptics.ImpactFeedbackStyle.Medium,
-                        );
-                        return completeCurrentSet(state, {
-                          repsDelta,
-                          actualDurationSec: isDuration
-                            ? (elapsedSec ?? current.target_duration_sec ?? 0)
-                            : undefined,
-                        });
-                      });
-                    }}
+                    onPress={completeSet}
                   />
-                  {inWarmup ? (
-                    <Button
-                      label={t("session.skipWarmup")}
-                      variant="secondary"
-                      size="sm"
-                      onPress={() => {
-                        void run(() => skipWarmup(state));
-                      }}
-                    />
-                  ) : null}
                   <Button
                     label={t("session.skipEllipsis")}
                     variant="tertiary"
@@ -693,13 +779,69 @@ function SetDots({ total, done }: { total: number; done: number }) {
   );
 }
 
-/** Per-exercise progress: finished exercises are full, the current one is partial. */
-function exerciseSegments(state: ActiveSetState) {
-  return state.exercises.map((exercise, index) => {
-    if (index < state.exerciseIndex) return 1;
-    if (index > state.exerciseIndex) return 0;
-    return exercise.sets > 0 ? state.setIndex / exercise.sets : 0;
+/**
+ * One segment per move or exercise in the block being done: the warm-up and
+ * the working sets each get their own bar.
+ */
+function progressSegments(state: ActiveSetState, clock: number) {
+  const current = state.exercises[state.exerciseIndex]!;
+  const inWarmup =
+    state.phase === "warmup_done" || exerciseSection(current) === "warmup";
+  return state.exercises.flatMap((exercise, index) => {
+    if ((exerciseSection(exercise) === "warmup") !== inWarmup) return [];
+    if (index < state.exerciseIndex || state.phase === "review") return [1];
+    if (index > state.exerciseIndex) return [0];
+    if (!inWarmup) {
+      return [exercise.sets > 0 ? state.setIndex / exercise.sets : 0];
+    }
+    // A warm-up move is one timed set, so its segment fills as time passes.
+    const target = exercise.target_duration_sec ?? 0;
+    if (state.phase !== "work" || state.workStartedAt == null || !target) {
+      return [0];
+    }
+    return [Math.min(1, (clock - state.workStartedAt) / (target * 1000))];
   });
+}
+
+function formatClock(totalSec: number) {
+  const minutes = Math.floor(totalSec / 60);
+  const seconds = totalSec % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function warmupSecondsLeft(state: ActiveSetState, clock: number) {
+  const warmup = state.exercises.filter(
+    (exercise) => exerciseSection(exercise) === "warmup",
+  );
+  if (warmup.length === 0) return null;
+  if (state.phase === "warmup_done" || state.exerciseIndex >= warmup.length) {
+    return 0;
+  }
+  let left = 0;
+  if (state.phase === "get_ready" && state.restEndsAt != null) {
+    left += Math.max(0, Math.ceil((state.restEndsAt - clock) / 1000));
+  }
+  for (let index = state.exerciseIndex; index < warmup.length; index += 1) {
+    const move = warmup[index]!;
+    if (index === state.exerciseIndex && state.phase === "work") {
+      const target = move.target_duration_sec ?? 0;
+      const elapsed =
+        state.workStartedAt != null
+          ? Math.max(0, Math.floor((clock - state.workStartedAt) / 1000))
+          : 0;
+      left += Math.max(0, target - elapsed);
+    } else if (index === state.exerciseIndex && state.phase === "rest") {
+      // Rest is between moves; the current index is already the next move.
+      if (state.restEndsAt != null) {
+        left += Math.max(0, Math.ceil((state.restEndsAt - clock) / 1000));
+      }
+      left += move.target_duration_sec ?? 0;
+    } else {
+      left += move.target_duration_sec ?? 0;
+    }
+    if (index < warmup.length - 1) left += move.rest_sec;
+  }
+  return left;
 }
 
 function upcomingLabel(
@@ -727,26 +869,11 @@ function createStyles(colors: ColorTokens) {
   flex: {
     flex: 1,
   },
-  topCenter: {
-    flex: 1,
-    alignItems: "center" as const,
-    gap: spacing.xxs,
-  },
   loading: {
     paddingTop: spacing.xl,
   },
   danger: {
     color: colors.danger,
-  },
-  topBar: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-  },
-  topActions: {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    gap: spacing.xs,
   },
   center: {
     flex: 1,
@@ -761,14 +888,10 @@ function createStyles(colors: ColorTokens) {
     alignItems: "center" as const,
     marginVertical: spacing.xs,
   },
-  upNext: {
-    alignSelf: "stretch" as const,
-    marginTop: spacing.lg,
-  },
-  upNextDemo: {
-    alignSelf: "stretch" as const,
-    alignItems: "center" as const,
-    paddingVertical: spacing.xxs,
+  actionRow: {
+    flexDirection: "row" as const,
+    justifyContent: "center" as const,
+    gap: spacing.md,
   },
   repsControl: {
     alignItems: "center" as const,

@@ -4,9 +4,14 @@ import { LIBRARY_EXERCISES } from "@/data/library";
 import {
   WARMUP_EXERCISES,
   WARMUP_REST_SEC,
-  getWarmupPreset,
-  type WarmupPresetId,
+  warmupExerciseId,
 } from "@/data/warmup-library";
+import {
+  DEFAULT_WARMUP_CONFIG,
+  normalizeWarmupConfig,
+  warmupConfigFromRow,
+  type WarmupConfig,
+} from "@/domain/warmup/config";
 import { normalizeLoadKg } from "@/domain/load";
 import { t } from "@/i18n";
 import { enqueueSync } from "@/domain/sync/queue";
@@ -24,7 +29,7 @@ import {
   normalizeScheduleMode,
   type ScheduleMode,
 } from "@/lib/schedule-mode";
-import { estimateSessionDurationSec } from "@/lib/session-duration";
+import { estimateConfiguredSessionDurationSec } from "@/lib/session-duration";
 import { resyncSessionReminders } from "@/lib/session-reminders";
 import type { ActiveSetState } from "@/domain/session/runtime";
 
@@ -56,7 +61,33 @@ export type SessionTemplate = {
   sort_order: number;
   /** JSON array of Monday-first weekday indexes, or null. */
   schedule_weekdays?: string | null;
+  warmup_enabled?: number | null;
+  warmup_duration_min?: number | null;
+  warmup_type?: string | null;
+  warmup_band?: number | null;
+  warmup_rope?: number | null;
 };
+
+export function sessionWarmupConfig(session: SessionTemplate): WarmupConfig {
+  return warmupConfigFromRow(session);
+}
+
+export function sessionTemplateSyncPayload(session: SessionTemplate) {
+  const warmup = warmupConfigFromRow(session);
+  return {
+    programLocalId: session.program_id,
+    name: session.name,
+    sortOrder: session.sort_order,
+    scheduleWeekdays: session.schedule_weekdays
+      ? parseWeekdays(session.schedule_weekdays)
+      : null,
+    warmupEnabled: warmup.enabled,
+    warmupDurationMin: warmup.durationMin,
+    warmupType: warmup.type,
+    warmupBand: warmup.band,
+    warmupRope: warmup.rope,
+  };
+}
 
 export type ExerciseOrigin = "library" | "custom" | "warmup";
 
@@ -205,6 +236,67 @@ export async function seedLibraryExercises() {
   });
 }
 
+async function sessionInProgress() {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ payload: string }>(
+    "SELECT payload FROM active_session LIMIT 1",
+  );
+  if (!row?.payload) return false;
+  try {
+    const state = JSON.parse(row.payload) as { phase?: string };
+    return state.phase !== "done";
+  } catch {
+    return false;
+  }
+}
+
+/** Point local warm-up history at stable catalog ids. Skipped mid-workout. */
+export async function remapWarmupExerciseIds() {
+  if (await sessionInProgress()) return;
+  const db = await getDb();
+  const existing = await db.getAllAsync<{ id: string; name: string }>(
+    "SELECT id, name FROM exercises WHERE origin = 'warmup'",
+  );
+  const now = Date.now();
+  await db.withTransactionAsync(async () => {
+    for (const row of existing) {
+      const nextId = warmupExerciseId(row.name);
+      if (row.id === nextId) continue;
+      const target = await db.getFirstAsync<{ id: string }>(
+        "SELECT id FROM exercises WHERE id = ?",
+        nextId,
+      );
+      if (!target) {
+        await db.runAsync(
+          `INSERT INTO exercises
+            (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
+           SELECT ?, name, description, muscle_groups, equipment, origin, tracking_mode, ?, 0
+           FROM exercises WHERE id = ?`,
+          nextId,
+          now,
+          row.id,
+        );
+      }
+      await db.runAsync(
+        "UPDATE workout_exercises SET exercise_id = ? WHERE exercise_id = ?",
+        nextId,
+        row.id,
+      );
+      await db.runAsync(
+        "UPDATE set_logs SET exercise_id = ? WHERE exercise_id = ?",
+        nextId,
+        row.id,
+      );
+      await db.runAsync(
+        "UPDATE recommendations SET exercise_id = ? WHERE exercise_id = ?",
+        nextId,
+        row.id,
+      );
+      await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
+    }
+  });
+}
+
 /** Seed the static warm-up catalog into SQLite only — never sync to Convex. */
 export async function seedWarmupExercises() {
   const db = await getDb();
@@ -224,55 +316,54 @@ export async function seedWarmupExercises() {
   const stale = existing.filter((row) => !keep.has(row.name.toLowerCase()));
   const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
 
-  if (missing.length === 0 && stale.length === 0 && refresh.length === 0) {
-    return;
+  const now = Date.now();
+  if (missing.length > 0 || stale.length > 0 || refresh.length > 0) {
+    await db.withTransactionAsync(async () => {
+      for (const item of missing) {
+        await db.runAsync(
+          `INSERT INTO exercises
+            (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
+           VALUES (?, ?, NULL, ?, ?, 'warmup', 'duration', ?, 0)`,
+          warmupExerciseId(item.name),
+          item.name,
+          JSON.stringify(item.muscleGroups),
+          item.equipment,
+          now,
+        );
+      }
+
+      for (const row of refresh) {
+        const item = byName.get(row.name.toLowerCase());
+        if (!item) continue;
+        await db.runAsync(
+          `UPDATE exercises
+           SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = 'duration', updated_at = ?
+           WHERE id = ?`,
+          item.name,
+          JSON.stringify(item.muscleGroups),
+          item.equipment,
+          now,
+          row.id,
+        );
+      }
+
+      for (const row of stale) {
+        const used = await db.getFirstAsync<{ c: number }>(
+          `SELECT
+             (SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = ?) +
+             (SELECT COUNT(*) FROM set_logs WHERE exercise_id = ?) +
+             (SELECT COUNT(*) FROM recommendations WHERE exercise_id = ?) AS c`,
+          row.id,
+          row.id,
+          row.id,
+        );
+        if ((used?.c ?? 0) > 0) continue;
+        await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
+      }
+    });
   }
 
-  const now = Date.now();
-  await db.withTransactionAsync(async () => {
-    for (const item of missing) {
-      const id = createId("ex");
-      await db.runAsync(
-        `INSERT INTO exercises
-          (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
-         VALUES (?, ?, NULL, ?, ?, 'warmup', 'duration', ?, 0)`,
-        id,
-        item.name,
-        JSON.stringify(item.muscleGroups),
-        item.equipment,
-        now,
-      );
-    }
-
-    for (const row of refresh) {
-      const item = byName.get(row.name.toLowerCase());
-      if (!item) continue;
-      await db.runAsync(
-        `UPDATE exercises
-         SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = 'duration', updated_at = ?
-         WHERE id = ?`,
-        item.name,
-        JSON.stringify(item.muscleGroups),
-        item.equipment,
-        now,
-        row.id,
-      );
-    }
-
-    for (const row of stale) {
-      const used = await db.getFirstAsync<{ c: number }>(
-        `SELECT
-           (SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = ?) +
-           (SELECT COUNT(*) FROM set_logs WHERE exercise_id = ?) +
-           (SELECT COUNT(*) FROM recommendations WHERE exercise_id = ?) AS c`,
-        row.id,
-        row.id,
-        row.id,
-      );
-      if ((used?.c ?? 0) > 0) continue;
-      await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
-    }
-  });
+  await remapWarmupExerciseIds();
 }
 
 export async function listPrograms() {
@@ -376,12 +467,10 @@ export async function updateProgramScheduleMode(
           entityType: "sessionTemplate",
           entityLocalId: session.id,
           operation: "upsert",
-          payload: {
-            programLocalId: id,
-            name: session.name,
-            sortOrder: session.sort_order,
-            scheduleWeekdays: null,
-          },
+          payload: sessionTemplateSyncPayload({
+            ...session,
+            schedule_weekdays: null,
+          }),
         });
       }
     }
@@ -409,6 +498,7 @@ export async function createSession(
   programId: string,
   name: string,
   weekdays: number[] = [],
+  warmup?: Partial<WarmupConfig>,
 ) {
   const db = await getDb();
   const program = await getProgram(programId);
@@ -427,27 +517,48 @@ export async function createSession(
   );
   const sortOrder = count?.c ?? 0;
   const serialized = serializeWeekdays(resolvedWeekdays);
+  const warmupConfig = normalizeWarmupConfig({
+    ...DEFAULT_WARMUP_CONFIG,
+    ...warmup,
+    enabled: warmup?.enabled === true,
+  });
   await db.runAsync(
     `INSERT INTO session_templates
-      (id, program_id, name, sort_order, schedule_weekdays, updated_at, dirty)
-     VALUES (?, ?, ?, ?, ?, ?, 1)`,
+      (id, program_id, name, sort_order, schedule_weekdays,
+       warmup_enabled, warmup_duration_min, warmup_type, warmup_band, warmup_rope,
+       updated_at, dirty)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
     id,
     programId,
     name,
     sortOrder,
     serialized,
+    warmupConfig.enabled ? 1 : 0,
+    warmupConfig.durationMin,
+    warmupConfig.type,
+    warmupConfig.band ? 1 : 0,
+    warmupConfig.rope ? 1 : 0,
     now,
   );
+  const created = await getSession(id);
   await enqueueSync({
     entityType: "sessionTemplate",
     entityLocalId: id,
     operation: "upsert",
-    payload: {
-      programLocalId: programId,
-      name,
-      sortOrder,
-      scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
-    },
+    payload: sessionTemplateSyncPayload(
+      created ?? {
+        id,
+        program_id: programId,
+        name,
+        sort_order: sortOrder,
+        schedule_weekdays: serialized,
+        warmup_enabled: warmupConfig.enabled ? 1 : 0,
+        warmup_duration_min: warmupConfig.durationMin,
+        warmup_type: warmupConfig.type,
+        warmup_band: warmupConfig.band ? 1 : 0,
+        warmup_rope: warmupConfig.rope ? 1 : 0,
+      },
+    ),
   });
   void resyncSessionReminders();
   return id;
@@ -478,7 +589,7 @@ export async function setProgramStatus(
 
 export async function updateSession(
   sessionId: string,
-  input: { name: string; weekdays: number[] },
+  input: { name: string; weekdays: number[]; warmup?: Partial<WarmupConfig> },
 ) {
   const db = await getDb();
   const current = await getSession(sessionId);
@@ -492,28 +603,80 @@ export async function updateSession(
     throw new Error("Weekly programs require at least one weekday per session");
   }
   const serialized = serializeWeekdays(resolvedWeekdays);
+  const warmupConfig = normalizeWarmupConfig({
+    ...warmupConfigFromRow(current),
+    ...input.warmup,
+  });
   const now = Date.now();
   await db.runAsync(
     `UPDATE session_templates
-     SET name = ?, schedule_weekdays = ?, updated_at = ?, dirty = 1
+     SET name = ?, schedule_weekdays = ?,
+         warmup_enabled = ?, warmup_duration_min = ?, warmup_type = ?,
+         warmup_band = ?, warmup_rope = ?,
+         updated_at = ?, dirty = 1
      WHERE id = ?`,
     name,
     serialized,
+    warmupConfig.enabled ? 1 : 0,
+    warmupConfig.durationMin,
+    warmupConfig.type,
+    warmupConfig.band ? 1 : 0,
+    warmupConfig.rope ? 1 : 0,
     now,
     sessionId,
   );
+  const updated = await getSession(sessionId);
   await enqueueSync({
     entityType: "sessionTemplate",
     entityLocalId: sessionId,
     operation: "upsert",
-    payload: {
-      programLocalId: current.program_id,
-      name,
-      sortOrder: current.sort_order,
-      scheduleWeekdays: serialized ? parseWeekdays(serialized) : null,
-    },
+    payload: sessionTemplateSyncPayload(
+      updated ?? {
+        ...current,
+        name,
+        schedule_weekdays: serialized,
+        warmup_enabled: warmupConfig.enabled ? 1 : 0,
+        warmup_duration_min: warmupConfig.durationMin,
+        warmup_type: warmupConfig.type,
+        warmup_band: warmupConfig.band ? 1 : 0,
+        warmup_rope: warmupConfig.rope ? 1 : 0,
+      },
+    ),
   });
   void resyncSessionReminders();
+}
+
+/**
+ * Save only the warm-up settings, so it works even on a weekly session that
+ * has no days yet.
+ */
+export async function updateSessionWarmup(
+  sessionId: string,
+  warmup: WarmupConfig,
+) {
+  const db = await getDb();
+  const config = normalizeWarmupConfig(warmup);
+  await db.runAsync(
+    `UPDATE session_templates
+     SET warmup_enabled = ?, warmup_duration_min = ?, warmup_type = ?,
+         warmup_band = ?, warmup_rope = ?, updated_at = ?, dirty = 1
+     WHERE id = ?`,
+    config.enabled ? 1 : 0,
+    config.durationMin,
+    config.type,
+    config.band ? 1 : 0,
+    config.rope ? 1 : 0,
+    Date.now(),
+    sessionId,
+  );
+  const updated = await getSession(sessionId);
+  if (!updated) return;
+  await enqueueSync({
+    entityType: "sessionTemplate",
+    entityLocalId: sessionId,
+    operation: "upsert",
+    payload: sessionTemplateSyncPayload(updated),
+  });
 }
 
 export async function listExercises() {
@@ -522,15 +685,6 @@ export async function listExercises() {
     `SELECT * FROM exercises
      WHERE origin != 'warmup'
      ORDER BY origin ASC, name COLLATE NOCASE ASC`,
-  );
-}
-
-export async function listWarmupExercises() {
-  const db = await getDb();
-  return db.getAllAsync<Exercise>(
-    `SELECT * FROM exercises
-     WHERE origin = 'warmup'
-     ORDER BY name COLLATE NOCASE ASC`,
   );
 }
 
@@ -652,83 +806,35 @@ export async function addWorkoutExercise(input: {
   return id;
 }
 
-/**
- * Replace the session's warm-up block with a curated preset.
- * Deletes existing warmup rows, then inserts preset steps.
- */
-export async function applyWarmupPreset(
-  sessionId: string,
-  presetId: WarmupPresetId,
-) {
-  const preset = getWarmupPreset(presetId);
-  if (!preset) throw new Error(`Unknown warmup preset: ${presetId}`);
-
+/** Names from completed warm-up sets in the last few finished workouts. */
+export async function listRecentWarmupNames(limitLogs = 3): Promise<string[]> {
   const db = await getDb();
-  const warmupCatalog = await listWarmupExercises();
-  const byName = new Map(
-    warmupCatalog.map((row) => [row.name.toLowerCase(), row]),
+  const logs = await db.getAllAsync<{ id: string }>(
+    `SELECT l.id
+     FROM workout_logs l
+     WHERE l.status = 'completed'
+       AND EXISTS (
+         SELECT 1 FROM set_logs s
+         WHERE s.workout_log_id = l.id
+           AND s.section = 'warmup'
+           AND s.status = 'completed'
+       )
+     ORDER BY l.completed_at DESC
+     LIMIT ?`,
+    limitLogs,
   );
-
-  const existing = await db.getAllAsync<{ id: string }>(
-    `SELECT id FROM workout_exercises
-     WHERE session_id = ? AND section = 'warmup'`,
-    sessionId,
+  if (logs.length === 0) return [];
+  const placeholders = logs.map(() => "?").join(", ");
+  const rows = await db.getAllAsync<{ name: string }>(
+    `SELECT DISTINCT e.name
+     FROM set_logs s
+     JOIN exercises e ON e.id = s.exercise_id
+     WHERE s.workout_log_id IN (${placeholders})
+       AND s.section = 'warmup'
+       AND s.status = 'completed'`,
+    ...logs.map((log) => log.id),
   );
-
-  await db.withTransactionAsync(async () => {
-    for (const row of existing) {
-      await db.runAsync("DELETE FROM workout_exercises WHERE id = ?", row.id);
-      await enqueueSync({
-        entityType: "workoutExercise",
-        entityLocalId: row.id,
-        operation: "delete",
-        payload: {},
-      });
-    }
-
-    const now = Date.now();
-    for (let index = 0; index < preset.steps.length; index += 1) {
-      const step = preset.steps[index]!;
-      const exercise = byName.get(step.name.toLowerCase());
-      if (!exercise) {
-        throw new Error(`Warmup exercise missing from catalog: ${step.name}`);
-      }
-      const id = createId("we");
-      const restSec = WARMUP_REST_SEC;
-      await db.runAsync(
-        `INSERT INTO workout_exercises
-          (id, session_id, exercise_id, sort_order, tracking_mode, sets, target_reps,
-           target_duration_sec, load_kg, rest_sec, section, updated_at, dirty)
-         VALUES (?, ?, ?, ?, 'duration', 1, NULL, ?, NULL, ?, 'warmup', ?, 1)`,
-        id,
-        sessionId,
-        exercise.id,
-        index,
-        step.targetDurationSec,
-        restSec,
-        now,
-      );
-      await enqueueSync({
-        entityType: "workoutExercise",
-        entityLocalId: id,
-        operation: "upsert",
-        payload: workoutExerciseSyncPayload({
-          session_id: sessionId,
-          exercise_id: exercise.id,
-          sort_order: index,
-          tracking_mode: "duration",
-          sets: 1,
-          target_reps: null,
-          target_duration_sec: step.targetDurationSec,
-          load_kg: null,
-          rest_sec: restSec,
-          section: "warmup",
-        }),
-      });
-    }
-  });
-
-  void resyncSessionReminders();
+  return rows.map((row) => row.name);
 }
 
 export async function updateWorkoutExercise(
@@ -965,14 +1071,7 @@ export async function reorderSessions(
         entityType: "sessionTemplate",
         entityLocalId: row.id,
         operation: "upsert",
-        payload: {
-          programLocalId: row.program_id,
-          name: row.name,
-          sortOrder: index,
-          scheduleWeekdays: row.schedule_weekdays
-            ? parseWeekdays(row.schedule_weekdays)
-            : null,
-        },
+        payload: sessionTemplateSyncPayload({ ...row, sort_order: index }),
       });
     }
   });
@@ -1074,8 +1173,16 @@ async function estimatedDurationsBySessionId(
             rest_sec, sort_order, section
      FROM workout_exercises
      WHERE session_id IN (${placeholders})
-     ORDER BY CASE section WHEN 'warmup' THEN 0 ELSE 1 END, sort_order ASC`,
+       AND COALESCE(section, 'main') = 'main'
+     ORDER BY sort_order ASC`,
     ...sessionIds,
+  );
+  const sessions = await db.getAllAsync<SessionTemplate>(
+    `SELECT * FROM session_templates WHERE id IN (${placeholders})`,
+    ...sessionIds,
+  );
+  const configById = new Map(
+    sessions.map((session) => [session.id, warmupConfigFromRow(session)]),
   );
 
   const bySession = new Map<string, DurationExerciseRow[]>();
@@ -1088,9 +1195,15 @@ async function estimatedDurationsBySessionId(
   for (const id of sessionIds) {
     const rowsForSession = (bySession.get(id) ?? []).map((row) => ({
       ...row,
-      section: normalizeWorkoutSection(row.section),
+      section: "main" as const,
     }));
-    map.set(id, estimateSessionDurationSec(rowsForSession));
+    map.set(
+      id,
+      estimateConfiguredSessionDurationSec(
+        rowsForSession,
+        configById.get(id),
+      ),
+    );
   }
   return map;
 }

@@ -363,9 +363,9 @@ export default function ProgramDetailScreen() {
         submitLabel={t("programDetail.addSession")}
         scheduleMode={scheduleMode}
         onCancel={() => setCreating(false)}
-        onSubmit={async ({ name: sessionName, weekdays }) => {
+        onSubmit={async ({ name: sessionName, weekdays, warmup }) => {
           if (!id) return;
-          const sessionId = await createSession(id, sessionName, weekdays);
+          const sessionId = await createSession(id, sessionName, weekdays, warmup);
           setCreating(false);
           await reload();
           router.push(`/(app)/session-edit/${sessionId}`);

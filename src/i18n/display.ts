@@ -1,3 +1,4 @@
+import { warmupSwitchesSides } from "@/data/warmup-library";
 import { librarySlug } from "@/i18n/slug";
 import { t } from "@/i18n/instance";
 import {
@@ -6,6 +7,17 @@ import {
 } from "@/domain/progression/decide";
 
 export type { ProgressionReasonCode };
+
+/** One-line how-to for a generated warm-up move. */
+export function warmupCue(name: string): string | null {
+  const value = t(`warmupCues.${librarySlug(name)}`, {
+    defaultValue: "",
+  }).trim();
+  if (!value || value.startsWith("[missing")) return null;
+  return warmupSwitchesSides(name)
+    ? `${value} ${t("session.switchSides")}`
+    : value;
+}
 
 /**
  * Localized display name for a library exercise.

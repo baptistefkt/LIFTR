@@ -10,7 +10,9 @@ import type { ActiveSetState } from "@/domain/session/runtime";
 import { t } from "@/i18n";
 
 export async function openSession(sessionId: string, programId?: string | null) {
-  const exercises = await listWorkoutExercises(sessionId);
+  const exercises = (await listWorkoutExercises(sessionId)).filter(
+    (exercise) => exercise.section !== "warmup",
+  );
   if (exercises.length === 0) {
     showDialog({
       title: t("openSession.noExercisesTitle"),

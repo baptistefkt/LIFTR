@@ -21,6 +21,10 @@ type Props = {
   remainingSec: number;
   paused?: boolean;
   size?: number;
+  /** Line above the number. Defaults to "Rest". */
+  label?: string;
+  /** Color of the draining arc. Defaults to the accent. */
+  color?: string;
 };
 
 const STROKE = 10;
@@ -33,6 +37,8 @@ export function RestRing({
   remainingSec,
   paused = false,
   size = 240,
+  label,
+  color,
 }: Props) {
   const t = useT();
   const colors = useColors();
@@ -77,18 +83,16 @@ export function RestRing({
           cx={size / 2}
           cy={size / 2}
           r={ringRadius}
-          stroke={colors.accent}
+          stroke={color ?? colors.accent}
           strokeWidth={STROKE}
           strokeLinecap="round"
           fill="none"
           strokeDasharray={`${circumference} ${circumference}`}
           animatedProps={animatedProps}
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
       <View style={styles.center} accessibilityRole="timer">
-        <Text variant="eyebrow">{t("session.rest")}</Text>
+        <Text variant="eyebrow">{label ?? t("session.rest")}</Text>
         <Text variant="display" tabular>
           {remainingSec}
         </Text>
@@ -100,8 +104,11 @@ export function RestRing({
 
 function createStyles(_colors: ColorTokens) {
   return {
+    // Turned so the arc starts at 12 o'clock. Rotating the whole canvas
+    // behaves the same on native and web.
     svg: {
       position: "absolute" as const,
+      transform: [{ rotate: "-90deg" }],
     },
     center: {
       ...StyleSheet.absoluteFill,

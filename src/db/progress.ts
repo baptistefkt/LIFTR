@@ -368,7 +368,7 @@ export async function getWorkoutComparison(
      LEFT JOIN workout_exercises we ON we.id = s.workout_exercise_id
      WHERE s.workout_log_id = ?
      ORDER BY CASE COALESCE(s.section, we.section, 'main') WHEN 'warmup' THEN 0 ELSE 1 END,
-              COALESCE(we.sort_order, 0) ASC, s.set_number ASC`,
+              COALESCE(we.sort_order, 0) ASC, s.updated_at ASC, s.set_number ASC`,
     workoutLogId,
   );
 

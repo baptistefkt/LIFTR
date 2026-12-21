@@ -122,6 +122,7 @@ export function Sheet({
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.shrink}
           pointerEvents="box-none"
         >
           <Animated.View
@@ -162,6 +163,7 @@ function createStyles(colors: ColorTokens) {
       paddingTop: spacing.sm,
       paddingHorizontal: spacing.screen,
       gap: spacing.md,
+      flexShrink: 1,
     },
     handle: {
       alignSelf: "center" as const,
@@ -171,8 +173,13 @@ function createStyles(colors: ColorTokens) {
       backgroundColor: colors.hairlineStrong,
       marginBottom: spacing.xxs,
     },
+    // Lets a ScrollView child scroll once the content is taller than the sheet.
     body: {
       gap: spacing.md,
+      flexShrink: 1,
+    },
+    shrink: {
+      flexShrink: 1,
     },
   };
 }

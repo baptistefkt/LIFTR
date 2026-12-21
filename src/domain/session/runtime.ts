@@ -2,21 +2,25 @@ import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
 import {
   clearActiveSession,
+  getSession,
+  listRecentWarmupNames,
+  remapWarmupExerciseIds,
   listWorkoutExercises,
   loadActiveSession,
   normalizeWorkoutSection,
   saveActiveSession,
+  sessionWarmupConfig,
   type WorkoutExercise,
   type WorkoutSection,
 } from "@/db/repositories";
+import { warmupExerciseId } from "@/data/warmup-library";
+import { generateWarmup } from "@/domain/warmup/engine";
 import { enqueueSync } from "@/domain/sync/queue";
 import { runProgressionEngine } from "@/domain/progression/engine";
 import { classifySetPr } from "@/domain/gamification/pr";
 import { emitPersonalRecord } from "@/domain/gamification/events";
 import { getExercisePriorBests } from "@/db/progress";
 import { evaluateAndUnlockAchievements } from "@/db/achievements";
-import { WARMUP_TO_MAIN_REST_SEC } from "@/lib/exercise-defaults";
-
 function normalizeActiveExercises(
   exercises: WorkoutExercise[],
 ): WorkoutExercise[] {
@@ -45,7 +49,7 @@ export type ActiveSetState = {
   exercises: WorkoutExercise[];
   exerciseIndex: number;
   setIndex: number; // 0-based within current exercise
-  phase: "work" | "rest" | "review" | "done";
+  phase: "get_ready" | "work" | "rest" | "warmup_done" | "review" | "done";
   restEndsAt?: number | null;
   /** Set when a duration exercise's work interval begins. */
   workStartedAt?: number | null;
@@ -87,10 +91,46 @@ async function startSessionInner(sessionId: string, programId?: string) {
     };
   }
 
-  const exercises = await listWorkoutExercises(sessionId);
-  if (exercises.length === 0) {
+  const session = await getSession(sessionId);
+  const main = (await listWorkoutExercises(sessionId)).filter(
+    (exercise) => normalizeWorkoutSection(exercise.section) === "main",
+  );
+  if (main.length === 0) {
     throw new Error("Session has no exercises");
   }
+
+  const warmupConfig = session ? sessionWarmupConfig(session) : null;
+  const warmupRows: WorkoutExercise[] = [];
+  if (warmupConfig?.enabled) {
+    // Launch skips this mid-workout; generated rows need the stable ids.
+    await remapWarmupExerciseIds();
+    const recentNames = await listRecentWarmupNames();
+    const generated = generateWarmup({
+      type: warmupConfig.type,
+      durationMin: warmupConfig.durationMin,
+      band: warmupConfig.band,
+      rope: warmupConfig.rope,
+      recentNames,
+    });
+    for (let index = 0; index < generated.length; index += 1) {
+      const move = generated[index]!;
+      warmupRows.push({
+        id: createId("we"),
+        session_id: sessionId,
+        exercise_id: warmupExerciseId(move.name),
+        sort_order: index,
+        tracking_mode: "duration",
+        sets: 1,
+        target_reps: null,
+        target_duration_sec: move.targetDurationSec,
+        load_kg: null,
+        rest_sec: move.restSec,
+        section: "warmup",
+        exercise_name: move.name,
+      });
+    }
+  }
+  const exercises = [...warmupRows, ...main];
 
   const db = await getDb();
   const workoutLogId = createId("log");
@@ -124,9 +164,12 @@ async function startSessionInner(sessionId: string, programId?: string) {
     exercises,
     exerciseIndex: 0,
     setIndex: 0,
-    phase: "work",
+    phase: warmupRows.length > 0 ? "get_ready" : "work",
+    restEndsAt: warmupRows.length > 0 ? now + 10_000 : null,
     workStartedAt:
-      exercises[0]?.tracking_mode === "duration" ? Date.now() : null,
+      warmupRows.length === 0 && exercises[0]?.tracking_mode === "duration"
+        ? Date.now()
+        : null,
     hadSkip: false,
     startedAt: now,
   };
@@ -143,6 +186,8 @@ export async function completeCurrentSet(
     actualDurationSec?: number | null;
     /** When false, the next set starts immediately. Used while skipping ahead. */
     rest?: boolean;
+    /** When false, crossing out of warm-up goes straight to main work. */
+    handoff?: boolean;
   },
 ) {
   const current = state.exercises[state.exerciseIndex];
@@ -230,6 +275,7 @@ export async function completeCurrentSet(
     { ...state, hadSkip: state.hadSkip || skipped },
     options?.extraRestSec ?? 0,
     options?.rest !== false,
+    options?.handoff !== false,
   );
   await saveActiveSession(next);
   if (prHit) {
@@ -246,6 +292,7 @@ function advanceState(
   state: ActiveSetState,
   extraRestSec: number,
   rest: boolean,
+  handoff: boolean,
 ): ActiveSetState {
   const current = state.exercises[state.exerciseIndex];
   const hasMoreSets = state.setIndex + 1 < current.sets;
@@ -269,9 +316,19 @@ function advanceState(
     !hasMoreSets &&
     exerciseSection(current) === "warmup" &&
     exerciseSection(nextExercise) === "main";
-  const restSec = crossingToMain
-    ? WARMUP_TO_MAIN_REST_SEC
-    : current.rest_sec;
+
+  if (crossingToMain && handoff) {
+    return {
+      ...state,
+      exerciseIndex: state.exerciseIndex + 1,
+      setIndex: 0,
+      phase: "warmup_done",
+      restEndsAt: null,
+      workStartedAt: null,
+    };
+  }
+
+  const restSec = current.rest_sec;
 
   return {
     ...state,
@@ -284,6 +341,34 @@ function advanceState(
     workStartedAt:
       !rest && nextExercise?.tracking_mode === "duration" ? Date.now() : null,
   };
+}
+
+/** Leave the get-ready countdown and start the first warm-up move. */
+export async function endGetReady(state: ActiveSetState) {
+  if (state.phase !== "get_ready") return state;
+  const current = state.exercises[state.exerciseIndex];
+  const next: ActiveSetState = {
+    ...state,
+    phase: "work",
+    restEndsAt: null,
+    workStartedAt: current?.tracking_mode === "duration" ? Date.now() : null,
+  };
+  await saveActiveSession(next);
+  return next;
+}
+
+/** Leave the warm-up handoff and start the first working set. */
+export async function startWorkingSets(state: ActiveSetState) {
+  if (state.phase !== "warmup_done") return state;
+  const current = state.exercises[state.exerciseIndex];
+  const next: ActiveSetState = {
+    ...state,
+    phase: "work",
+    restEndsAt: null,
+    workStartedAt: current?.tracking_mode === "duration" ? Date.now() : null,
+  };
+  await saveActiveSession(next);
+  return next;
 }
 
 /** Skip every remaining warm-up exercise and land on the first main (or review). */
@@ -315,7 +400,13 @@ export async function endRest(state: ActiveSetState) {
 }
 
 export async function pauseSession(state: ActiveSetState) {
-  if (state.pausedAt != null || state.phase === "review") return state;
+  if (
+    state.pausedAt != null ||
+    state.phase === "review" ||
+    state.phase === "warmup_done"
+  ) {
+    return state;
+  }
   const next: ActiveSetState = { ...state, pausedAt: Date.now() };
   await saveActiveSession(next);
   return next;
@@ -356,6 +447,8 @@ export async function skipExercise(state: ActiveSetState) {
       cursor.phase !== "review" &&
       cursor.phase !== "done" &&
       cursor.exerciseIndex === index,
+    // Skipping the last warm-up move on its own still announces the handoff.
+    { handoff: true },
   );
 }
 
@@ -375,10 +468,15 @@ export function jumpToExercise(state: ActiveSetState, index: number) {
 async function skipWhile(
   state: ActiveSetState,
   shouldContinue: (cursor: ActiveSetState) => boolean,
+  { handoff = false }: { handoff?: boolean } = {},
 ) {
   let cursor = state;
   for (let guard = 0; guard < 200 && shouldContinue(cursor); guard += 1) {
-    const next = await completeCurrentSet(cursor, { skip: true, rest: false });
+    const next = await completeCurrentSet(cursor, {
+      skip: true,
+      rest: false,
+      handoff,
+    });
     if (
       next.exerciseIndex === cursor.exerciseIndex &&
       next.setIndex === cursor.setIndex &&

@@ -20,6 +20,8 @@ export async function enqueueSync(input: {
   entityLocalId: string;
   operation: "upsert" | "delete";
   payload: Record<string, unknown>;
+  /** Last-write-wins stamp. Defaults to now. */
+  updatedAt?: number;
 }) {
   const db = await getDb();
   // Payloads are full snapshots and the server is last-write-wins, so a newer
@@ -40,7 +42,7 @@ export async function enqueueSync(input: {
     input.entityLocalId,
     input.operation,
     JSON.stringify(omitUndefined(input.payload)),
-    Date.now(),
+    input.updatedAt ?? Date.now(),
   );
 }
 

@@ -5,10 +5,12 @@ import { useThemedStyles, radius } from "@/theme";
 type Props = {
   /** One value (0..1) per segment. */
   segments: number[];
+  /** `neutral` is for progress that doesn't count as work, like a warm-up. */
+  tone?: "accent" | "neutral";
 };
 
 /** Thin multi-segment progress bar, one segment per exercise. */
-export function SegmentedProgress({ segments }: Props) {
+export function SegmentedProgress({ segments, tone = "accent" }: Props) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row} accessibilityRole="progressbar">
@@ -17,6 +19,7 @@ export function SegmentedProgress({ segments }: Props) {
           <View
             style={[
               styles.fill,
+              tone === "neutral" ? styles.fillNeutral : null,
               { width: `${Math.min(1, Math.max(0, value)) * 100}%` },
             ]}
           />
@@ -43,6 +46,9 @@ function createStyles(colors: ColorTokens) {
       height: "100%",
       borderRadius: radius.full,
       backgroundColor: colors.accent,
+    },
+    fillNeutral: {
+      backgroundColor: colors.text,
     },
   };
 }
