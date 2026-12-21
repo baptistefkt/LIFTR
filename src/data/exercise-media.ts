@@ -280,6 +280,21 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-reverse-wrist-curl-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-reverse-wrist-curl-dark-lime-thumb.webp"),
   },
+  // Opposite arm and leg extended. Tabletop with the limbs stacked is the start.
+  dead_bug: {
+    demo: require("../../assets/exercises/dead-bug-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dead-bug-dark-lime-thumb.webp"),
+  },
+  // Torso lowered toward the floor. Kneeling upright is the start.
+  nordic_hamstring_curl: {
+    demo: require("../../assets/exercises/nordic-hamstring-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/nordic-hamstring-curl-dark-lime-thumb.webp"),
+  },
+  // Static forearm plank hold.
+  plank: {
+    demo: require("../../assets/exercises/plank-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/plank-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

@@ -284,4 +284,22 @@ export const exerciseGuidesFr = {
     execution:
       "Asseyez-vous, les avant-bras sur les cuisses ou un banc, les poignets dans le vide, paumes vers le bas. Laissez les poignets descendre, puis relevez le dos des mains sans bouger les avant-bras. Redescendez en contrôle. Ne balancez pas la barre et ne laissez pas les coudes prendre le relais.",
   },
+  dead_bug: {
+    description:
+      "Allongé sur le dos, les bras vers le haut et les genoux au-dessus des hanches, vous descendez le bras et la jambe opposés vers le sol, puis vous revenez et changez de côté. Le mouvement charge les abdos, les fléchisseurs de hanche aidant.",
+    execution:
+      "Allongez-vous sur le dos, les bras tendus vers le plafond, les genoux pliés au-dessus des hanches. Gainez pour garder le bas du dos au sol. Descendez lentement un bras derrière la tête et la jambe opposée vers le sol, puis revenez et changez de côté. Ne laissez pas le bas du dos se cambrer ni les côtes s’ouvrir.",
+  },
+  nordic_hamstring_curl: {
+    description:
+      "À genoux, les chevilles maintenues, vous descendez le buste vers l’avant en laissant les genoux s’ouvrir, puis vous vous ramenez. Le mouvement charge les ischio-jambiers.",
+    execution:
+      "Mettez-vous à genoux, les chevilles calées, le corps aligné des genoux à la tête. Gardez les hanches tendues et descendez le buste vers l’avant aussi lentement que possible. Rattrapez-vous avec les mains si besoin, puis ramenez-vous avec les ischio-jambiers. Ne pliez pas les hanches et ne vous laissez pas tomber sans contrôle.",
+  },
+  plank: {
+    description:
+      "Vous tenez une position de corps droit en appui sur les avant-bras et les orteils, les hanches à niveau. Le mouvement charge les abdos et les muscles qui gardent le buste rigide.",
+    execution:
+      "Posez les avant-bras au sol, les coudes sous les épaules, et les orteils au sol. Tenez une ligne droite de la tête aux talons, serrez les fessiers et gainez. Ne laissez pas les hanches s’affaisser ni monter, et ne bloquez pas la respiration.",
+  },
 } as const;
