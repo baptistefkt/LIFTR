@@ -158,4 +158,16 @@ export const exerciseGuidesFr = {
     execution:
       "Allongez-vous sur le dos, les mains derrière la tête, les coudes ouverts. Décollez les omoplates et ramenez un genou pendant que l’autre jambe s’allonge. Tournez le buste pour rapprocher le coude opposé du genou plié, puis changez de côté dans un rythme régulier de pédalage. Ne tirez pas sur la nuque et ne laissez pas le bas du dos perdre le contact avec le sol.",
   },
+  barbell_bicep_curl: {
+    description:
+      "Debout, une barre en prise supination, vous montez la barre des cuisses jusqu’à la poitrine puis vous la redescendez. Le mouvement isole les biceps.",
+    execution:
+      "Tenez-vous droit, pieds à largeur de hanches, prise en supination un peu plus large que les épaules. Montez la barre vers la poitrine sans balancer le buste, marquez une pause, puis redescendez jusqu’à bras tendus. Gardez les coudes immobiles et ne vous penchez pas en arrière.",
+  },
+  barbell_bent_over_row: {
+    description:
+      "Penché en avant avec une barre, vous tirez la barre vers le ventre puis vous la redescendez. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Tenez-vous avec la barre devant les cuisses, penchez-vous en poussant les hanches en arrière, dos plat, bras pendants. Tirez la barre vers le ventre en ramenant les coudes en arrière, marquez une pause, puis redescendez en contrôle. N’arrondissez pas le dos et ne tirez pas la barre par élan.",
+  },
 } as const;

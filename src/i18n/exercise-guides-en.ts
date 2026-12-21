@@ -159,4 +159,16 @@ export const exerciseGuidesEn = {
     execution:
       "Lie on your back, hands behind your head, elbows open. Lift the shoulder blades and bring one knee in while you extend the other leg. Rotate so the opposite elbow moves toward the bent knee, then switch sides in a steady pedaling rhythm. Don’t pull on your neck or let the lower back lose contact with the floor.",
   },
+  barbell_bicep_curl: {
+    description:
+      "Standing with a barbell in an underhand grip, you curl the bar from the thighs up to the chest and lower it again. It isolates the biceps.",
+    execution:
+      "Stand tall, feet about hip-width, and take an underhand grip a little wider than the shoulders. Curl the bar up toward the chest without swinging the torso, pause, then lower until the arms are straight. Keep the elbows still and don’t lean back.",
+  },
+  barbell_bent_over_row: {
+    description:
+      "Hinged forward with a barbell, you pull the bar toward the stomach and lower it again. It loads the middle back and lats, with the biceps helping.",
+    execution:
+      "Stand with the bar in front of the thighs, hinge at the hips with a flat back, and let the arms hang. Pull the bar toward the stomach by driving the elbows back, pause, then lower under control. Don’t round the back or yank the bar with momentum.",
+  },
 } as const;
