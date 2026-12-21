@@ -231,4 +231,58 @@ export const exerciseGuidesEn = {
     execution:
       "Plant one knee and the same-side hand on the bench, hinge with a flat back, and hold a dumbbell with the upper arm close to the torso, elbow bent. Straighten the arm back until it is long, pause, then bend the elbow to return. Keep the upper arm still and don’t swing the weight.",
   },
+  skull_crushers: {
+    description:
+      "Lying on a bench with a barbell, you bend the elbows to lower the bar toward the forehead or just behind the head, then straighten the arms. It isolates the triceps.",
+    execution:
+      "Lie back with the bar over the upper chest, grip about shoulder-width, and keep the upper arms mostly still. Bend the elbows to lower the bar toward the forehead or behind the head, then extend the elbows to return. Don’t swing the arms or let the elbows flare into a press.",
+  },
+  trap_bar_deadlift: {
+    description:
+      "Standing inside a trap bar, you grip the handles beside your legs, stand up with the frame, and lower it back to the floor. It loads the quads, glutes, and back, with the arms staying long.",
+    execution:
+      "Stand in the center of the trap bar, feet about hip-width, and grip both handles evenly. Brace, keep the back neutral, and push the floor away until you are standing tall. Lower by bending the hips and knees, and let the bar settle before the next rep. Don’t yank with one arm or let the hips shoot up first.",
+  },
+  sumo_deadlift: {
+    description:
+      "With a wide stance and the hands inside the legs, you lift a barbell from the floor and stand tall. The shorter path loads the quads, glutes, and back.",
+    execution:
+      "Set a wide stance with the toes turned out and the bar over mid-foot. Grip inside the legs, brace, and keep the back flat. Drive through the floor until the hips and knees are straight, then lower under control. Don’t round the back or let the bar drift forward.",
+  },
+  good_morning: {
+    description:
+      "With a barbell on the upper back, you hinge the torso forward with a soft knee bend, then stand back up. It loads the hamstrings, glutes, and lower back.",
+    execution:
+      "Set the bar on the upper back and stand tall with a soft bend in the knees. Push the hips back and hinge until the torso is about parallel to the floor, keeping the back flat, then drive the hips forward to stand. Don’t round the spine or turn it into a squat.",
+  },
+  decline_barbell_bench_press: {
+    description:
+      "Lying on a decline bench, you lower the bar to the lower chest and press it back up. The angle shifts the load toward the lower chest, with the shoulders and triceps helping.",
+    execution:
+      "Secure your legs, lie back, and grip the bar a little wider than the shoulders. Lower it to the lower chest with the elbows tucked a bit, then press up until the arms are straight. Keep the shoulder blades set and use safeties when the bar is heavy.",
+  },
+  push_press: {
+    description:
+      "With the bar on the front of the shoulders, you dip slightly, drive with the legs, and press the bar overhead. It loads the shoulders and triceps, with the quads and glutes starting the lift.",
+    execution:
+      "Stand tall with the bar on the front of the shoulders and the feet about hip-width. Dip a short distance with the torso upright, drive through the legs, and press until the arms are straight overhead. Lower the bar back to the shoulders under control. Don’t lean back or bend the knees a second time to catch the bar.",
+  },
+  close_grip_bench_press: {
+    description:
+      "Lying on a flat bench with a shoulder-width grip, you lower the bar to the chest and press it up. The closer grip shifts more of the load onto the triceps, with the chest and shoulders helping.",
+    execution:
+      "Lie down with the feet flat and grip the bar about shoulder-width, thumbs wrapped. Lower the bar to the lower chest with the elbows closer to the torso, then press up until the arms are straight. Don’t use a grip so narrow that the wrists collapse, and don’t bounce the bar.",
+  },
+  barbell_wrist_curl: {
+    description:
+      "Seated with the forearms supported and an underhand grip, you curl the wrists to lift the bar, then lower it. It isolates the forearm flexors.",
+    execution:
+      "Sit with the forearms on the thighs or a bench and the wrists hanging free, palms up. Let the bar roll toward the fingers, then curl the wrists up without lifting the forearms. Lower under control. Don’t swing the weight or use the elbows to help.",
+  },
+  barbell_reverse_wrist_curl: {
+    description:
+      "Seated with the forearms supported and an overhand grip, you extend the wrists to lift the bar, then lower it. It isolates the forearm extensors.",
+    execution:
+      "Sit with the forearms on the thighs or a bench and the wrists hanging free, palms down. Let the wrists drop, then raise the backs of the hands without moving the forearms. Lower under control. Don’t swing the bar or let the elbows take over.",
+  },
 } as const;
