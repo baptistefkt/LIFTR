@@ -171,4 +171,64 @@ export const exerciseGuidesEn = {
     execution:
       "Stand with the bar in front of the thighs, hinge at the hips with a flat back, and let the arms hang. Pull the bar toward the stomach by driving the elbows back, pause, then lower under control. Don’t round the back or yank the bar with momentum.",
   },
+  dumbbell_hammer_curl: {
+    description:
+      "Standing with a dumbbell in each hand and the palms facing each other, you curl the weights from your sides up to the shoulders and lower them. It loads the biceps and forearms.",
+    execution:
+      "Stand tall with a dumbbell in each hand, palms facing in, arms at your sides. Curl both weights up toward the shoulders without turning the palms, pause, then lower until the arms are straight. Keep the elbows still and don’t swing the torso.",
+  },
+  single_arm_dumbbell_row: {
+    description:
+      "With one knee and hand on a bench, you pull a dumbbell from a hanging arm up to the hip and lower it. It loads the lat and middle back on that side, with the biceps helping.",
+    execution:
+      "Plant one knee and the same-side hand on the bench, other foot on the floor, and let the dumbbell hang. Keep the back flat and pull the elbow toward the hip, pause, then lower until the arm is long. Don’t twist the torso or shrug the shoulder.",
+  },
+  seated_db_shoulder_press: {
+    description:
+      "Seated with a dumbbell in each hand, you press from the shoulders to overhead and lower them again. It loads the shoulders, with the triceps helping at the top.",
+    execution:
+      "Sit tall with your back on the pad, feet flat, and a dumbbell in each hand at shoulder height, palms facing forward. Press up until the arms are straight, then lower until the elbows are about level with the shoulders. Keep the ribs down and don’t shrug or swing the weights.",
+  },
+  dumbbell_chest_fly: {
+    description:
+      "Lying on a flat bench with a dumbbell in each hand, you open the arms out to the sides and bring them back together over the chest. It isolates the chest.",
+    execution:
+      "Lie back with a dumbbell in each hand over the chest, palms facing each other, and a soft bend in the elbows. Open the arms out to the sides until you feel a stretch, then bring the weights back together over the chest. Don’t turn it into a press or drop the elbows below the bench.",
+  },
+  dumbbell_pullover: {
+    description:
+      "Lying on a bench, you lower a dumbbell behind the head with nearly straight arms, then pull it back over the chest. It loads the chest and lats, with the triceps helping to keep the arms long.",
+    execution:
+      "Lie along the bench with the hips set and hold one dumbbell over the chest, both hands under the top plate. Keep a slight bend in the elbows and lower the weight behind the head until the arms are about parallel to the floor, then pull it back over the chest. Don’t bend the elbows into a press or overarch the lower back.",
+  },
+  dumbbell_front_raise: {
+    description:
+      "Standing with a dumbbell in each hand, you raise the weights forward to shoulder height and lower them. It isolates the front of the shoulders.",
+    execution:
+      "Stand tall with a dumbbell in each hand in front of the thighs, palms facing you. Raise the arms forward until the hands are about shoulder height, pause, then lower under control. Keep a soft bend in the elbows and don’t swing the torso.",
+  },
+  incline_db_bicep_curl: {
+    description:
+      "Seated back on an incline bench with a dumbbell in each hand, you curl the weights from hanging arms up to the shoulders and lower them. The incline stretches the biceps at the bottom.",
+    execution:
+      "Set the bench to a moderate incline and sit back with a dumbbell in each hand, arms hanging, palms forward. Curl the weights up toward the shoulders without lifting the elbows, pause, then lower until the arms are straight. Keep the back on the pad and don’t swing the weights.",
+  },
+  concentration_curl: {
+    description:
+      "Seated with the working elbow braced on the inner thigh, you curl a dumbbell from a hanging arm up to the shoulder and lower it. It isolates the biceps.",
+    execution:
+      "Sit on the end of a bench, feet apart, and brace the working elbow against the inner thigh. Let the dumbbell hang, curl it up toward the shoulder without moving the upper arm, pause, then lower until the arm is straight. Don’t swing the torso or lift the elbow off the thigh.",
+  },
+  zottman_curl: {
+    description:
+      "Standing with a dumbbell in each hand, you curl with the palms up, rotate to palms down at the top, and lower with that overhand grip. It loads the biceps on the way up and the forearms on the way down.",
+    execution:
+      "Stand tall with a dumbbell in each hand, palms facing forward, arms at your sides. Curl the weights up toward the shoulders, rotate the palms to face down, then lower until the arms are straight. Turn the palms forward again at the bottom. Keep the elbows still and don’t swing the torso.",
+  },
+  dumbbell_tricep_kickback: {
+    description:
+      "Hinged forward with one hand on a bench, you straighten the other arm back until it is long, then bend the elbow again. It isolates the triceps.",
+    execution:
+      "Plant one knee and the same-side hand on the bench, hinge with a flat back, and hold a dumbbell with the upper arm close to the torso, elbow bent. Straighten the arm back until it is long, pause, then bend the elbow to return. Keep the upper arm still and don’t swing the weight.",
+  },
 } as const;

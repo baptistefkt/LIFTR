@@ -185,6 +185,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/barbell-bent-over-row-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/barbell-bent-over-row-dark-lime-thumb.webp"),
   },
+  // Dumbbells at the shoulders, elbows bent. Arms down is the open position.
+  dumbbell_hammer_curl: {
+    demo: require("../../assets/exercises/dumbbell-hammer-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-hammer-curl-dark-lime-thumb.webp"),
+  },
+  // Dumbbell at the hip, elbow bent. Arm hanging is the open position.
+  single_arm_dumbbell_row: {
+    demo: require("../../assets/exercises/single-arm-dumbbell-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/single-arm-dumbbell-row-dark-lime-thumb.webp"),
+  },
+  // Dumbbells at the shoulders, elbows bent. Arms overhead is the open position.
+  seated_db_shoulder_press: {
+    demo: require("../../assets/exercises/seated-db-shoulder-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/seated-db-shoulder-press-dark-lime-thumb.webp"),
+  },
+  // Arms wide, chest stretched. Hands together is the closed position.
+  dumbbell_chest_fly: {
+    demo: require("../../assets/exercises/dumbbell-chest-fly-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-chest-fly-dark-lime-thumb.webp"),
+  },
+  // Dumbbell behind the head, arms long. Arms over the chest is the start.
+  dumbbell_pullover: {
+    demo: require("../../assets/exercises/dumbbell-pullover-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-pullover-dark-lime-thumb.webp"),
+  },
+  // Dumbbells at shoulder height. Arms down is the open position.
+  dumbbell_front_raise: {
+    demo: require("../../assets/exercises/dumbbell-front-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-front-raise-dark-lime-thumb.webp"),
+  },
+  // Dumbbells at the shoulders, elbows bent. Arms hanging is the open position.
+  incline_db_bicep_curl: {
+    demo: require("../../assets/exercises/incline-db-bicep-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/incline-db-bicep-curl-dark-lime-thumb.webp"),
+  },
+  // Dumbbell at the shoulder, elbow bent. Arm hanging is the open position.
+  concentration_curl: {
+    demo: require("../../assets/exercises/concentration-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/concentration-curl-dark-lime-thumb.webp"),
+  },
+  // Dumbbells at the shoulders, palms down. Arms down is the open position.
+  zottman_curl: {
+    demo: require("../../assets/exercises/zottman-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/zottman-curl-dark-lime-thumb.webp"),
+  },
+  // Arm extended back, elbow straight. Elbow bent is the start.
+  dumbbell_tricep_kickback: {
+    demo: require("../../assets/exercises/dumbbell-tricep-kickback-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-tricep-kickback-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
