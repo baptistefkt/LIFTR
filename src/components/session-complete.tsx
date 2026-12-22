@@ -63,28 +63,58 @@ const REVEAL_MS = 480;
 const REVEAL_FROM_Y = 14;
 const CHECK_SIZE = 80;
 
+/** Review answers. Held by the parent so a revisit does not wipe them. */
+export type ReviewDraft = {
+  feel: Feel | null;
+  comment: string;
+  skipReason: string;
+  pain: boolean;
+  painExerciseId: string | null;
+};
+
+export const EMPTY_REVIEW_DRAFT: ReviewDraft = {
+  feel: null,
+  comment: "",
+  skipReason: "",
+  pain: false,
+  painExerciseId: null,
+};
+
 type Props = {
   state: ActiveSetState;
   clock: number;
+  draft: ReviewDraft;
+  onDraftChange: (change: Partial<ReviewDraft>) => void;
+  /** True once the celebration has played for this session. */
+  celebrated: boolean;
+  onCelebrated: () => void;
+  onOpenList?: () => void;
 };
 
 /**
  * Session review with a two-phase celebration: full-screen hero beat, then
  * settle into the header while the rest of the form fades in.
  */
-export function SessionComplete({ state, clock }: Props) {
+export function SessionComplete({
+  state,
+  clock,
+  draft,
+  onDraftChange,
+  celebrated,
+  onCelebrated,
+  onOpenList,
+}: Props) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
   const { height: windowHeight } = useWindowDimensions();
 
-  const [feel, setFeel] = useState<Feel | null>(null);
-  const [comment, setComment] = useState("");
-  const [skipReason, setSkipReason] = useState("");
-  const [pain, setPain] = useState(false);
-  const [painExerciseId, setPainExerciseId] = useState<string | null>(null);
+  const { feel, comment, skipReason, pain, painExerciseId } = draft;
+  // Read once: coming back to the review shows it without replaying anything.
+  const [seenBefore] = useState(celebrated);
+  const instant = !!reduced || seenBefore;
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [revealed, setRevealed] = useState(!!reduced);
+  const [revealed, setRevealed] = useState(instant);
   const [step, setStep] = useState<"review" | "recommendations">("review");
   const [recs, setRecs] = useState<Recommendation[]>([]);
   const [recap, setRecap] = useState<SessionRecap | null>(null);
@@ -94,11 +124,15 @@ export function SessionComplete({ state, clock }: Props) {
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heroRef = useRef<ElementRef<typeof View>>(null);
 
-  const heroOpacity = useSharedValue(reduced ? 1 : 0);
+  const heroOpacity = useSharedValue(instant ? 1 : 0);
   const heroTranslateY = useSharedValue(0);
-  const heroScale = useSharedValue(reduced ? 1 : 0.94);
-  const haloOpacity = useSharedValue(reduced ? 0 : 0);
-  const checkScale = useSharedValue(reduced ? 1 : 0.92);
+  const heroScale = useSharedValue(instant ? 1 : 0.94);
+  const haloOpacity = useSharedValue(0);
+  const checkScale = useSharedValue(instant ? 1 : 0.92);
+
+  useEffect(() => {
+    onCelebrated();
+  }, [onCelebrated]);
 
   const feels = useMemo(
     () =>
@@ -123,12 +157,12 @@ export function SessionComplete({ state, clock }: Props) {
   }, [state.workoutLogId]);
 
   useEffect(() => {
-    if (!reduced) return;
+    if (!reduced || seenBefore) return;
     void Haptics.celebrateAsync();
     heroOpacity.set(
       withTiming(1, { duration: motion.normal, easing: EASE_OUT }),
     );
-  }, [reduced, heroOpacity]);
+  }, [reduced, seenBefore, heroOpacity]);
 
   useEffect(() => {
     return () => {
@@ -176,7 +210,7 @@ export function SessionComplete({ state, clock }: Props) {
             comment: comment || undefined,
             pain,
             painExerciseId: pain ? (painExerciseId ?? undefined) : undefined,
-            skipReason: skipReason || undefined,
+            skipReason: state.hadSkip ? skipReason || undefined : undefined,
           });
       createdRecIds.current = result.recommendationIds;
       if (result.newBadgeIds.length > 0) {
@@ -211,7 +245,7 @@ export function SessionComplete({ state, clock }: Props) {
     if (sequenceStarted.current) return;
     sequenceStarted.current = true;
 
-    if (reduced) {
+    if (instant) {
       setRevealed(true);
       return;
     }
@@ -242,7 +276,7 @@ export function SessionComplete({ state, clock }: Props) {
   };
 
   const onHeroLayout = (_event: LayoutChangeEvent) => {
-    if (sequenceStarted.current || reduced) return;
+    if (sequenceStarted.current || instant) return;
     heroRef.current?.measureInWindow((_x, y, _w, h) => {
       if (sequenceStarted.current) return;
       const heroCenter = y + h / 2;
@@ -388,11 +422,21 @@ export function SessionComplete({ state, clock }: Props) {
 
             {state.hadSkip ? (
               <FadeIn delay={140} duration={REVEAL_MS} fromY={REVEAL_FROM_Y}>
-                <Pill
-                  label={t("session.someSkipped")}
-                  tone="warning"
-                  icon={icons.skip}
-                />
+                <Stack gap="sm">
+                  <Pill
+                    label={t("session.someSkipped")}
+                    tone="warning"
+                    icon={icons.skip}
+                  />
+                  {onOpenList ? (
+                    <Button
+                      label={t("session.returnToUnfinished")}
+                      variant="secondary"
+                      icon={icons.undo}
+                      onPress={onOpenList}
+                    />
+                  ) : null}
+                </Stack>
               </FadeIn>
             ) : null}
 
@@ -403,7 +447,7 @@ export function SessionComplete({ state, clock }: Props) {
                   options={[...feels]}
                   value={feel}
                   onChange={(value) =>
-                    setFeel((cur) => (cur === value ? null : value))
+                    onDraftChange({ feel: feel === value ? null : value })
                   }
                 />
               </Stack>
@@ -413,7 +457,7 @@ export function SessionComplete({ state, clock }: Props) {
               <TextField
                 label={t("session.comment")}
                 value={comment}
-                onChangeText={setComment}
+                onChangeText={(value) => onDraftChange({ comment: value })}
                 placeholder={t("session.commentPlaceholder")}
                 multiline
               />
@@ -432,7 +476,7 @@ export function SessionComplete({ state, clock }: Props) {
                     tone="warning"
                     value={pain}
                     onValueChange={(value) => {
-                      setPain(value);
+                      onDraftChange({ pain: value });
                       setReviewError(null);
                     }}
                   />
@@ -452,7 +496,9 @@ export function SessionComplete({ state, clock }: Props) {
                           )}
                           selected={painExerciseId === exercise.exercise_id}
                           onPress={() =>
-                            setPainExerciseId(exercise.exercise_id)
+                            onDraftChange({
+                              painExerciseId: exercise.exercise_id,
+                            })
                           }
                         />
                       ))}
@@ -467,7 +513,9 @@ export function SessionComplete({ state, clock }: Props) {
                 <TextField
                   label={t("session.whySkip")}
                   value={skipReason}
-                  onChangeText={setSkipReason}
+                  onChangeText={(value) =>
+                    onDraftChange({ skipReason: value })
+                  }
                 />
               </FadeIn>
             ) : null}

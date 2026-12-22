@@ -92,6 +92,7 @@ export const icons = {
   trash: { ios: "trash", android: "delete" },
   pencil: { ios: "pencil", android: "edit" },
   skip: { ios: "forward.end", android: "skip_next" },
+  undo: { ios: "arrow.uturn.backward", android: "undo" },
   signOut: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   globe: { ios: "globe", android: "language" },
   scale: { ios: "scalemass", android: "scale" },

@@ -21,6 +21,19 @@ import { classifySetPr } from "@/domain/gamification/pr";
 import { emitPersonalRecord } from "@/domain/gamification/events";
 import { getExercisePriorBests } from "@/db/progress";
 import { evaluateAndUnlockAchievements } from "@/db/achievements";
+import {
+  canReturnToExercise,
+  firstOpenSetIndex,
+  frontierIndex,
+  logsForExercise,
+  type SetLogProgress,
+} from "@/domain/session/revisit";
+import {
+  finishSet,
+  restoreBookmark,
+  startRevisit,
+  unpause,
+} from "@/domain/session/flow";
 function normalizeActiveExercises(
   exercises: WorkoutExercise[],
 ): WorkoutExercise[] {
@@ -59,6 +72,24 @@ export type ActiveSetState = {
   pausedAt?: number | null;
   /** Set when the last set is done, so review time doesn't count as training time. */
   finishedAt?: number | null;
+  /**
+   * Bookmark of the place to restore after finishing a temporary revisit of an
+   * earlier unfinished exercise.
+   */
+  returnTo?: SessionReturnCursor | null;
+};
+
+export type SessionReturnCursor = {
+  exerciseIndex: number;
+  setIndex: number;
+  phase: ActiveSetState["phase"];
+  /** Wall-clock end of a rest that was running; it keeps counting while away. */
+  restEndsAt?: number | null;
+  finishedAt?: number | null;
+  /** When the revisit started. */
+  leftAt: number;
+  /** True once a set has been completed during the revisit. */
+  trained: boolean;
 };
 
 let startInFlight: {
@@ -194,10 +225,38 @@ export async function completeCurrentSet(
   if (!current) return state;
 
   const db = await getDb();
-  const setId = createId("set");
   const now = Date.now();
   const setNumber = state.setIndex + 1;
   const skipped = options?.skip === true;
+  const existing = await db.getFirstAsync<{
+    id: string;
+    status: string;
+    rest_extra_sec: number | null;
+  }>(
+    `SELECT id, status, rest_extra_sec FROM set_logs
+     WHERE workout_log_id = ? AND workout_exercise_id = ? AND set_number = ?`,
+    state.workoutLogId,
+    current.id,
+    setNumber,
+  );
+
+  const outcome = {
+    skipped,
+    extraRestSec: options?.extraRestSec ?? 0,
+    rest: options?.rest !== false,
+    handoff: options?.handoff !== false,
+    now,
+  };
+
+  // A later skip-ahead must never overwrite work that was already logged.
+  if (skipped && existing?.status === "completed") {
+    const logs = await listWorkoutSetLogs(state.workoutLogId);
+    const next = finishSet(state, logs, outcome);
+    await saveActiveSession(next);
+    return next;
+  }
+
+  const setId = existing?.id ?? createId("set");
   const status = skipped ? "skipped" : "completed";
   const repsDelta =
     skipped || current.tracking_mode !== "reps" ? null : (options?.repsDelta ?? 0);
@@ -211,8 +270,9 @@ export async function completeCurrentSet(
       : (options?.actualDurationSec ?? current.target_duration_sec ?? null);
 
   const section = exerciseSection(current);
+  const restExtraSec = options?.extraRestSec ?? existing?.rest_extra_sec ?? null;
 
-  // Must run before the insert so the new set isn't compared against itself.
+  // Must run before the write so the new set isn't compared against itself.
   // Warm-up sets never count toward PRs.
   const prHit =
     skipped || section === "warmup"
@@ -227,28 +287,49 @@ export async function completeCurrentSet(
           await getExercisePriorBests(current.exercise_id),
         );
 
-  await db.runAsync(
-    `INSERT INTO set_logs
-      (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
-       target_reps, actual_reps, reps_delta, target_duration_sec, actual_duration_sec,
-       load_kg, rest_extra_sec, section, updated_at, dirty)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-    setId,
-    state.workoutLogId,
-    current.id,
-    current.exercise_id,
-    setNumber,
-    status,
-    current.target_reps ?? null,
-    actualReps,
-    repsDelta,
-    current.target_duration_sec ?? null,
-    actualDuration,
-    current.load_kg ?? null,
-    options?.extraRestSec ?? null,
-    section,
-    now,
-  );
+  if (existing) {
+    await db.runAsync(
+      `UPDATE set_logs
+       SET status = ?, target_reps = ?, actual_reps = ?, reps_delta = ?,
+           target_duration_sec = ?, actual_duration_sec = ?, load_kg = ?,
+           rest_extra_sec = ?, section = ?, updated_at = ?, dirty = 1
+       WHERE id = ?`,
+      status,
+      current.target_reps ?? null,
+      actualReps,
+      repsDelta,
+      current.target_duration_sec ?? null,
+      actualDuration,
+      current.load_kg ?? null,
+      restExtraSec,
+      section,
+      now,
+      setId,
+    );
+  } else {
+    await db.runAsync(
+      `INSERT INTO set_logs
+        (id, workout_log_id, workout_exercise_id, exercise_id, set_number, status,
+         target_reps, actual_reps, reps_delta, target_duration_sec, actual_duration_sec,
+         load_kg, rest_extra_sec, section, updated_at, dirty)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+      setId,
+      state.workoutLogId,
+      current.id,
+      current.exercise_id,
+      setNumber,
+      status,
+      current.target_reps ?? null,
+      actualReps,
+      repsDelta,
+      current.target_duration_sec ?? null,
+      actualDuration,
+      current.load_kg ?? null,
+      restExtraSec,
+      section,
+      now,
+    );
+  }
 
   await enqueueSync({
     entityType: "setLog",
@@ -266,17 +347,13 @@ export async function completeCurrentSet(
       targetDurationSec: current.target_duration_sec ?? null,
       actualDurationSec: actualDuration,
       loadKg: current.load_kg ?? null,
-      restExtraSec: options?.extraRestSec ?? null,
+      restExtraSec,
       section,
     },
   });
 
-  const next = advanceState(
-    { ...state, hadSkip: state.hadSkip || skipped },
-    options?.extraRestSec ?? 0,
-    options?.rest !== false,
-    options?.handoff !== false,
-  );
+  const logs = await listWorkoutSetLogs(state.workoutLogId);
+  const next = finishSet(state, logs, outcome);
   await saveActiveSession(next);
   if (prHit) {
     emitPersonalRecord({
@@ -288,59 +365,15 @@ export async function completeCurrentSet(
   return next;
 }
 
-function advanceState(
-  state: ActiveSetState,
-  extraRestSec: number,
-  rest: boolean,
-  handoff: boolean,
-): ActiveSetState {
-  const current = state.exercises[state.exerciseIndex];
-  const hasMoreSets = state.setIndex + 1 < current.sets;
-  const hasMoreExercises = state.exerciseIndex + 1 < state.exercises.length;
-
-  if (!hasMoreSets && !hasMoreExercises) {
-    return {
-      ...state,
-      phase: "review",
-      restEndsAt: null,
-      workStartedAt: null,
-      finishedAt: state.finishedAt ?? Date.now(),
-    };
-  }
-
-  const nextExercise = hasMoreSets
-    ? current
-    : state.exercises[state.exerciseIndex + 1];
-
-  const crossingToMain =
-    !hasMoreSets &&
-    exerciseSection(current) === "warmup" &&
-    exerciseSection(nextExercise) === "main";
-
-  if (crossingToMain && handoff) {
-    return {
-      ...state,
-      exerciseIndex: state.exerciseIndex + 1,
-      setIndex: 0,
-      phase: "warmup_done",
-      restEndsAt: null,
-      workStartedAt: null,
-    };
-  }
-
-  const restSec = current.rest_sec;
-
-  return {
-    ...state,
-    exerciseIndex: hasMoreSets ? state.exerciseIndex : state.exerciseIndex + 1,
-    setIndex: hasMoreSets ? state.setIndex + 1 : 0,
-    phase: rest ? "rest" : "work",
-    restEndsAt: rest
-      ? Date.now() + (restSec + extraRestSec) * 1000
-      : null,
-    workStartedAt:
-      !rest && nextExercise?.tracking_mode === "duration" ? Date.now() : null,
-  };
+export async function listWorkoutSetLogs(
+  workoutLogId: string,
+): Promise<SetLogProgress[]> {
+  const db = await getDb();
+  return db.getAllAsync<SetLogProgress>(
+    `SELECT workout_exercise_id, set_number, status
+     FROM set_logs WHERE workout_log_id = ?`,
+    workoutLogId,
+  );
 }
 
 /** Leave the get-ready countdown and start the first warm-up move. */
@@ -371,20 +404,49 @@ export async function startWorkingSets(state: ActiveSetState) {
   return next;
 }
 
+/** Leave a revisit and restore the bookmarked place in the session. */
+export async function resumeBookmark(state: ActiveSetState) {
+  if (!state.returnTo) return state;
+  const now = Date.now();
+  const next = restoreBookmark(unpause(state, now), now);
+  await saveActiveSession(next);
+  return next;
+}
+
+/**
+ * Reopen an earlier unfinished exercise. Remaining skipped sets can be completed,
+ * then the session returns to the bookmarked place.
+ */
+export async function returnToExercise(state: ActiveSetState, index: number) {
+  const logs = await listWorkoutSetLogs(state.workoutLogId);
+  const exercise = state.exercises[index];
+  if (!exercise || !canReturnToExercise(state, index, logs)) return state;
+  const openSet = firstOpenSetIndex(
+    exercise.sets,
+    logsForExercise(logs, exercise.id),
+  );
+  if (openSet == null) return state;
+
+  const next = startRevisit(state, index, openSet, Date.now());
+  await saveActiveSession(next);
+  return next;
+}
+
 /** Skip every remaining warm-up exercise and land on the first main (or review). */
-export function skipWarmup(state: ActiveSetState) {
-  if (exerciseSection(state.exercises[state.exerciseIndex]) !== "warmup") {
-    return Promise.resolve(state);
+export async function skipWarmup(state: ActiveSetState) {
+  const cursor = state.returnTo ? await resumeBookmark(state) : state;
+  if (exerciseSection(cursor.exercises[cursor.exerciseIndex]) !== "warmup") {
+    return cursor;
   }
-  const target = firstMainExerciseIndex(state.exercises);
-  if (target >= state.exercises.length) {
+  const target = firstMainExerciseIndex(cursor.exercises);
+  if (target >= cursor.exercises.length) {
     // Warm-up only session — skip everything left into review.
     return skipWhile(
-      state,
-      (cursor) => cursor.phase !== "review" && cursor.phase !== "done",
+      cursor,
+      (step) => step.phase !== "review" && step.phase !== "done",
     );
   }
-  return jumpToExercise(state, target);
+  return jumpToExercise(cursor, target);
 }
 
 export async function endRest(state: ActiveSetState) {
@@ -419,15 +481,7 @@ export async function pauseSession(state: ActiveSetState) {
 /** Shifts every running timer forward by the time spent paused. */
 export async function resumeSession(state: ActiveSetState) {
   if (state.pausedAt == null) return state;
-  const shift = Math.max(0, Date.now() - state.pausedAt);
-  const next: ActiveSetState = {
-    ...state,
-    pausedAt: null,
-    startedAt: state.startedAt + shift,
-    restEndsAt: state.restEndsAt != null ? state.restEndsAt + shift : null,
-    workStartedAt:
-      state.workStartedAt != null ? state.workStartedAt + shift : null,
-  };
+  const next = unpause(state, Date.now());
   await saveActiveSession(next);
   return next;
 }
@@ -456,16 +510,25 @@ export async function skipExercise(state: ActiveSetState) {
   );
 }
 
-export function jumpToExercise(state: ActiveSetState, index: number) {
-  if (index <= state.exerciseIndex || index >= state.exercises.length) {
-    return Promise.resolve(state);
+export async function jumpToExercise(state: ActiveSetState, index: number) {
+  let cursor = state;
+  if (cursor.returnTo) {
+    const frontier = frontierIndex(cursor);
+    if (index === frontier && cursor.returnTo.phase !== "review") {
+      return resumeBookmark(cursor);
+    }
+    if (index <= frontier) return cursor;
+    cursor = await resumeBookmark(cursor);
+  }
+  if (index <= cursor.exerciseIndex || index >= cursor.exercises.length) {
+    return cursor;
   }
   return skipWhile(
-    state,
-    (cursor) =>
-      cursor.phase !== "review" &&
-      cursor.phase !== "done" &&
-      cursor.exerciseIndex < index,
+    unpause(cursor, Date.now()),
+    (step) =>
+      step.phase !== "review" &&
+      step.phase !== "done" &&
+      step.exerciseIndex < index,
   );
 }
 

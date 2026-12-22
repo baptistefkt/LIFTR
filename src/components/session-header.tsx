@@ -38,14 +38,21 @@ export function SessionHeader({
     <Stack gap="sm">
       <View style={styles.bar}>
         <IconButton
+          icon={icons.close}
+          label={t("session.leave")}
+          variant="filled"
+          tone="default"
+          onPress={onLeave}
+        />
+        <Text variant="title" numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
+        <IconButton
           icon={icons.list}
           label={t("session.list")}
           variant="filled"
           onPress={onList}
         />
-        <Text variant="title" numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
         {onPause ? (
           <IconButton
             icon={icons.pause}
@@ -54,13 +61,6 @@ export function SessionHeader({
             onPress={onPause}
           />
         ) : null}
-        <IconButton
-          icon={icons.close}
-          label={t("session.leave")}
-          variant="filled"
-          tone="default"
-          onPress={onLeave}
-        />
       </View>
       <Stack gap="xs">
         <SegmentedProgress segments={progress} tone={progressTone} />

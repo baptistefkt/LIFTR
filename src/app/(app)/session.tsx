@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ColorTokens } from "@/providers/theme-provider";
 import {
   AppState,
@@ -21,7 +21,11 @@ import { UpNextCard } from "@/components/up-next-card";
 import { RestRing } from "@/components/rest-ring";
 import { Stepper } from "@/components/stepper";
 import { Sheet } from "@/components/sheet";
-import { SessionComplete } from "@/components/session-complete";
+import {
+  EMPTY_REVIEW_DRAFT,
+  SessionComplete,
+  type ReviewDraft,
+} from "@/components/session-complete";
 import { ExerciseDemo } from "@/components/exercise-demo";
 import { Icon, icons } from "@/components/icon";
 import { Skeleton } from "@/components/skeleton";
@@ -45,14 +49,27 @@ import {
   exerciseSection,
   extendRest,
   jumpToExercise,
+  listWorkoutSetLogs,
   pauseSession,
+  resumeBookmark,
   resumeSession,
+  returnToExercise,
   skipExercise,
   skipWarmup,
   startSession,
   startWorkingSets,
   type ActiveSetState,
 } from "@/domain/session/runtime";
+import {
+  canResumeBookmark,
+  canReturnToExercise,
+  completedSetCount,
+  firstOpenSetIndex,
+  frontierIndex,
+  logsForExercise,
+  nextOpenSetIndex,
+  type SetLogProgress,
+} from "@/domain/session/revisit";
 import { exerciseDisplayName, warmupCue } from "@/i18n/display";
 import { subscribePersonalRecord } from "@/domain/gamification/events";
 import { formatPrValue } from "@/domain/gamification/format";
@@ -76,9 +93,19 @@ export default function SessionScreen() {
   const [now, setNow] = useState(Date.now());
   const [repsDelta, setRepsDelta] = useState(0);
   const [restTotal, setRestTotal] = useState(1);
+  const [setLogs, setSetLogs] = useState<SetLogProgress[]>([]);
+  const [logsLoaded, setLogsLoaded] = useState(false);
+  const [reviewDraft, setReviewDraft] =
+    useState<ReviewDraft>(EMPTY_REVIEW_DRAFT);
+  const [celebrated, setCelebrated] = useState(false);
+  const changeReviewDraft = useCallback((change: Partial<ReviewDraft>) => {
+    setReviewDraft((draft) => ({ ...draft, ...change }));
+  }, []);
+  const markCelebrated = useCallback(() => setCelebrated(true), []);
   const busy = useRef(false);
   const restEnding = useRef(false);
-  const durationEnding = useRef(false);
+  /** `workStartedAt` of the timed set already being auto-completed. */
+  const durationEnding = useRef<number | null>(null);
   const lastRestEnd = useRef<number | null>(null);
   const announcedWarmupDone = useRef(false);
 
@@ -195,22 +222,15 @@ export default function SessionScreen() {
       state.pausedAt != null ||
       state.workStartedAt == null
     ) {
-      durationEnding.current = false;
       return;
     }
     const exercise = state.exercises[state.exerciseIndex];
-    if (exercise?.tracking_mode !== "duration") {
-      durationEnding.current = false;
-      return;
-    }
+    if (exercise?.tracking_mode !== "duration") return;
     const targetSec = exercise.target_duration_sec ?? 0;
-    if (targetSec <= 0) {
-      durationEnding.current = false;
-      return;
-    }
+    if (targetSec <= 0) return;
     const endsAt = state.workStartedAt + targetSec * 1000;
-    if (now < endsAt || durationEnding.current) return;
-    durationEnding.current = true;
+    if (now < endsAt || durationEnding.current === state.workStartedAt) return;
+    durationEnding.current = state.workStartedAt;
     void run(async () => {
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       return completeCurrentSet(state, { actualDurationSec: targetSec });
@@ -239,7 +259,7 @@ export default function SessionScreen() {
     busy.current = true;
     try {
       const next = await action();
-      if (next.phase === "review") setReviewOpen(true);
+      setReviewOpen(next.phase === "review");
       setState(next);
       setRepsDelta(0);
     } finally {
@@ -285,6 +305,20 @@ export default function SessionScreen() {
     };
   }, [state]);
 
+  useEffect(() => {
+    if (!state) return;
+    let cancelled = false;
+    void listWorkoutSetLogs(state.workoutLogId).then((rows) => {
+      if (!cancelled) {
+        setSetLogs(rows);
+        setLogsLoaded(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [state]);
+
   if (error) {
     return (
       <Screen safe>
@@ -308,8 +342,94 @@ export default function SessionScreen() {
     );
   }
 
+  const sessionList = (
+    <Sheet visible={listOpen} onDismiss={() => setListOpen(false)}>
+      <Text variant="title">{t("session.thisSession")}</Text>
+      {state.returnTo?.phase === "review" ? (
+        <Button
+          label={t("session.backToReview")}
+          variant="secondary"
+          onPress={() => {
+            setListOpen(false);
+            void run(() => resumeBookmark(state));
+          }}
+        />
+      ) : null}
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        style={styles.list}
+      >
+        <Stack gap="sm">
+          <SessionListSection
+            title={t("session.warmup")}
+            entries={state.exercises
+              .map((exercise, index) => ({ exercise, index }))
+              .filter(({ exercise }) => exerciseSection(exercise) === "warmup")}
+            state={state}
+            logs={setLogs}
+            logsLoaded={logsLoaded}
+            t={t}
+            onJump={(index) => {
+              setListOpen(false);
+              void run(() => jumpToExercise(state, index));
+            }}
+            onReturn={(index) => {
+              setListOpen(false);
+              void run(() => returnToExercise(state, index));
+            }}
+            onResume={() => {
+              setListOpen(false);
+              void run(() => resumeBookmark(state));
+            }}
+          />
+          <SessionListSection
+            title={t("sessionEdit.exercises")}
+            entries={state.exercises
+              .map((exercise, index) => ({ exercise, index }))
+              .filter(({ exercise }) => exerciseSection(exercise) !== "warmup")}
+            state={state}
+            logs={setLogs}
+            logsLoaded={logsLoaded}
+            t={t}
+            onJump={(index) => {
+              setListOpen(false);
+              void run(() => jumpToExercise(state, index));
+            }}
+            onReturn={(index) => {
+              setListOpen(false);
+              void run(() => returnToExercise(state, index));
+            }}
+            onResume={() => {
+              setListOpen(false);
+              void run(() => resumeBookmark(state));
+            }}
+          />
+        </Stack>
+      </ScrollView>
+    </Sheet>
+  );
+
   if (state.phase === "review" || reviewOpen) {
-    return <SessionComplete state={state} clock={clock} />;
+    const hasUnfinished =
+      logsLoaded &&
+      state.exercises.some((_, index) =>
+        canReturnToExercise(state, index, setLogs),
+      );
+    return (
+      <>
+        <SessionComplete
+          state={state}
+          clock={clock}
+          draft={reviewDraft}
+          onDraftChange={changeReviewDraft}
+          celebrated={celebrated}
+          onCelebrated={markCelebrated}
+          onOpenList={hasUnfinished ? () => setListOpen(true) : undefined}
+        />
+        {sessionList}
+      </>
+    );
   }
 
   const paused = state.pausedAt != null;
@@ -360,7 +480,7 @@ export default function SessionScreen() {
                 ? t("session.warmup")
                 : t("session.exerciseOf", blockPosition)
           }
-          progress={progressSegments(state, clock)}
+          progress={progressSegments(state, clock, setLogs)}
           progressTone={isWarmup || isWarmupDone ? "neutral" : "accent"}
           position={
             isWarmup ? t("session.moveOf", blockPosition) : undefined
@@ -492,7 +612,9 @@ export default function SessionScreen() {
               <Text variant="caption" style={styles.centerText}>
                 {isRest
                   ? " "
-                  : t("session.next", { label: upcomingLabel(state, t) })}
+                  : t("session.next", {
+                      label: upcomingLabel(state, setLogs, t),
+                    })}
               </Text>
             </Stack>
           </>
@@ -577,7 +699,10 @@ export default function SessionScreen() {
                   </View>
                 ) : null}
                 {showSetCounter ? (
-                  <SetDots total={current.sets} done={state.setIndex} />
+                  <SetDots
+                    current={state.setIndex}
+                    done={setsDone(state, setLogs)}
+                  />
                 ) : null}
               </View>
             )}
@@ -645,7 +770,9 @@ export default function SessionScreen() {
               )}
               {!isRest ? (
                 <Text variant="caption" style={styles.centerText}>
-                  {t("session.next", { label: upcomingLabel(state, t) })}
+                  {t("session.next", {
+                    label: upcomingLabel(state, setLogs, t),
+                  })}
                 </Text>
               ) : null}
             </Stack>
@@ -653,41 +780,7 @@ export default function SessionScreen() {
         )}
       </Screen>
 
-      <Sheet visible={listOpen} onDismiss={() => setListOpen(false)}>
-        <Text variant="title">{t("session.thisSession")}</Text>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={styles.list}
-        >
-          <Stack gap="sm">
-            <SessionListSection
-              title={t("session.warmup")}
-              entries={state.exercises
-                .map((exercise, index) => ({ exercise, index }))
-                .filter(({ exercise }) => exerciseSection(exercise) === "warmup")}
-              state={state}
-              t={t}
-              onJump={(index) => {
-                setListOpen(false);
-                void run(() => jumpToExercise(state, index));
-              }}
-            />
-            <SessionListSection
-              title={t("sessionEdit.exercises")}
-              entries={state.exercises
-                .map((exercise, index) => ({ exercise, index }))
-                .filter(({ exercise }) => exerciseSection(exercise) !== "warmup")}
-              state={state}
-              t={t}
-              onJump={(index) => {
-                setListOpen(false);
-                void run(() => jumpToExercise(state, index));
-              }}
-            />
-          </Stack>
-        </ScrollView>
-      </Sheet>
+      {sessionList}
     </>
   );
 }
@@ -701,24 +794,74 @@ function SessionListSection(input: {
   title: string;
   entries: { exercise: ActiveSetState["exercises"][number]; index: number }[];
   state: ActiveSetState;
+  logs: SetLogProgress[];
+  logsLoaded: boolean;
   t: (scope: string, options?: Record<string, unknown>) => string;
   onJump: (index: number) => void;
+  onReturn: (index: number) => void;
+  onResume: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   if (input.entries.length === 0) return null;
+  const reviewing = input.state.phase === "review";
+  const frontier = frontierIndex(input.state);
   return (
     <Stack gap="xxs">
       <Text variant="eyebrow">{input.title}</Text>
       {input.entries.map(({ exercise, index }) => {
-        const done = index < input.state.exerciseIndex;
-        const now_ = index === input.state.exerciseIndex;
+        const logs = logsForExercise(input.logs, exercise.id);
+        const complete =
+          firstOpenSetIndex(exercise.sets, logs) == null && logs.length > 0;
+        const now_ = !reviewing && index === input.state.exerciseIndex;
+        const canReturn =
+          input.logsLoaded &&
+          canReturnToExercise(input.state, index, input.logs);
+        const canResume = canResumeBookmark(input.state, index);
+        const canSkipAhead = index > frontier;
+        const unfinished = canReturn;
         const name = displayName(exercise.exercise_name, input.t("common.exercise"));
+        const revisitName = displayName(
+          input.state.exercises[input.state.exerciseIndex]?.exercise_name,
+          input.t("common.exercise"),
+        );
         return (
           <Pressable
             key={exercise.id}
             accessibilityRole="button"
-            disabled={index <= input.state.exerciseIndex}
+            disabled={!canReturn && !canResume && !canSkipAhead}
             onPress={() => {
+              if (canReturn) {
+                showDialog({
+                  title: input.t("session.returnTitle", { name }),
+                  message: input.t("session.returnMessage"),
+                  icon: icons.undo,
+                  actions: [
+                    {
+                      label: input.t("session.returnTo"),
+                      variant: "primary",
+                      onPress: () => input.onReturn(index),
+                    },
+                    { label: input.t("common.cancel"), variant: "tertiary" },
+                  ],
+                });
+                return;
+              }
+              if (canResume) {
+                showDialog({
+                  title: input.t("session.resumeTitle"),
+                  message: input.t("session.resumeMessage", { name: revisitName }),
+                  icon: icons.play,
+                  actions: [
+                    {
+                      label: input.t("session.resumeBookmark"),
+                      variant: "primary",
+                      onPress: input.onResume,
+                    },
+                    { label: input.t("common.cancel"), variant: "tertiary" },
+                  ],
+                });
+                return;
+              }
               showDialog({
                 title: input.t("session.skipAheadTitle"),
                 message: input.t("session.skipAheadMessage", {
@@ -739,18 +882,26 @@ function SessionListSection(input: {
                 ],
               });
             }}
-            style={[styles.listRow, now_ && styles.listRowActive]}
+            style={[styles.listRow, (now_ || canResume) && styles.listRowActive]}
           >
             <IconWell
-              icon={done ? icons.checkmark : now_ ? icons.play : icons.circle}
-              tone={now_ ? "accent" : "neutral"}
+              icon={
+                complete
+                  ? icons.checkmark
+                  : now_
+                    ? icons.play
+                    : unfinished
+                      ? icons.undo
+                      : icons.circle
+              }
+              tone={now_ || canResume ? "accent" : "neutral"}
               size={32}
               round
             />
             <View style={styles.flex}>
               <Text
                 numberOfLines={1}
-                style={done ? styles.doneText : undefined}
+                style={complete ? styles.doneText : undefined}
               >
                 {name}
               </Text>
@@ -763,7 +914,17 @@ function SessionListSection(input: {
                 <Pill label={input.t("session.now")} tone="accent" />
               </View>
             ) : null}
-            {!done && !now_ ? (
+            {canResume ? (
+              <View style={{ alignSelf: "center" as const }}>
+                <Pill label={input.t("session.resumeBookmark")} tone="accent" />
+              </View>
+            ) : null}
+            {unfinished && !now_ ? (
+              <View style={{ alignSelf: "center" as const }}>
+                <Pill label={input.t("session.unfinished")} tone="warning" />
+              </View>
+            ) : null}
+            {canSkipAhead ? (
               <Icon name={icons.skip} size={14} tone="muted" />
             ) : null}
           </Pressable>
@@ -773,24 +934,40 @@ function SessionListSection(input: {
   );
 }
 
-function SetDots({ total, done }: { total: number; done: number }) {
+/**
+ * Which sets of the current exercise show as done. On a revisit, later sets may
+ * already be completed, so position alone is not enough.
+ */
+function setsDone(state: ActiveSetState, logs: SetLogProgress[]) {
+  const current = state.exercises[state.exerciseIndex]!;
+  const mine = logsForExercise(logs, current.id);
+  return Array.from({ length: current.sets }, (_, index) =>
+    state.returnTo
+      ? mine.some(
+          (row) => row.set_number === index + 1 && row.status === "completed",
+        )
+      : index < state.setIndex,
+  );
+}
+
+function SetDots({ current, done }: { current: number; done: boolean[] }) {
   const styles = useThemedStyles(createStyles);
   const t = useT();
   return (
     <View
       style={styles.dots}
       accessibilityLabel={t("session.setA11y", {
-        current: done + 1,
-        total,
+        current: current + 1,
+        total: done.length,
       })}
     >
-      {Array.from({ length: total }, (_, index) => (
+      {done.map((isDone, index) => (
         <View
           key={index}
           style={[
             styles.dot,
-            index < done && styles.dotDone,
-            index === done && styles.dotCurrent,
+            isDone && styles.dotDone,
+            index === current && styles.dotCurrent,
           ]}
         />
       ))}
@@ -802,21 +979,29 @@ function SetDots({ total, done }: { total: number; done: number }) {
  * One segment per move or exercise in the block being done: the warm-up and
  * the working sets each get their own bar.
  */
-function progressSegments(state: ActiveSetState, clock: number) {
+function progressSegments(
+  state: ActiveSetState,
+  clock: number,
+  logs: SetLogProgress[],
+) {
   const current = state.exercises[state.exerciseIndex]!;
   const inWarmup =
     state.phase === "warmup_done" || exerciseSection(current) === "warmup";
   return state.exercises.flatMap((exercise, index) => {
     if ((exerciseSection(exercise) === "warmup") !== inWarmup) return [];
-    if (index < state.exerciseIndex || state.phase === "review") return [1];
-    if (index > state.exerciseIndex) return [0];
+    if (state.phase === "review") return [1];
+    const completed = completedSetCount(logs, exercise.id);
+    if (index !== state.exerciseIndex) {
+      return [exercise.sets > 0 ? Math.min(1, completed / exercise.sets) : 0];
+    }
     if (!inWarmup) {
-      return [exercise.sets > 0 ? state.setIndex / exercise.sets : 0];
+      const done = state.returnTo ? completed : state.setIndex;
+      return [exercise.sets > 0 ? done / exercise.sets : 0];
     }
     // A warm-up move is one timed set, so its segment fills as time passes.
     const target = exercise.target_duration_sec ?? 0;
     if (state.phase !== "work" || state.workStartedAt == null || !target) {
-      return [0];
+      return [completed > 0 ? 1 : 0];
     }
     return [Math.min(1, (clock - state.workStartedAt) / (target * 1000))];
   });
@@ -865,15 +1050,30 @@ function warmupSecondsLeft(state: ActiveSetState, clock: number) {
 
 function upcomingLabel(
   state: ActiveSetState,
+  logs: SetLogProgress[],
   t: (scope: string, options?: Record<string, unknown>) => string,
 ) {
   const current = state.exercises[state.exerciseIndex];
   if (!current) return t("session.finish");
-  if (state.setIndex + 1 < current.sets) {
+  const nextSet = state.returnTo
+    ? nextOpenSetIndex(
+        current.sets,
+        logsForExercise(logs, current.id),
+        state.setIndex,
+      )
+    : state.setIndex + 1 < current.sets
+      ? state.setIndex + 1
+      : null;
+  if (nextSet != null) {
     return t("session.nextSet", {
       name: displayName(current.exercise_name, t("common.thisExercise")),
-      set: state.setIndex + 2,
+      set: nextSet + 1,
     });
+  }
+  if (state.returnTo) {
+    if (state.returnTo.phase === "review") return t("session.backToReview");
+    const resume = state.exercises[state.returnTo.exerciseIndex];
+    return displayName(resume?.exercise_name, t("session.finish"));
   }
   const next = state.exercises[state.exerciseIndex + 1];
   if (!next) return t("session.finish");

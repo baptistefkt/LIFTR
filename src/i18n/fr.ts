@@ -362,6 +362,16 @@ const fr = {
     skipAheadMessage:
       "Les séries restantes avant %{name} seront marquées comme passées.",
     skipAhead: "Passer jusqu’ici",
+    returnTitle: "Reprendre %{name} ?",
+    returnMessage:
+      "Vous ferez les séries restantes, puis reviendrez où vous en étiez.",
+    returnTo: "Reprendre",
+    resumeTitle: "Revenir à la suite ?",
+    resumeMessage: "Les séries non terminées de %{name} resteront passées.",
+    resumeBookmark: "Continuer",
+    backToReview: "Retour au bilan",
+    unfinished: "À reprendre",
+    returnToUnfinished: "Reprendre un exercice",
     now: "Maintenant",
     next: "Suivant : %{label}",
     finish: "Terminer",

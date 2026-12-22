@@ -354,6 +354,16 @@ const en = {
     skipAheadMessage:
       "Remaining sets before %{name} will be marked skipped.",
     skipAhead: "Skip ahead",
+    returnTitle: "Return to %{name}?",
+    returnMessage:
+      "You will finish the remaining sets, then continue where you left off.",
+    returnTo: "Return",
+    resumeTitle: "Continue where you left off?",
+    resumeMessage: "Unfinished sets on %{name} will stay skipped.",
+    resumeBookmark: "Continue",
+    backToReview: "Back to review",
+    unfinished: "Unfinished",
+    returnToUnfinished: "Return to unfinished exercises",
     now: "Now",
     next: "Next: %{label}",
     finish: "Finish",
