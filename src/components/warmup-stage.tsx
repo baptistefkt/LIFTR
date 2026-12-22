@@ -1,4 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
+import type { ImageSource } from "expo-image";
+import { ExerciseDemo } from "@/components/exercise-demo";
 import { RestRing } from "@/components/rest-ring";
 import { Text } from "@/components/text";
 import { useColors, type ColorTokens } from "@/providers/theme-provider";
@@ -12,6 +14,8 @@ type Props = {
   endsAt: number;
   totalSec: number;
   remainingSec: number;
+  /** Looping schematic for the current warm-up move, when one exists. */
+  demo?: ImageSource | null;
 };
 
 /**
@@ -25,19 +29,30 @@ export function WarmupStage({
   endsAt,
   totalSec,
   remainingSec,
+  demo,
 }: Props) {
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
   const { height } = useWindowDimensions();
   const compact = height < 740;
+  const showDemo = demo != null;
 
   return (
     <View style={styles.stage}>
+      {showDemo ? (
+        <ExerciseDemo
+          source={demo}
+          size={compact ? "md" : "lg"}
+          accessibilityLabel={name}
+        />
+      ) : null}
       <RestRing
         endsAt={endsAt}
         totalSec={totalSec}
         remainingSec={remainingSec}
-        size={compact ? 200 : 240}
+        size={
+          showDemo ? (compact ? 148 : 180) : compact ? 200 : 240
+        }
         label={waitingLabel ?? " "}
         color={waitingLabel ? colors.textMuted : colors.text}
       />

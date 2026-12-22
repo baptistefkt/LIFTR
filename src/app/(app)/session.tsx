@@ -572,6 +572,7 @@ export default function SessionScreen() {
               }
               totalSec={isRest ? restTotal : durationTarget}
               remainingSec={isRest ? restRemaining : durationRemaining}
+              demo={demoSource}
             />
             <Stack gap="xs">
               <Button
