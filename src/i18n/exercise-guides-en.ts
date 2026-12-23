@@ -387,4 +387,88 @@ export const exerciseGuidesEn = {
     execution:
       "Stand with the bell a short step in front, hinge, and hike it back between the legs. Drive the hips forward to stand so the bell floats up, then hinge again as it drops. Keep the arms relaxed and the back flat. Don’t squat the swing or lift the bell with the arms.",
   },
+  high_knees: {
+    description:
+      "You run in place, driving each knee up toward hip height. It raises the pulse and warms the hips, quads, and calves.",
+    execution:
+      "Stand tall and march, then pick up the pace into small hops. Lift one knee toward hip height as the opposite arm swings forward, then switch. Land softly under your hips and keep the torso upright. Don’t lean back or reach the landing foot out in front.",
+  },
+  jump_rope: {
+    description:
+      "You hop lightly while turning a rope under the feet. It warms the calves, ankles, and shoulders and raises the heart rate.",
+    execution:
+      "Hold the handles at your sides and turn the rope with the wrists, not the whole arms. Jump just high enough for the rope to pass, landing softly on the balls of the feet. Keep the elbows close and the jumps small. Don’t jump high or slap the feet down.",
+  },
+  cat_cow: {
+    description:
+      "On all fours, you alternate rounding the spine and gently arching it. It moves the upper and lower back through a comfortable range.",
+    execution:
+      "Set the hands under the shoulders and the knees under the hips. Exhale, round the back, and let the head drop. Inhale, lift the chest and tailbone, and look slightly forward. Move slowly with the breath. Don’t force the neck or collapse into the shoulders.",
+  },
+  lateral_lunge: {
+    description:
+      "You step wide to one side, sit into that hip, and push back to standing. It loads the glutes, quads, and inner thighs.",
+    execution:
+      "Stand tall, step out to the side, and sit the hips back while the other leg stays long. Keep the working heel down and the knee tracking over the toes, then push back to the start and switch sides. Don’t let the working knee cave in or the torso collapse forward.",
+  },
+  calf_raise: {
+    description:
+      "Standing on a step or the floor, you rise onto the toes and lower the heels. It warms the calves and ankles.",
+    execution:
+      "Stand tall with the balls of the feet on the edge if you use a step. Rise as high as you can, pause, then lower the heels under control. Keep the knees soft. Don’t bounce or roll onto the outside of the feet.",
+  },
+  bodyweight_squat: {
+    description:
+      "You sit the hips back and down, then stand tall. It warms the quads, glutes, and hips.",
+    execution:
+      "Stand with the feet about shoulder-width and the toes slightly out. Sit down by bending the hips and knees together, then drive through the feet to stand. Keep the chest tall and the knees tracking over the toes. Don’t let the heels lift or the knees cave in.",
+  },
+  bird_dog: {
+    description:
+      "On all fours, you reach the opposite arm and leg long, then return and switch. It loads the abs and back while the hips stay square.",
+    execution:
+      "Set the hands under the shoulders and the knees under the hips, and brace. Reach one arm forward and the opposite leg back until both are long, pause, then return and switch. Keep the hips level. Don’t rotate the pelvis or let the lower back sag.",
+  },
+  side_plank: {
+    description:
+      "You hold a straight line on one forearm and the side of the foot or the stacked feet. It loads the obliques and the muscles that keep the torso rigid.",
+    execution:
+      "Lie on your side, set the elbow under the shoulder, and lift the hips so the body is straight from head to feet. Hold, then switch sides. Keep the hips stacked. Don’t let the hips sag or roll forward.",
+  },
+  superman: {
+    description:
+      "Lying face down, you lift the arms and legs a few centimeters, then lower them. It loads the lower back and glutes.",
+    execution:
+      "Lie prone with the arms long and the legs straight. Brace lightly, then lift the chest, arms, and thighs a little off the floor. Pause, then lower with control. Don’t crank the neck up or lift so high that the lower back pinches.",
+  },
+  glute_bridge_march: {
+    description:
+      "Holding a glute bridge, you lift one knee at a time without letting the hips drop. It loads the glutes and abs.",
+    execution:
+      "Lie on your back, feet flat, and drive the hips up until the torso is level. Keep the hips high and lift one knee toward the chest, set it down, then switch. Don’t let the hips sag or twist as the knee lifts.",
+  },
+  band_side_bend: {
+    description:
+      "Standing on a band, you bend sideways against the tension and return. It loads the obliques on the working side.",
+    execution:
+      "Stand on the band with one foot, hold the other end in the same-side hand, and stand tall. Bend sideways away from the band, then return under control. Keep the hips mostly still. Don’t twist or lean forward.",
+  },
+  reverse_crunch: {
+    description:
+      "Lying on your back, you curl the hips off the floor and lower them again. It loads the lower abs.",
+    execution:
+      "Lie on your back with the knees bent or the legs long. Brace, then curl the pelvis so the hips lift a little off the floor. Lower slowly. Don’t swing the legs or use momentum to rock the hips up.",
+  },
+  heel_taps: {
+    description:
+      "Lying with the knees bent, you crunch up and tap one heel, then the other. It loads the abs and obliques.",
+    execution:
+      "Lie on your back, knees bent, feet flat, and lift the shoulders. Reach one hand toward the same-side heel, return, then switch. Keep the lower back heavy. Don’t yank on the neck or drop the shoulders between taps.",
+  },
+  downward_dog: {
+    description:
+      "From a plank or all fours, you push the hips up and back into an inverted V. It stretches the hamstrings, calves, and shoulders.",
+    execution:
+      "Set the hands shoulder-width and the feet hip-width. Push the floor away, lift the hips, and lengthen the spine. Let the heels reach toward the floor without forcing them down. Keep a soft bend in the knees if the hamstrings are tight. Don’t round the upper back or dump the weight into the wrists.",
+  },
 } as const;

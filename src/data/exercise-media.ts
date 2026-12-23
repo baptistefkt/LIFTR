@@ -365,6 +365,76 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/kettlebell-swing-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/kettlebell-swing-dark-lime-thumb.webp"),
   },
+  // Opposite knee driven up. The other stride is the matching pose.
+  high_knees: {
+    demo: require("../../assets/exercises/high-knees-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/high-knees-dark-lime-thumb.webp"),
+  },
+  // Rope passing under the feet. The overhead arc is the other pose.
+  jump_rope: {
+    demo: require("../../assets/exercises/jump-rope-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/jump-rope-dark-lime-thumb.webp"),
+  },
+  // Spine gently arched. The rounded cat position is the other pose.
+  cat_cow: {
+    demo: require("../../assets/exercises/cat-cow-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cat-cow-dark-lime-thumb.webp"),
+  },
+  // Deep side sit: working hip and knee flexed. The shallower step is the other pose.
+  lateral_lunge: {
+    demo: require("../../assets/exercises/lateral-lunge-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/lateral-lunge-dark-lime-thumb.webp"),
+  },
+  // Heels raised on the step. Feet flat is the other pose.
+  calf_raise: {
+    demo: require("../../assets/exercises/calf-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/calf-raise-dark-lime-thumb.webp"),
+  },
+  // Bottom of the squat: hips and knees flexed. Standing is the open position.
+  bodyweight_squat: {
+    demo: require("../../assets/exercises/bodyweight-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bodyweight-squat-dark-lime-thumb.webp"),
+  },
+  // Opposite arm and leg extended. The tucked all-fours position is the start.
+  bird_dog: {
+    demo: require("../../assets/exercises/bird-dog-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bird-dog-dark-lime-thumb.webp"),
+  },
+  // Static side-plank hold.
+  side_plank: {
+    demo: require("../../assets/exercises/side-plank-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/side-plank-dark-lime-thumb.webp"),
+  },
+  // Arms and legs lifted. The flat prone position is the other pose.
+  superman: {
+    demo: require("../../assets/exercises/superman-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/superman-dark-lime-thumb.webp"),
+  },
+  // One knee marched up from the bridge. Both feet down is the other pose.
+  glute_bridge_march: {
+    demo: require("../../assets/exercises/glute-bridge-march-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/glute-bridge-march-dark-lime-thumb.webp"),
+  },
+  // Torso bent against the band. Standing tall is the other pose.
+  band_side_bend: {
+    demo: require("../../assets/exercises/band-side-bend-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-side-bend-dark-lime-thumb.webp"),
+  },
+  // Hips curled off the floor. Legs extended low is the other pose.
+  reverse_crunch: {
+    demo: require("../../assets/exercises/reverse-crunch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-crunch-dark-lime-thumb.webp"),
+  },
+  // Shoulders lifted, reaching toward one heel. The other side is the matching pose.
+  heel_taps: {
+    demo: require("../../assets/exercises/heel-taps-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/heel-taps-dark-lime-thumb.webp"),
+  },
+  // Hips high in the inverted V. The long plank is the other pose.
+  downward_dog: {
+    demo: require("../../assets/exercises/downward-dog-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/downward-dog-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

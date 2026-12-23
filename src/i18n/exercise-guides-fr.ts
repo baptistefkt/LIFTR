@@ -386,4 +386,88 @@ export const exerciseGuidesFr = {
     execution:
       "Placez-vous avec la kettlebell un petit pas devant vous, penchez-vous, et ramenez-la entre les jambes. Poussez les hanches vers l’avant pour vous relever afin que la charge monte, puis penchez-vous de nouveau quand elle redescend. Gardez les bras relâchés et le dos plat. N’en faites pas un squat et ne montez pas la kettlebell avec les bras.",
   },
+  high_knees: {
+    description:
+      "Vous courez sur place en montant chaque genou vers la hauteur de hanche. Le mouvement fait monter le rythme et échauffe hanches, quadriceps et mollets.",
+    execution:
+      "Tenez-vous droit et marchez, puis accélérez en petits sauts. Montez un genou vers la hauteur de hanche pendant que le bras opposé avance, puis changez. Réceptionnez souplement sous les hanches et gardez le buste droit. Ne vous penchez pas en arrière et n’avancez pas le pied d’appui.",
+  },
+  jump_rope: {
+    description:
+      "Vous sautez légèrement en faisant tourner une corde sous les pieds. Le mouvement échauffe mollets, chevilles et épaules, et fait monter le rythme cardiaque.",
+    execution:
+      "Tenez les poignées le long du corps et faites tourner la corde avec les poignets, pas avec tout le bras. Sautez juste assez pour laisser passer la corde, en réceptionnant souplement sur l’avant du pied. Gardez les coudes près du corps et les sauts petits. Ne sautez pas haut et ne claquez pas les pieds au sol.",
+  },
+  cat_cow: {
+    description:
+      "À quatre pattes, vous alternez dos rond et légère extension. Le mouvement fait bouger le haut et le bas du dos dans une amplitude confortable.",
+    execution:
+      "Placez les mains sous les épaules et les genoux sous les hanches. Expirez, arrondissez le dos et laissez la tête descendre. Inspirez, ouvrez la poitrine et le bassin, et regardez légèrement devant vous. Bougez lentement avec le souffle. Ne forcez pas la nuque et ne vous écrasez pas dans les épaules.",
+  },
+  lateral_lunge: {
+    description:
+      "Vous faites un grand pas de côté, vous vous asseyez dans cette hanche, puis vous revenez debout. Le mouvement charge fessiers, quadriceps et intérieur des cuisses.",
+    execution:
+      "Tenez-vous droit, faites un pas de côté, et reculez les hanches pendant que l’autre jambe reste longue. Gardez le talon d’appui au sol et le genou dans l’axe des orteils, puis poussez pour revenir et changez de côté. Ne laissez pas le genou rentrer ni le buste s’affaisser vers l’avant.",
+  },
+  calf_raise: {
+    description:
+      "Debout sur une marche ou au sol, vous montez sur la pointe des pieds puis vous redescendez les talons. Le mouvement échauffe les mollets et les chevilles.",
+    execution:
+      "Tenez-vous droit, l’avant des pieds sur le bord si vous utilisez une marche. Montez aussi haut que possible, marquez une pause, puis redescendez les talons en contrôle. Gardez les genoux souples. Ne rebondissez pas et ne roulez pas sur l’extérieur des pieds.",
+  },
+  bodyweight_squat: {
+    description:
+      "Vous reculez et descendez les hanches, puis vous vous redressez. Le mouvement échauffe quadriceps, fessiers et hanches.",
+    execution:
+      "Placez les pieds à peu près largeur d’épaules, les orteils légèrement ouverts. Descendez en pliant hanches et genoux ensemble, puis poussez dans les pieds pour remonter. Gardez la poitrine haute et les genoux dans l’axe des orteils. Ne décollez pas les talons et ne laissez pas les genoux rentrer.",
+  },
+  bird_dog: {
+    description:
+      "À quatre pattes, vous tendez le bras et la jambe opposés, puis vous revenez et changez. Le mouvement charge les abdos et le dos en gardant les hanches stables.",
+    execution:
+      "Placez les mains sous les épaules et les genoux sous les hanches, puis gainez. Tendez un bras devant et la jambe opposée derrière jusqu’à ce qu’ils soient longs, marquez une pause, puis revenez et changez. Gardez les hanches à niveau. Ne tournez pas le bassin et ne laissez pas le bas du dos s’affaisser.",
+  },
+  side_plank: {
+    description:
+      "Vous tenez une ligne droite en appui sur un avant-bras et le côté du pied ou les pieds empilés. Le mouvement charge les obliques et les muscles qui gardent le buste rigide.",
+    execution:
+      "Allongez-vous sur le côté, placez le coude sous l’épaule, et levez les hanches pour aligner le corps de la tête aux pieds. Tenez, puis changez de côté. Gardez les hanches empilées. Ne laissez pas les hanches s’affaisser ni rouler vers l’avant.",
+  },
+  superman: {
+    description:
+      "Allongé sur le ventre, vous décollez les bras et les jambes de quelques centimètres, puis vous les reposez. Le mouvement charge le bas du dos et les fessiers.",
+    execution:
+      "Allongez-vous sur le ventre, bras longs et jambes tendues. Gainez légèrement, puis décollez un peu la poitrine, les bras et les cuisses. Marquez une pause, puis redescendez en contrôle. Ne relevez pas la nuque et ne montez pas trop haut au point de pincer le bas du dos.",
+  },
+  glute_bridge_march: {
+    description:
+      "En tenant un pont fessier, vous levez un genou après l’autre sans laisser les hanches descendre. Le mouvement charge les fessiers et les abdos.",
+    execution:
+      "Allongez-vous sur le dos, pieds à plat, et poussez les hanches jusqu’à ce que le buste soit à niveau. Gardez les hanches hautes, ramenez un genou vers la poitrine, reposez-le, puis changez. Ne laissez pas les hanches s’affaisser ni tourner quand le genou monte.",
+  },
+  band_side_bend: {
+    description:
+      "Debout sur un élastique, vous vous penchez de côté contre la tension puis vous revenez. Le mouvement charge les obliques du côté qui travaille.",
+    execution:
+      "Placez un pied sur l’élastique, tenez l’autre extrémité dans la main du même côté, et tenez-vous droit. Penchez-vous de côté à l’opposé de l’élastique, puis revenez en contrôle. Gardez les hanches presque immobiles. Ne tournez pas et ne vous penchez pas vers l’avant.",
+  },
+  reverse_crunch: {
+    description:
+      "Allongé sur le dos, vous enroulez le bassin pour décoller les hanches, puis vous les reposez. Le mouvement charge le bas des abdos.",
+    execution:
+      "Allongez-vous sur le dos, genoux pliés ou jambes longues. Gainez, puis enroulez le bassin pour décoller un peu les hanches. Redescendez lentement. Ne balancez pas les jambes et n’utilisez pas l’élan pour faire basculer les hanches.",
+  },
+  heel_taps: {
+    description:
+      "Allongé genoux pliés, vous relevez les épaules et touchez un talon, puis l’autre. Le mouvement charge les abdos et les obliques.",
+    execution:
+      "Allongez-vous sur le dos, genoux pliés, pieds à plat, et décollez les épaules. Tendez une main vers le talon du même côté, revenez, puis changez. Gardez le bas du dos lourd. Ne tirez pas sur la nuque et ne reposez pas les épaules entre les touches.",
+  },
+  downward_dog: {
+    description:
+      "Depuis une planche ou à quatre pattes, vous poussez les hanches vers le haut et l’arrière pour former un V inversé. Le mouvement étire ischio-jambiers, mollets et épaules.",
+    execution:
+      "Placez les mains largeur d’épaules et les pieds largeur de hanches. Repoussez le sol, levez les hanches, et allongez la colonne. Laissez les talons descendre vers le sol sans les forcer. Gardez les genoux légèrement fléchis si les ischio-jambiers sont raides. N’arrondissez pas le haut du dos et ne vous écrasez pas dans les poignets.",
+  },
 } as const;
