@@ -597,4 +597,64 @@ export const exerciseGuidesEn = {
     execution:
       "Sit so the upper arms rest on the pad and take the bar with an underhand grip. Curl until the bar reaches the shoulders, pause, then lower until the arms are nearly straight. Don’t lift the elbows off the pad or swing the torso.",
   },
+  jumping_jacks: {
+    description:
+      "You jump the feet out and in while the arms swing overhead. It raises the pulse and warms the shoulders, hips, and ankles.",
+    execution:
+      "Stand tall with the feet together and the arms at your sides. Jump the feet out as the arms swing overhead, then jump back to the start. Land softly and keep a steady rhythm. Don’t slam the feet or let the knees cave in.",
+  },
+  arm_circles: {
+    description:
+      "Standing tall, you draw slow circles with straight arms, then reverse. It warms the shoulders through a comfortable range.",
+    execution:
+      "Stand with the feet about hip-width and the arms out to the sides. Draw small, then larger circles, keeping the elbows long. Reverse the direction after a few reps. Don’t shrug the shoulders or swing the torso.",
+  },
+  band_face_pull: {
+    description:
+      "Holding a band at face height, you pull the ends toward the face with the elbows high, then let them return. It loads the rear shoulders and upper back.",
+    execution:
+      "Anchor the band about face height, take an end in each hand, and step back until the arms are long. Pull the hands toward the face, spreading them and driving the elbows out, then return under control. Don’t shrug or lean back to finish the rep.",
+  },
+  band_external_rotation: {
+    description:
+      "With the elbow pinned at the side, you rotate the forearm out against a band, then return. It loads the rotator cuff.",
+    execution:
+      "Stand tall, elbow bent at the side, and hold the band so the forearm starts across the body. Keep the elbow tucked and rotate the forearm out, then return slowly. Don’t let the elbow drift away from the ribs or twist the torso.",
+  },
+  single_leg_glute_bridge: {
+    description:
+      "Lying on your back with one foot planted, you drive the hips up and lower them. It targets the glutes of the working leg, with the hamstrings helping.",
+    execution:
+      "Lie on your back, plant one foot close to the hips, and lift the other leg. Brace, drive through the planted heel until the hips are fully up, pause, then lower with control. Keep the hips level. Don’t overarch the lower back or push through the toes.",
+  },
+  band_lateral_walk: {
+    description:
+      "With a band around the feet or just above the knees, you step sideways while keeping tension. It loads the glutes and outer hips.",
+    execution:
+      "Stand with the feet about hip-width, a soft bend in the knees, and the band taut. Step one foot out, then bring the other in without letting the band go slack. Stay low and keep the knees tracking over the toes. Don’t let the knees cave in or stand tall between steps.",
+  },
+  hollow_body_hold: {
+    description:
+      "Lying on your back, you lift the shoulders and legs and hold a hollow shape with the lower back pressed down. It loads the abs.",
+    execution:
+      "Lie on your back, press the lower back into the floor, and lift the shoulders and legs a little. Reach the arms long and hold, breathing steadily. Don’t let the lower back arch or the ribs flare.",
+  },
+  fire_hydrant: {
+    description:
+      "On all fours, you lift one knee out to the side, then lower it and switch. It loads the glutes and outer hips.",
+    execution:
+      "Set the hands under the shoulders and the knees under the hips, and brace. Keep the knee bent and lift it out to the side without rotating the pelvis, then lower and switch. Don’t hike the hip or let the lower back sag.",
+  },
+  mountain_climbers: {
+    description:
+      "In a plank, you drive the knees toward the chest one at a time. It raises the pulse and warms the abs and hip flexors.",
+    execution:
+      "Set a strong plank with the hands under the shoulders. Drive one knee toward the chest, return it, then switch. Keep the hips level and the shoulders stacked over the hands. Don’t pike the hips or bounce the feet.",
+  },
+  side_lying_leg_raise: {
+    description:
+      "Lying on your side, you lift the top leg and lower it. It loads the outer hip and glute of the working side.",
+    execution:
+      "Lie on your side with the legs long and the hips stacked. Lift the top leg without rolling the pelvis back, pause, then lower with control. Switch sides after the set. Don’t swing the leg or let the top hip roll open.",
+  },
 } as const;

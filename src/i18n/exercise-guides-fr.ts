@@ -596,4 +596,64 @@ export const exerciseGuidesFr = {
     execution:
       "Asseyez-vous pour que le haut des bras repose sur le pupitre et prenez la barre en prise supination. Remontez jusqu’à ce que la barre atteigne les épaules, marquez une pause, puis redescendez jusqu’à bras presque tendus. Ne décollez pas les coudes du pupitre et ne balancez pas le buste.",
   },
+  jumping_jacks: {
+    description:
+      "Vous écartez et ramenez les pieds en sautant, les bras montant au-dessus de la tête. Le mouvement fait monter le rythme et échauffe épaules, hanches et chevilles.",
+    execution:
+      "Tenez-vous droit, pieds joints et bras le long du corps. Écartez les pieds en sautant pendant que les bras montent, puis revenez au départ. Réceptionnez souplement et gardez un rythme régulier. Ne claquez pas les pieds et ne laissez pas les genoux rentrer.",
+  },
+  arm_circles: {
+    description:
+      "Debout, vous dessinez de lents cercles bras tendus, puis vous inversez. Le mouvement échauffe les épaules dans une amplitude confortable.",
+    execution:
+      "Placez les pieds à peu près largeur de hanches et les bras sur les côtés. Dessinez de petits cercles, puis plus grands, en gardant les coudes longs. Inversez le sens après quelques répétitions. Ne haussez pas les épaules et ne balancez pas le buste.",
+  },
+  band_face_pull: {
+    description:
+      "Élastique à hauteur de visage, vous tirez les extrémités vers le visage, coudes hauts, puis vous les laissez revenir. Le mouvement charge l’arrière des épaules et le haut du dos.",
+    execution:
+      "Ancrez l’élastique à peu près à hauteur de visage, prenez une extrémité dans chaque main, et reculez jusqu’à bras longs. Tirez les mains vers le visage en les écartant et en ouvrant les coudes, puis revenez en contrôle. Ne haussez pas les épaules et ne vous penchez pas en arrière pour finir la répétition.",
+  },
+  band_external_rotation: {
+    description:
+      "Coude collé au corps, vous tournez l’avant-bras vers l’extérieur contre un élastique, puis vous revenez. Le mouvement charge la coiffe des rotateurs.",
+    execution:
+      "Tenez-vous droit, le coude plié le long du corps, et tenez l’élastique pour que l’avant-bras parte devant le ventre. Gardez le coude collé et tournez l’avant-bras vers l’extérieur, puis revenez lentement. Ne laissez pas le coude s’éloigner des côtes et ne tournez pas le buste.",
+  },
+  single_leg_glute_bridge: {
+    description:
+      "Allongé sur le dos, un pied au sol, vous poussez les hanches puis vous les redescendez. Le mouvement cible les fessiers de la jambe d’appui, avec l’aide des ischio-jambiers.",
+    execution:
+      "Allongez-vous sur le dos, posez un pied près des hanches, et levez l’autre jambe. Gainez, poussez dans le talon d’appui jusqu’à ce que les hanches soient en haut, marquez une pause, puis redescendez en contrôle. Gardez les hanches à niveau. Ne cambrez pas trop le bas du dos et ne poussez pas dans les orteils.",
+  },
+  band_lateral_walk: {
+    description:
+      "Un élastique autour des pieds ou juste au-dessus des genoux, vous avancez de côté en gardant la tension. Le mouvement charge les fessiers et l’extérieur des hanches.",
+    execution:
+      "Placez les pieds à peu près largeur de hanches, les genoux un peu fléchis, et l’élastique tendu. Écartez un pied, puis ramenez l’autre sans laisser l’élastique se détendre. Restez bas et gardez les genoux dans l’axe des orteils. Ne laissez pas les genoux rentrer et ne vous redressez pas entre les pas.",
+  },
+  hollow_body_hold: {
+    description:
+      "Allongé sur le dos, vous décollez les épaules et les jambes et tenez une forme hollow, le bas du dos plaqué. Le mouvement charge les abdos.",
+    execution:
+      "Allongez-vous sur le dos, plaquez le bas du dos au sol, et décollez un peu les épaules et les jambes. Tendez les bras et tenez, en respirant régulièrement. Ne laissez pas le bas du dos se cambrer ni les côtes s’ouvrir.",
+  },
+  fire_hydrant: {
+    description:
+      "À quatre pattes, vous levez un genou sur le côté, puis vous le reposez et changez. Le mouvement charge les fessiers et l’extérieur des hanches.",
+    execution:
+      "Placez les mains sous les épaules et les genoux sous les hanches, puis gainez. Gardez le genou plié et levez-le sur le côté sans tourner le bassin, puis reposez-le et changez. Ne hissez pas la hanche et ne laissez pas le bas du dos s’affaisser.",
+  },
+  mountain_climbers: {
+    description:
+      "En planche, vous ramenez les genoux vers la poitrine un par un. Le mouvement fait monter le rythme et échauffe les abdos et les fléchisseurs de hanche.",
+    execution:
+      "Placez-vous en planche solide, les mains sous les épaules. Ramenez un genou vers la poitrine, reposez-le, puis changez. Gardez les hanches à niveau et les épaules au-dessus des mains. Ne montez pas les hanches et ne rebondissez pas sur les pieds.",
+  },
+  side_lying_leg_raise: {
+    description:
+      "Allongé sur le côté, vous levez la jambe du dessus puis vous la redescendez. Le mouvement charge l’extérieur de la hanche et le fessier du côté qui travaille.",
+    execution:
+      "Allongez-vous sur le côté, jambes longues et hanches empilées. Levez la jambe du dessus sans basculer le bassin vers l’arrière, marquez une pause, puis redescendez en contrôle. Changez de côté après la série. Ne balancez pas la jambe et ne laissez pas la hanche du dessus s’ouvrir.",
+  },
 } as const;
