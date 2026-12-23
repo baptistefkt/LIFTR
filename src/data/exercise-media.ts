@@ -540,6 +540,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/ez-bar-preacher-curl-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/ez-bar-preacher-curl-dark-lime-thumb.webp"),
   },
+  // Feet and arms wide. Standing with the feet together is the other pose.
+  jumping_jacks: {
+    demo: require("../../assets/exercises/jumping-jacks-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/jumping-jacks-dark-lime-thumb.webp"),
+  },
+  // Arms out to the sides. The lower circle is the other pose.
+  arm_circles: {
+    demo: require("../../assets/exercises/arm-circles-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/arm-circles-dark-lime-thumb.webp"),
+  },
+  // Band at the face, elbows high. Arms long is the open position.
+  band_face_pull: {
+    demo: require("../../assets/exercises/band-face-pull-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-face-pull-dark-lime-thumb.webp"),
+  },
+  // Forearm rotated out. The forearm across the body is the start.
+  band_external_rotation: {
+    demo: require("../../assets/exercises/band-external-rotation-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-external-rotation-dark-lime-thumb.webp"),
+  },
+  // Hips driven up on one leg. Hips low is the resting position.
+  single_leg_glute_bridge: {
+    demo: require("../../assets/exercises/single-leg-glute-bridge-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/single-leg-glute-bridge-dark-lime-thumb.webp"),
+  },
+  // Mid-step with the band stretched. Feet closer is the other pose.
+  band_lateral_walk: {
+    demo: require("../../assets/exercises/band-lateral-walk-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-lateral-walk-dark-lime-thumb.webp"),
+  },
+  // Static hollow-body hold.
+  hollow_body_hold: {
+    demo: require("../../assets/exercises/hollow-body-hold-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hollow-body-hold-dark-lime-thumb.webp"),
+  },
+  // Knee lifted out to the side. Both knees down is the start.
+  fire_hydrant: {
+    demo: require("../../assets/exercises/fire-hydrant-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/fire-hydrant-dark-lime-thumb.webp"),
+  },
+  // One knee driven forward. The other stride is the matching pose.
+  mountain_climbers: {
+    demo: require("../../assets/exercises/mountain-climbers-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/mountain-climbers-dark-lime-thumb.webp"),
+  },
+  // Top leg lifted. Legs stacked is the other pose.
+  side_lying_leg_raise: {
+    demo: require("../../assets/exercises/side-lying-leg-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/side-lying-leg-raise-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
