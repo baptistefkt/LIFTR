@@ -555,25 +555,29 @@ export default function SessionScreen() {
           </>
         ) : isWarmup ? (
           <>
-            <WarmupStage
-              name={currentName}
-              cue={warmupCue(current.exercise_name ?? "")}
-              waitingLabel={
-                isGetReady
-                  ? t("session.getReady")
-                  : isRest
-                    ? t("session.upNext")
-                    : undefined
-              }
-              endsAt={
-                isRest
-                  ? (state.restEndsAt ?? clock)
-                  : (state.workStartedAt ?? clock) + durationTarget * 1000
-              }
-              totalSec={isRest ? restTotal : durationTarget}
-              remainingSec={isRest ? restRemaining : durationRemaining}
-              demo={demoSource}
-            />
+            {isRest ? (
+              <View style={styles.center}>
+                <RestRing
+                  endsAt={state.restEndsAt ?? clock}
+                  totalSec={restTotal}
+                  remainingSec={restRemaining}
+                  paused={paused}
+                  label={isGetReady ? t("session.getReady") : undefined}
+                />
+                <UpNextCard
+                  mediaName={current.exercise_name}
+                  title={currentName}
+                  detail={formatTarget(current)}
+                />
+              </View>
+            ) : (
+              <WarmupStage
+                name={currentName}
+                cue={warmupCue(current.exercise_name ?? "")}
+                remainingSec={durationRemaining}
+                demo={demoSource}
+              />
+            )}
             <Stack gap="xs">
               <Button
                 size="lg"
