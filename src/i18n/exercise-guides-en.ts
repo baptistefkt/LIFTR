@@ -471,4 +471,130 @@ export const exerciseGuidesEn = {
     execution:
       "Set the hands shoulder-width and the feet hip-width. Push the floor away, lift the hips, and lengthen the spine. Let the heels reach toward the floor without forcing them down. Keep a soft bend in the knees if the hamstrings are tight. Don’t round the upper back or dump the weight into the wrists.",
   },
+  overhead_press_ohp: {
+    description:
+      "Standing with a barbell at the shoulders, you press it overhead and lower it back. It loads the shoulders and triceps, with the abs bracing the torso.",
+    execution:
+      "Stand tall, bar on the front of the shoulders, hands just outside shoulder-width. Brace, press the bar overhead until the arms are straight, then lower it back to the shoulders. Keep the ribs down. Don’t lean back or press the bar around the face.",
+  },
+  pendlay_row: {
+    description:
+      "Hinged over a barbell on the floor, you pull it to the stomach and set it back down each rep. It loads the middle back and lats, with the biceps helping.",
+    execution:
+      "Set the bar over mid-foot, hinge with a flat back, and grip it just outside the legs. Pull the bar to the lower chest or stomach, then return it to the floor and reset. Keep the torso still. Don’t yank with the hips or round the back.",
+  },
+  meadows_row: {
+    description:
+      "Standing side-on to a landmine bar, you row the sleeve toward the hip with one arm. It loads that side’s lats and middle back, with the biceps helping.",
+    execution:
+      "Stand staggered beside the bar, hinge slightly, and take the sleeve in the outside hand. Pull the elbow back until the bar reaches the hip, pause, then lower until the arm is long. Keep the torso quiet. Don’t twist to finish the rep or shrug the shoulder.",
+  },
+  jm_press: {
+    description:
+      "Lying on a bench with a close grip, you lower the bar toward the upper chest by bending the elbows, then press it back up. It loads the triceps, with the chest helping.",
+    execution:
+      "Lie down, grip the bar about shoulder-width, and start with the arms straight over the chest. Bend the elbows to lower the bar toward the upper chest or neck, then press back to lockout. Keep the elbows from flaring wide. Don’t bounce the bar or turn it into a close-grip bench press.",
+  },
+  glute_bridge: {
+    description:
+      "Lying on your back, you drive the hips up until the torso is level, then lower them. It targets the glutes, with the hamstrings helping.",
+    execution:
+      "Lie on your back with the feet flat and close to the hips. Brace, drive through the heels until the hips are fully up, pause, then lower with control. Don’t overarch the lower back or push through the toes.",
+  },
+  chin_up: {
+    description:
+      "Hanging from a bar with an underhand grip, you pull until the chin clears the bar, then lower. It loads the lats and biceps.",
+    execution:
+      "Hang with the arms straight, palms facing you, and the shoulders set down. Pull the elbows down until the chin is over the bar, pause, then lower under control. Don’t kip the hips or let the shoulders shrug up at the bottom.",
+  },
+  hanging_leg_raise: {
+    description:
+      "Hanging from a bar, you raise the legs toward the bar and lower them again. It loads the abs and hip flexors, with the grip holding you up.",
+    execution:
+      "Hang with the arms straight and the shoulders set. Brace, raise the legs until they are about parallel or higher, then lower without swinging. Keep the ribs down. Don’t kip or let the legs drop.",
+  },
+  russian_twist: {
+    description:
+      "Seated and leaned back, you rotate the torso from side to side. It loads the obliques and abs.",
+    execution:
+      "Sit with the knees bent, lean back slightly, and lift the feet if you can hold the position. Rotate the chest and hands to one side, then the other, under control. Keep the hips mostly still. Don’t yank the arms or round hard through the lower back.",
+  },
+  tibialis_raise: {
+    description:
+      "Standing with the back against a wall, you lift the toes toward the shins and lower them. It isolates the tibialis on the front of the shin.",
+    execution:
+      "Stand with the back on the wall and the feet a short step forward. Keep the heels down, lift the toes as high as you can, pause, then lower under control. Don’t bounce or let the knees cave in.",
+  },
+  v_up: {
+    description:
+      "Lying long on the floor, you lift the arms and legs to meet in a V, then lower them. It loads the abs and hip flexors.",
+    execution:
+      "Lie on your back with the arms overhead and the legs straight. Brace, then lift the torso and legs together so the hands reach toward the feet. Lower with control. Don’t yank the neck or drop the legs.",
+  },
+  cable_lateral_raise: {
+    description:
+      "Standing beside a low cable, you raise the handle out to the side and lower it. It isolates the side of the shoulder.",
+    execution:
+      "Stand tall, take the handle in the outside hand, and start with the arm down across the body. Raise the arm out to about shoulder height with a soft elbow, then lower slowly. Don’t shrug or swing the torso.",
+  },
+  face_pull: {
+    description:
+      "At a high cable with a rope, you pull the handles toward the face with the elbows high, then let them return. It loads the rear shoulders and upper back.",
+    execution:
+      "Set the cable about face height, take the rope, and step back until the arms are long. Pull the rope toward the face, spreading the hands and driving the elbows out, then return under control. Don’t shrug or lean back to finish the rep.",
+  },
+  cable_pull_through: {
+    description:
+      "Facing away from a low cable, you hinge at the hips and then stand by driving the hips forward. It loads the glutes and hamstrings.",
+    execution:
+      "Hold the rope between the legs, step forward, and hinge with a flat back until the hamstrings load. Drive the hips forward to stand tall, then hinge again. Don’t squat the movement or round the back.",
+  },
+  cable_rope_oh_tricep_ext: {
+    description:
+      "Facing away from a cable with a rope overhead, you straighten the elbows and let them bend again. It isolates the triceps.",
+    execution:
+      "Take the rope, step forward, and start with the hands behind the head and the elbows pointing forward. Straighten the arms overhead, pause, then lower under control. Keep the elbows from flaring. Don’t arch the lower back or swing the torso.",
+  },
+  seated_leg_curl: {
+    description:
+      "Seated at the machine, you bend the knees and curl the pad toward the seat, then lower it. It isolates the hamstrings.",
+    execution:
+      "Sit with the back on the pad, the knees lined up with the pivot, and the lower pad on the back of the ankles. Curl the heels under the seat, pause, then lower slowly. Don’t lift the hips or let the stack slam.",
+  },
+  hip_abductor_machine: {
+    description:
+      "Seated at the machine, you press the pads apart with the outer thighs, then let them return. It isolates the abductors.",
+    execution:
+      "Sit tall with the pads on the outer thighs and the feet on the rests. Press the knees out under control, pause, then return slowly. Keep the hips on the seat. Don’t bounce or lean to finish the rep.",
+  },
+  machine_shoulder_press: {
+    description:
+      "Seated at the machine, you press the handles overhead and let them return. It loads the shoulders, with the triceps helping.",
+    execution:
+      "Set the seat so the handles start about shoulder height and sit with the back on the pad. Press overhead until the arms are nearly straight, then lower until the hands are about level with the shoulders. Don’t shrug or bounce the stack.",
+  },
+  reverse_hyperextension: {
+    description:
+      "Lying face-down on the bench, you lift the legs until they line up with the torso, then lower them. It loads the glutes and lower back.",
+    execution:
+      "Lie with the hips on the pad and hold the handles. Raise the legs until they are about in line with the body, pause, then lower under control. Don’t swing the legs or overarch the lower back at the top.",
+  },
+  dumbbell_step_up: {
+    description:
+      "Holding a dumbbell in each hand, you step onto a box and stand tall, then step back down. It loads the quads and glutes of the working leg.",
+    execution:
+      "Stand facing the box, dumbbells at your sides. Place the whole front foot on the box, drive through that heel to stand, then step down under control. Keep the torso tall. Don’t push off hard with the trailing leg or let the front knee cave in.",
+  },
+  tate_press: {
+    description:
+      "Lying on a bench with a dumbbell in each hand, you lower the weights toward the chest by bending the elbows out, then press them back up. It isolates the triceps.",
+    execution:
+      "Lie down and start with the arms straight over the chest, palms facing the feet. Bend the elbows so the dumbbells travel toward the chest, then press back to lockout. Keep the upper arms mostly still. Don’t flare into a fly or bounce the weights.",
+  },
+  ez_bar_preacher_curl: {
+    description:
+      "Seated at a preacher bench with an EZ-bar, you curl the bar toward the shoulders and lower it. It isolates the biceps.",
+    execution:
+      "Sit so the upper arms rest on the pad and take the bar with an underhand grip. Curl until the bar reaches the shoulders, pause, then lower until the arms are nearly straight. Don’t lift the elbows off the pad or swing the torso.",
+  },
 } as const;

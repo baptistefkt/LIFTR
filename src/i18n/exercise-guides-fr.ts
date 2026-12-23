@@ -470,4 +470,130 @@ export const exerciseGuidesFr = {
     execution:
       "Placez les mains largeur d’épaules et les pieds largeur de hanches. Repoussez le sol, levez les hanches, et allongez la colonne. Laissez les talons descendre vers le sol sans les forcer. Gardez les genoux légèrement fléchis si les ischio-jambiers sont raides. N’arrondissez pas le haut du dos et ne vous écrasez pas dans les poignets.",
   },
+  overhead_press_ohp: {
+    description:
+      "Debout, une barre aux épaules, vous la poussez au-dessus de la tête puis vous la redescendez. Le mouvement charge les épaules et les triceps, les abdos gainant le buste.",
+    execution:
+      "Tenez-vous droit, la barre sur l’avant des épaules, les mains un peu plus larges que les épaules. Gainez, poussez la barre jusqu’à bras tendus, puis redescendez-la aux épaules. Gardez les côtes basses. Ne vous penchez pas en arrière et ne contournez pas le visage avec la barre.",
+  },
+  pendlay_row: {
+    description:
+      "Penché au-dessus d’une barre au sol, vous la tirez vers le ventre puis vous la reposez à chaque répétition. Le mouvement charge le milieu du dos et les dorsaux, avec l’aide des biceps.",
+    execution:
+      "Placez la barre au-dessus du milieu du pied, penchez-vous dos plat, et saisissez-la juste en dehors des jambes. Tirez la barre vers le bas de la poitrine ou le ventre, puis reposez-la au sol et replacez-vous. Gardez le buste immobile. Ne tirez pas avec les hanches et n’arrondissez pas le dos.",
+  },
+  meadows_row: {
+    description:
+      "De profil par rapport à une barre en landmine, vous ramez le manchon vers la hanche d’un bras. Le mouvement charge les dorsaux et le milieu du dos de ce côté, avec l’aide des biceps.",
+    execution:
+      "Placez-vous en fente à côté de la barre, penchez-vous légèrement, et prenez le manchon dans la main extérieure. Ramenez le coude en arrière jusqu’à ce que la barre atteigne la hanche, marquez une pause, puis redescendez jusqu’à bras long. Gardez le buste calme. Ne tournez pas pour finir la répétition et ne haussez pas l’épaule.",
+  },
+  jm_press: {
+    description:
+      "Allongé sur un banc, prise serrée, vous descendez la barre vers le haut de la poitrine en pliant les coudes, puis vous la poussez. Le mouvement charge les triceps, avec l’aide des pectoraux.",
+    execution:
+      "Allongez-vous, saisissez la barre à peu près largeur d’épaules, et partez bras tendus au-dessus de la poitrine. Pliez les coudes pour descendre la barre vers le haut de la poitrine ou le cou, puis poussez jusqu’au verrouillage. Gardez les coudes sans trop les ouvrir. Ne faites pas rebondir la barre et n’en faites pas un développé prise serrée.",
+  },
+  glute_bridge: {
+    description:
+      "Allongé sur le dos, vous poussez les hanches jusqu’à aligner le buste, puis vous les redescendez. Le mouvement cible les fessiers, avec l’aide des ischio-jambiers.",
+    execution:
+      "Allongez-vous sur le dos, pieds à plat et près des hanches. Gainez, poussez dans les talons jusqu’à ce que les hanches soient en haut, marquez une pause, puis redescendez en contrôle. Ne cambrez pas trop le bas du dos et ne poussez pas dans les orteils.",
+  },
+  chin_up: {
+    description:
+      "Suspendu à une barre en prise supination, vous tirez jusqu’à passer le menton au-dessus de la barre, puis vous redescendez. Le mouvement charge les dorsaux et les biceps.",
+    execution:
+      "Suspendez-vous bras tendus, paumes vers vous, épaules basses. Tirez les coudes vers le bas jusqu’à ce que le menton passe la barre, marquez une pause, puis redescendez en contrôle. Ne donnez pas d’élan avec les hanches et ne laissez pas les épaules monter en bas.",
+  },
+  hanging_leg_raise: {
+    description:
+      "Suspendu à une barre, vous montez les jambes vers la barre puis vous les redescendez. Le mouvement charge les abdos et les fléchisseurs de hanche, la prise vous maintenant.",
+    execution:
+      "Suspendez-vous bras tendus, épaules basses. Gainez, montez les jambes jusqu’à peu près l’horizontale ou plus haut, puis redescendez sans balancer. Gardez les côtes basses. Ne donnez pas d’élan et ne laissez pas les jambes tomber.",
+  },
+  russian_twist: {
+    description:
+      "Assis et légèrement penché en arrière, vous tournez le buste d’un côté puis de l’autre. Le mouvement charge les obliques et les abdos.",
+    execution:
+      "Asseyez-vous genoux pliés, penchez-vous un peu en arrière, et décollez les pieds si vous tenez la position. Tournez la poitrine et les mains d’un côté, puis de l’autre, en contrôle. Gardez les hanches presque immobiles. Ne lancez pas les bras et n’arrondissez pas trop le bas du dos.",
+  },
+  tibialis_raise: {
+    description:
+      "Debout, le dos contre un mur, vous relevez les orteils vers les tibias puis vous les redescendez. Le mouvement isole le tibial antérieur, à l’avant de la jambe.",
+    execution:
+      "Placez le dos contre le mur et les pieds un petit pas en avant. Gardez les talons au sol, relevez les orteils aussi haut que possible, marquez une pause, puis redescendez en contrôle. Ne rebondissez pas et ne laissez pas les genoux rentrer.",
+  },
+  v_up: {
+    description:
+      "Allongé au sol, vous levez les bras et les jambes pour les rejoindre en V, puis vous les reposez. Le mouvement charge les abdos et les fléchisseurs de hanche.",
+    execution:
+      "Allongez-vous sur le dos, bras au-dessus de la tête et jambes tendues. Gainez, puis levez le buste et les jambes ensemble pour que les mains aillent vers les pieds. Redescendez en contrôle. Ne tirez pas sur la nuque et ne laissez pas tomber les jambes.",
+  },
+  cable_lateral_raise: {
+    description:
+      "Debout à côté d’une poulie basse, vous montez la poignée sur le côté puis vous la redescendez. Le mouvement isole le côté de l’épaule.",
+    execution:
+      "Tenez-vous droit, prenez la poignée dans la main extérieure, et partez bras bas devant le corps. Montez le bras sur le côté jusqu’à peu près hauteur d’épaule, coude souple, puis redescendez lentement. Ne haussez pas l’épaule et ne balancez pas le buste.",
+  },
+  face_pull: {
+    description:
+      "À une poulie haute avec une corde, vous tirez les poignées vers le visage, coudes hauts, puis vous les laissez revenir. Le mouvement charge l’arrière des épaules et le haut du dos.",
+    execution:
+      "Réglez la poulie à peu près à hauteur de visage, prenez la corde, et reculez jusqu’à bras longs. Tirez la corde vers le visage en écartant les mains et en ouvrant les coudes, puis revenez en contrôle. Ne haussez pas les épaules et ne vous penchez pas en arrière pour finir la répétition.",
+  },
+  cable_pull_through: {
+    description:
+      "Dos à une poulie basse, vous penchez les hanches en arrière puis vous vous relevez en les ramenant vers l’avant. Le mouvement charge les fessiers et les ischio-jambiers.",
+    execution:
+      "Tenez la corde entre les jambes, avancez, et penchez-vous dos plat jusqu’à charger les ischio-jambiers. Poussez les hanches vers l’avant pour vous redresser, puis penchez-vous de nouveau. N’en faites pas un squat et n’arrondissez pas le dos.",
+  },
+  cable_rope_oh_tricep_ext: {
+    description:
+      "Dos à une poulie, une corde au-dessus de la tête, vous tendez les coudes puis vous les laissez se plier. Le mouvement isole les triceps.",
+    execution:
+      "Prenez la corde, avancez, et partez mains derrière la tête, coudes vers l’avant. Tendez les bras au-dessus de la tête, marquez une pause, puis redescendez en contrôle. Gardez les coudes sans trop les ouvrir. Ne cambrez pas le bas du dos et ne balancez pas le buste.",
+  },
+  seated_leg_curl: {
+    description:
+      "Assis à la machine, vous pliez les genoux pour ramener le boudin vers le siège, puis vous le redescendez. L’exercice isole les ischio-jambiers.",
+    execution:
+      "Asseyez-vous le dos contre le dossier, les genoux dans l’axe de la machine, et le boudin bas derrière les chevilles. Ramenez les talons sous le siège, marquez une pause, puis redescendez lentement. Ne décollez pas les hanches et ne laissez pas la pile claquer.",
+  },
+  hip_abductor_machine: {
+    description:
+      "Assis à la machine, vous écartez les coussins avec l’extérieur des cuisses, puis vous les laissez revenir. Le mouvement isole les abducteurs.",
+    execution:
+      "Asseyez-vous droit, les coussins contre l’extérieur des cuisses et les pieds sur les repose-pieds. Écartez les genoux en contrôle, marquez une pause, puis revenez lentement. Gardez les hanches sur le siège. Ne rebondissez pas et ne vous penchez pas pour finir la répétition.",
+  },
+  machine_shoulder_press: {
+    description:
+      "Assis à la machine, vous poussez les poignées au-dessus de la tête puis vous les laissez revenir. Le mouvement charge les épaules, avec l’aide des triceps.",
+    execution:
+      "Réglez le siège pour que les poignées partent à peu près à hauteur d’épaules et asseyez-vous, le dos contre le dossier. Poussez jusqu’à bras presque tendus, puis redescendez jusqu’à ce que les mains soient à peu près au niveau des épaules. Ne haussez pas les épaules et ne faites pas rebondir la pile.",
+  },
+  reverse_hyperextension: {
+    description:
+      "Allongé sur le ventre sur le banc, vous levez les jambes jusqu’à les aligner avec le buste, puis vous les redescendez. Le mouvement charge les fessiers et le bas du dos.",
+    execution:
+      "Allongez-vous, les hanches sur le coussin, et tenez les poignées. Montez les jambes jusqu’à peu près l’alignement du corps, marquez une pause, puis redescendez en contrôle. Ne balancez pas les jambes et ne cambrez pas trop le bas du dos en haut.",
+  },
+  dumbbell_step_up: {
+    description:
+      "Un haltère dans chaque main, vous montez sur une box et vous vous redressez, puis vous redescendez. Le mouvement charge les quadriceps et les fessiers de la jambe qui travaille.",
+    execution:
+      "Placez-vous face à la box, haltères le long du corps. Posez tout le pied avant sur la box, poussez dans ce talon pour vous relever, puis redescendez en contrôle. Gardez le buste droit. Ne poussez pas fort avec la jambe arrière et ne laissez pas le genou avant rentrer.",
+  },
+  tate_press: {
+    description:
+      "Allongé sur un banc, un haltère dans chaque main, vous descendez les charges vers la poitrine en pliant les coudes vers l’extérieur, puis vous les poussez. Le mouvement isole les triceps.",
+    execution:
+      "Allongez-vous et partez bras tendus au-dessus de la poitrine, paumes vers les pieds. Pliez les coudes pour que les haltères descendent vers la poitrine, puis poussez jusqu’au verrouillage. Gardez le haut des bras presque immobile. N’ouvrez pas le mouvement en écarté et ne faites pas rebondir les charges.",
+  },
+  ez_bar_preacher_curl: {
+    description:
+      "Assis à un pupitre avec une barre EZ, vous ramenez la barre vers les épaules puis vous la redescendez. Le mouvement isole les biceps.",
+    execution:
+      "Asseyez-vous pour que le haut des bras repose sur le pupitre et prenez la barre en prise supination. Remontez jusqu’à ce que la barre atteigne les épaules, marquez une pause, puis redescendez jusqu’à bras presque tendus. Ne décollez pas les coudes du pupitre et ne balancez pas le buste.",
+  },
 } as const;
