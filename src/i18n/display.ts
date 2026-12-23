@@ -77,6 +77,12 @@ export function equipmentDisplayName(equipment: string): string {
   });
 }
 
+export function tagDisplayName(tag: string): string {
+  return t(`library.tags.${librarySlug(tag)}`, {
+    defaultValue: tag,
+  });
+}
+
 const LEGACY_REASON_TO_CODE: Record<string, ProgressionReasonCode> = {
   "Hit targets on recent sessions — gradual load increase.": "load_increase",
   "Hit rep targets consistently — add one rep.": "add_rep",

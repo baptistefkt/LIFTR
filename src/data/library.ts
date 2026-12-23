@@ -1,3 +1,17 @@
+import {
+  defaultCustomTags,
+  deriveExerciseTags,
+  type ExerciseTag,
+} from "@/data/exercise-tags";
+import {
+  WARMUP_MOVES,
+  type WarmupEquipment,
+  type WarmupProfile,
+} from "@/data/warmup-moves";
+import { librarySlug } from "@/i18n/slug";
+
+export type { ExerciseTag, WarmupProfile };
+
 export type LibraryExercise = {
   name: string;
   trackingMode: "reps" | "duration";
@@ -9,17 +23,68 @@ export type LibraryExercise = {
    * Soft-ranked the same way: all items must be in the athlete's available list.
    */
   requiredEquipment?: readonly string[];
+  tags: ExerciseTag[];
+  /** Present when the warm-up generator may pick this move. */
+  warmupProfile?: WarmupProfile;
 };
 
 const LIBRARY_BY_NAME = new Map<string, LibraryExercise>();
+
+/** Stable catalog id so history resolves on every device. */
+export function exerciseCatalogId(name: string): string {
+  return `ex_${librarySlug(name)}`;
+}
+
+/** Upgrade a pre-merge warm-up id still stored in the cloud. */
+export function normalizeCatalogExerciseId(id: string): string {
+  return id.replace(/^ex_warmup_/, "ex_");
+}
 
 /** Extra equipment required by a curated library exercise (empty for custom/unknown). */
 export function libraryRequiredEquipment(name: string): readonly string[] {
   return LIBRARY_BY_NAME.get(name.toLowerCase())?.requiredEquipment ?? [];
 }
 
+/** Catalog entry for a curated name, if it exists. */
+export function getLibraryExercise(name: string): LibraryExercise | undefined {
+  return LIBRARY_BY_NAME.get(name.toLowerCase());
+}
+
+/** Browse tags for a catalog or custom exercise. */
+export function exerciseTags(
+  name: string,
+  origin?: string | null,
+): ExerciseTag[] {
+  if (origin === "custom") return defaultCustomTags();
+  return getLibraryExercise(name)?.tags ?? defaultCustomTags();
+}
+
+function catalogEquipment(equipment: WarmupEquipment | string): string {
+  // Picker taxonomy has no mat/rope/band yet; generator still gates those.
+  if (equipment === "mat" || equipment === "rope" || equipment === "band") {
+    return "bodyweight";
+  }
+  return equipment;
+}
+
+function warmupProfileFromMove(
+  move: (typeof WARMUP_MOVES)[number],
+): WarmupProfile {
+  return {
+    defaultDurationSec: move.defaultDurationSec,
+    restSec: move.restSec,
+    equipment: move.equipment,
+    muscleGroups: move.muscleGroups,
+    types: move.types,
+    areas: move.areas,
+    phase: move.phase,
+  };
+}
+
+type StrengthDraft = Omit<LibraryExercise, "tags" | "warmupProfile">;
+
 /** Curated ~100 exercises aligned with VisualBody workout library. */
-export const LIBRARY_EXERCISES: LibraryExercise[] = [
+const STRENGTH_EXERCISES: StrengthDraft[] = [
   {
     name: "Barbell Back Squat",
     trackingMode: "reps",
@@ -652,6 +717,50 @@ export const LIBRARY_EXERCISES: LibraryExercise[] = [
     muscleGroups: ["glutes", "lower back"],
     equipment: "machine",
   },
+];
+
+const WARMUP_BY_NAME = new Map(
+  WARMUP_MOVES.map((item) => [item.name.toLowerCase(), item]),
+);
+
+function withCatalogMeta(
+  draft: StrengthDraft,
+  fromStrengthLibrary: boolean,
+): LibraryExercise {
+  const warmup = WARMUP_BY_NAME.get(draft.name.toLowerCase());
+  const warmupProfile = warmup ? warmupProfileFromMove(warmup) : undefined;
+  return {
+    ...draft,
+    warmupProfile,
+    tags: deriveExerciseTags({
+      name: draft.name,
+      muscleGroups: draft.muscleGroups,
+      warmupProfile,
+      fromStrengthLibrary,
+    }),
+  };
+}
+
+const STRENGTH_NAMES = new Set(
+  STRENGTH_EXERCISES.map((item) => item.name.toLowerCase()),
+);
+
+/** Unified catalog: strength library plus former warm-up-only moves. */
+export const LIBRARY_EXERCISES: LibraryExercise[] = [
+  ...STRENGTH_EXERCISES.map((item) => withCatalogMeta(item, true)),
+  ...WARMUP_MOVES.filter(
+    (item) => !STRENGTH_NAMES.has(item.name.toLowerCase()),
+  ).map((item) =>
+    withCatalogMeta(
+      {
+        name: item.name,
+        trackingMode: "duration",
+        muscleGroups: item.muscleGroups,
+        equipment: catalogEquipment(item.equipment),
+      },
+      false,
+    ),
+  ),
 ];
 
 for (const item of LIBRARY_EXERCISES) {

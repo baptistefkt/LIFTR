@@ -4,8 +4,8 @@ import {
   WARMUP_EXERCISES,
   WARMUP_VARIANT_GROUPS,
   getWarmupExercise,
-  warmupExerciseId,
 } from "./warmup-library";
+import { exerciseCatalogId } from "./library";
 import { WARMUP_TYPES } from "../domain/warmup/config";
 import { librarySlug } from "../i18n/slug";
 import { exercisesEn } from "../i18n/exercises-en";
@@ -16,7 +16,7 @@ import fr from "../i18n/fr";
 describe("warmup library", () => {
   it("catalog entries are unique by name and id", () => {
     const names = WARMUP_EXERCISES.map((item) => item.name.toLowerCase());
-    const ids = WARMUP_EXERCISES.map((item) => warmupExerciseId(item.name));
+    const ids = WARMUP_EXERCISES.map((item) => exerciseCatalogId(item.name));
     assert.equal(new Set(names).size, names.length);
     assert.equal(new Set(ids).size, ids.length);
   });

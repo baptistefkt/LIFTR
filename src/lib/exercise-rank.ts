@@ -284,7 +284,7 @@ export function compareByAvailableEquipment(
 }
 
 function originRank(origin: string | null | undefined): number {
-  return origin === "library" ? 0 : 1;
+  return origin === "custom" ? 1 : 0;
 }
 
 /** Browse order when available equipment is set and there is no search query. */

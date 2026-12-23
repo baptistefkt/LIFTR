@@ -24,7 +24,12 @@ import {
   type LibraryEquipmentFilter,
 } from "@/domain/equipment";
 import { defaultPrescription } from "@/lib/exercise-defaults";
-import { libraryRequiredEquipment } from "@/data/library";
+import { exerciseTags, libraryRequiredEquipment } from "@/data/library";
+import {
+  EXERCISE_TAGS,
+  matchesExerciseTag,
+  type ExerciseTag,
+} from "@/data/exercise-tags";
 import {
   compareExercisesForBrowse,
   compareExercisesForSearch,
@@ -44,6 +49,7 @@ import {
   equipmentDisplayName,
   exerciseDisplayName,
   muscleDisplayName,
+  tagDisplayName,
 } from "@/i18n/display";
 import { useT } from "@/providers/i18n-provider";
 
@@ -62,6 +68,7 @@ export default function ExerciseLibraryScreen() {
   const [equipment, setEquipment] = useState<LibraryEquipmentFilter | null>(
     null,
   );
+  const [tag, setTag] = useState<ExerciseTag | null>(null);
   const [selected, setSelected] = useState<SelectedMap>({});
   const [initialSelected, setInitialSelected] = useState<SelectedMap>({});
   const [creating, setCreating] = useState(false);
@@ -131,6 +138,8 @@ export default function ExerciseLibraryScreen() {
       ) {
         return false;
       }
+      const tags = exerciseTags(exercise.name, exercise.origin);
+      if (!matchesExerciseTag(tags, tag)) return false;
       if (queryTokens.length === 0) return true;
       const displayName = exerciseDisplayName(exercise.name, exercise.origin);
       const muscleLabels = parseMuscleGroups(exercise.muscle_groups).map(
@@ -141,6 +150,7 @@ export default function ExerciseLibraryScreen() {
         requiredEquipment,
       );
       const equipmentLabels = needed.map(equipmentDisplayName);
+      const tagLabels = tags.flatMap((item) => [item, tagDisplayName(item)]);
       const haystack = [
         exercise.name,
         displayName,
@@ -148,6 +158,7 @@ export default function ExerciseLibraryScreen() {
         ...equipmentLabels,
         exercise.muscle_groups,
         ...muscleLabels,
+        ...tagLabels,
       ]
         .filter(Boolean)
         .join(" ")
@@ -173,7 +184,7 @@ export default function ExerciseLibraryScreen() {
         availableEquipment,
       ),
     );
-  }, [exercises, query, equipment, availableEquipment]);
+  }, [exercises, query, equipment, tag, availableEquipment]);
 
   const toggleExercise = useCallback(
     async (exercise: Pick<Exercise, "id" | "tracking_mode">) => {
@@ -287,6 +298,27 @@ export default function ExerciseLibraryScreen() {
                 clearButtonMode="while-editing"
                 returnKeyType="search"
               />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filters}
+              >
+                <Chip
+                  label={t("library.filterAll")}
+                  selected={tag == null}
+                  onPress={() => setTag(null)}
+                />
+                {EXERCISE_TAGS.map((filter) => (
+                  <Chip
+                    key={filter}
+                    label={tagDisplayName(filter)}
+                    selected={tag === filter}
+                    onPress={() =>
+                      setTag((current) => (current === filter ? null : filter))
+                    }
+                  />
+                ))}
+              </ScrollView>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -425,6 +457,10 @@ function exerciseSubtitle(
     }
   }
   if (item.tracking_mode === "duration") parts.push(t("common.timed"));
+  const tags = exerciseTags(item.name, item.origin)
+    .slice(0, 2)
+    .map(tagDisplayName);
+  if (tags.length > 0) parts.push(tags.join(", "));
   const muscles = parseMuscleGroups(item.muscle_groups)
     .slice(0, 2)
     .map(muscleDisplayName);

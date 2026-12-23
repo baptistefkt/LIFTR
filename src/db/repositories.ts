@@ -1,11 +1,8 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
-import { LIBRARY_EXERCISES } from "@/data/library";
-import {
-  WARMUP_EXERCISES,
-  WARMUP_REST_SEC,
-  warmupExerciseId,
-} from "@/data/warmup-library";
+import { LIBRARY_EXERCISES, exerciseCatalogId } from "@/data/library";
+import { runCatalogIdMigration } from "@/db/catalog-migration";
+import { WARMUP_REST_SEC } from "@/data/warmup-library";
 import {
   DEFAULT_WARMUP_CONFIG,
   normalizeWarmupConfig,
@@ -163,8 +160,8 @@ export type Recommendation = {
   exercise_name?: string | null;
 };
 
-/** Seed the static exercise library into SQLite only — never sync to Convex. */
-export async function seedLibraryExercises() {
+/** Seed the unified static catalog into SQLite only — never sync to Convex. */
+export async function seedCatalogExercises() {
   const db = await getDb();
   const keep = new Set(
     LIBRARY_EXERCISES.map((item) => item.name.toLowerCase()),
@@ -172,14 +169,22 @@ export async function seedLibraryExercises() {
   const byName = new Map(
     LIBRARY_EXERCISES.map((item) => [item.name.toLowerCase(), item]),
   );
-  const existing = await db.getAllAsync<{ id: string; name: string }>(
-    "SELECT id, name FROM exercises WHERE origin = 'library'",
-  );
+  const existing = await db.getAllAsync<{
+    id: string;
+    name: string;
+    origin: string;
+  }>("SELECT id, name, origin FROM exercises WHERE origin != 'custom'");
   const have = new Set(existing.map((row) => row.name.toLowerCase()));
   const missing = LIBRARY_EXERCISES.filter(
     (item) => !have.has(item.name.toLowerCase()),
   );
-  const stale = existing.filter((row) => !keep.has(row.name.toLowerCase()));
+  // A renamed move can keep its slug id, so never treat a catalog id as stale.
+  const catalogIds = new Set(
+    LIBRARY_EXERCISES.map((item) => exerciseCatalogId(item.name)),
+  );
+  const stale = existing.filter(
+    (row) => !keep.has(row.name.toLowerCase()) && !catalogIds.has(row.id),
+  );
   const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
 
   if (missing.length === 0 && stale.length === 0 && refresh.length === 0) {
@@ -189,12 +194,18 @@ export async function seedLibraryExercises() {
   const now = Date.now();
   await db.withTransactionAsync(async () => {
     for (const item of missing) {
-      const id = createId("ex");
       await db.runAsync(
         `INSERT INTO exercises
           (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
-         VALUES (?, ?, NULL, ?, ?, 'library', ?, ?, 0)`,
-        id,
+         VALUES (?, ?, NULL, ?, ?, 'library', ?, ?, 0)
+         ON CONFLICT(id) DO UPDATE SET
+           name = excluded.name,
+           muscle_groups = excluded.muscle_groups,
+           equipment = excluded.equipment,
+           origin = excluded.origin,
+           tracking_mode = excluded.tracking_mode,
+           updated_at = excluded.updated_at`,
+        exerciseCatalogId(item.name),
         item.name,
         JSON.stringify(item.muscleGroups),
         item.equipment,
@@ -208,7 +219,8 @@ export async function seedLibraryExercises() {
       if (!item) continue;
       await db.runAsync(
         `UPDATE exercises
-         SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = ?, updated_at = ?
+         SET name = ?, muscle_groups = ?, equipment = ?, origin = 'library',
+             tracking_mode = ?, updated_at = ?
          WHERE id = ?`,
         item.name,
         JSON.stringify(item.muscleGroups),
@@ -219,7 +231,7 @@ export async function seedLibraryExercises() {
       );
     }
 
-    // Drop curated-library extras that are not used by templates, logs, or recs.
+    // Drop curated extras that are not used by templates, logs, or recs.
     for (const row of stale) {
       const used = await db.getFirstAsync<{ c: number }>(
         `SELECT
@@ -250,120 +262,13 @@ async function sessionInProgress() {
   }
 }
 
-/** Point local warm-up history at stable catalog ids. Skipped mid-workout. */
-export async function remapWarmupExerciseIds() {
+/**
+ * Point catalog history at stable `ex_<slug>` ids and collapse duplicate names.
+ * Skipped mid-workout so an in-progress session keeps resolving its rows.
+ */
+export async function migrateCatalogExerciseIds() {
   if (await sessionInProgress()) return;
-  const db = await getDb();
-  const existing = await db.getAllAsync<{ id: string; name: string }>(
-    "SELECT id, name FROM exercises WHERE origin = 'warmup'",
-  );
-  const now = Date.now();
-  await db.withTransactionAsync(async () => {
-    for (const row of existing) {
-      const nextId = warmupExerciseId(row.name);
-      if (row.id === nextId) continue;
-      const target = await db.getFirstAsync<{ id: string }>(
-        "SELECT id FROM exercises WHERE id = ?",
-        nextId,
-      );
-      if (!target) {
-        await db.runAsync(
-          `INSERT INTO exercises
-            (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
-           SELECT ?, name, description, muscle_groups, equipment, origin, tracking_mode, ?, 0
-           FROM exercises WHERE id = ?`,
-          nextId,
-          now,
-          row.id,
-        );
-      }
-      await db.runAsync(
-        "UPDATE workout_exercises SET exercise_id = ? WHERE exercise_id = ?",
-        nextId,
-        row.id,
-      );
-      await db.runAsync(
-        "UPDATE set_logs SET exercise_id = ? WHERE exercise_id = ?",
-        nextId,
-        row.id,
-      );
-      await db.runAsync(
-        "UPDATE recommendations SET exercise_id = ? WHERE exercise_id = ?",
-        nextId,
-        row.id,
-      );
-      await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
-    }
-  });
-}
-
-/** Seed the static warm-up catalog into SQLite only — never sync to Convex. */
-export async function seedWarmupExercises() {
-  const db = await getDb();
-  const keep = new Set(
-    WARMUP_EXERCISES.map((item) => item.name.toLowerCase()),
-  );
-  const byName = new Map(
-    WARMUP_EXERCISES.map((item) => [item.name.toLowerCase(), item]),
-  );
-  const existing = await db.getAllAsync<{ id: string; name: string }>(
-    "SELECT id, name FROM exercises WHERE origin = 'warmup'",
-  );
-  const have = new Set(existing.map((row) => row.name.toLowerCase()));
-  const missing = WARMUP_EXERCISES.filter(
-    (item) => !have.has(item.name.toLowerCase()),
-  );
-  const stale = existing.filter((row) => !keep.has(row.name.toLowerCase()));
-  const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
-
-  const now = Date.now();
-  if (missing.length > 0 || stale.length > 0 || refresh.length > 0) {
-    await db.withTransactionAsync(async () => {
-      for (const item of missing) {
-        await db.runAsync(
-          `INSERT INTO exercises
-            (id, name, description, muscle_groups, equipment, origin, tracking_mode, updated_at, dirty)
-           VALUES (?, ?, NULL, ?, ?, 'warmup', 'duration', ?, 0)`,
-          warmupExerciseId(item.name),
-          item.name,
-          JSON.stringify(item.muscleGroups),
-          item.equipment,
-          now,
-        );
-      }
-
-      for (const row of refresh) {
-        const item = byName.get(row.name.toLowerCase());
-        if (!item) continue;
-        await db.runAsync(
-          `UPDATE exercises
-           SET name = ?, muscle_groups = ?, equipment = ?, tracking_mode = 'duration', updated_at = ?
-           WHERE id = ?`,
-          item.name,
-          JSON.stringify(item.muscleGroups),
-          item.equipment,
-          now,
-          row.id,
-        );
-      }
-
-      for (const row of stale) {
-        const used = await db.getFirstAsync<{ c: number }>(
-          `SELECT
-             (SELECT COUNT(*) FROM workout_exercises WHERE exercise_id = ?) +
-             (SELECT COUNT(*) FROM set_logs WHERE exercise_id = ?) +
-             (SELECT COUNT(*) FROM recommendations WHERE exercise_id = ?) AS c`,
-          row.id,
-          row.id,
-          row.id,
-        );
-        if ((used?.c ?? 0) > 0) continue;
-        await db.runAsync("DELETE FROM exercises WHERE id = ?", row.id);
-      }
-    });
-  }
-
-  await remapWarmupExerciseIds();
+  await runCatalogIdMigration(await getDb(), enqueueSync);
 }
 
 export async function listPrograms() {
@@ -681,11 +586,28 @@ export async function updateSessionWarmup(
 
 export async function listExercises() {
   const db = await getDb();
-  return db.getAllAsync<Exercise>(
+  const rows = await db.getAllAsync<Exercise>(
     `SELECT * FROM exercises
-     WHERE origin != 'warmup'
      ORDER BY origin ASC, name COLLATE NOCASE ASC`,
   );
+  // Hide leftover duplicate catalog rows until id migration finishes.
+  const catalog = new Map<string, Exercise>();
+  const custom: Exercise[] = [];
+  for (const row of rows) {
+    if (row.origin === "custom") {
+      custom.push(row);
+      continue;
+    }
+    const key = row.name.toLowerCase();
+    const current = catalog.get(key);
+    if (!current || row.id === exerciseCatalogId(row.name)) {
+      catalog.set(key, row);
+    }
+  }
+  return [...catalog.values(), ...custom].sort((a, b) => {
+    if (a.origin !== b.origin) return a.origin.localeCompare(b.origin);
+    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  });
 }
 
 export async function createCustomExercise(

@@ -1,3 +1,4 @@
+import { normalizeCatalogExerciseId } from "@/data/library";
 import { getDb } from "@/db/client";
 import { api } from "../../../convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
@@ -309,7 +310,7 @@ async function upsertLocal(
            dirty = 0`,
         id,
         String(f.sessionLocalId ?? ""),
-        String(f.exerciseLocalId ?? ""),
+        normalizeCatalogExerciseId(String(f.exerciseLocalId ?? "")),
         Number(f.sortOrder ?? 0),
         f.trackingMode === "duration" ? "duration" : "reps",
         Number(f.sets ?? 1),
@@ -371,7 +372,7 @@ async function upsertLocal(
         id,
         String(f.workoutLogLocalId ?? ""),
         String(f.workoutExerciseLocalId ?? ""),
-        String(f.exerciseLocalId ?? ""),
+        normalizeCatalogExerciseId(String(f.exerciseLocalId ?? "")),
         Number(f.setNumber ?? 1),
         f.status === "skipped" ? "skipped" : "completed",
         typeof f.targetReps === "number" ? f.targetReps : null,
@@ -403,7 +404,9 @@ async function upsertLocal(
         String(f.workoutLogLocalId ?? ""),
         (f.feel as string | null | undefined) ?? null,
         f.pain === true ? 1 : f.pain === false ? 0 : null,
-        (f.painExerciseLocalId as string | null | undefined) ?? null,
+        typeof f.painExerciseLocalId === "string"
+          ? normalizeCatalogExerciseId(f.painExerciseLocalId)
+          : null,
         (f.comment as string | null | undefined) ?? null,
         (f.skipReason as string | null | undefined) ?? null,
         typeof entity.createdAt === "number" ? entity.createdAt : stamp,
@@ -427,7 +430,7 @@ async function upsertLocal(
            updated_at = excluded.updated_at,
            dirty = 0`,
         id,
-        String(f.exerciseLocalId ?? ""),
+        normalizeCatalogExerciseId(String(f.exerciseLocalId ?? "")),
         (f.workoutExerciseLocalId as string | null | undefined) ?? null,
         String(f.field ?? "loadKg"),
         Number(f.currentValue ?? 0),

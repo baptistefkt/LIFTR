@@ -4,7 +4,7 @@ import {
   clearActiveSession,
   getSession,
   listRecentWarmupNames,
-  remapWarmupExerciseIds,
+  migrateCatalogExerciseIds,
   listWorkoutExercises,
   loadActiveSession,
   normalizeWorkoutSection,
@@ -13,7 +13,7 @@ import {
   type WorkoutExercise,
   type WorkoutSection,
 } from "@/db/repositories";
-import { warmupExerciseId } from "@/data/warmup-library";
+import { exerciseCatalogId } from "@/data/library";
 import { generateWarmup } from "@/domain/warmup/engine";
 import { enqueueSync } from "@/domain/sync/queue";
 import { runProgressionEngine } from "@/domain/progression/engine";
@@ -122,6 +122,10 @@ async function startSessionInner(sessionId: string, programId?: string) {
     };
   }
 
+  // Launch skips this mid-workout. Run it before reading rows, so neither the
+  // main nor the generated warm-up exercises carry a retired id.
+  await migrateCatalogExerciseIds();
+
   const session = await getSession(sessionId);
   const main = (await listWorkoutExercises(sessionId)).filter(
     (exercise) => normalizeWorkoutSection(exercise.section) === "main",
@@ -133,8 +137,6 @@ async function startSessionInner(sessionId: string, programId?: string) {
   const warmupConfig = session ? sessionWarmupConfig(session) : null;
   const warmupRows: WorkoutExercise[] = [];
   if (warmupConfig?.enabled) {
-    // Launch skips this mid-workout; generated rows need the stable ids.
-    await remapWarmupExerciseIds();
     const recentNames = await listRecentWarmupNames();
     const generated = generateWarmup({
       type: warmupConfig.type,
@@ -148,7 +150,7 @@ async function startSessionInner(sessionId: string, programId?: string) {
       warmupRows.push({
         id: createId("we"),
         session_id: sessionId,
-        exercise_id: warmupExerciseId(move.name),
+        exercise_id: exerciseCatalogId(move.name),
         sort_order: index,
         tracking_mode: "duration",
         sets: 1,
@@ -571,6 +573,7 @@ async function addExtraRestToLatestSet(workoutLogId: string, extraSec: number) {
     actual_duration_sec: number | null;
     load_kg: number | null;
     rest_extra_sec: number | null;
+    section: string | null;
   }>(
     `SELECT * FROM set_logs
      WHERE workout_log_id = ?
@@ -605,6 +608,8 @@ async function addExtraRestToLatestSet(workoutLogId: string, extraSec: number) {
       actualDurationSec: row.actual_duration_sec,
       loadKg: row.load_kg,
       restExtraSec,
+      // This upsert can replace a still-queued one, so it must carry section.
+      section: row.section === "warmup" ? "warmup" : "main",
     },
   });
 }
