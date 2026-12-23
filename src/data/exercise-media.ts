@@ -435,6 +435,111 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/downward-dog-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/downward-dog-dark-lime-thumb.webp"),
   },
+  // Bar locked out overhead. The bar at the shoulders is the other pose.
+  overhead_press_ohp: {
+    demo: require("../../assets/exercises/overhead-press-ohp-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/overhead-press-ohp-dark-lime-thumb.webp"),
+  },
+  // Bar at the stomach, elbows back. The bar on the floor is the start.
+  pendlay_row: {
+    demo: require("../../assets/exercises/pendlay-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/pendlay-row-dark-lime-thumb.webp"),
+  },
+  // Bar at the hip, elbow bent. Arm hanging is the open position.
+  meadows_row: {
+    demo: require("../../assets/exercises/meadows-row-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/meadows-row-dark-lime-thumb.webp"),
+  },
+  // Bar lowered toward the upper chest, elbows bent. Lockout is the open position.
+  jm_press: {
+    demo: require("../../assets/exercises/jm-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/jm-press-dark-lime-thumb.webp"),
+  },
+  // Hips driven up. Sitting with the hips low is the resting position.
+  glute_bridge: {
+    demo: require("../../assets/exercises/glute-bridge-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/glute-bridge-dark-lime-thumb.webp"),
+  },
+  // Chin at the bar, elbows bent. The dead hang is the open position.
+  chin_up: {
+    demo: require("../../assets/exercises/chin-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/chin-up-dark-lime-thumb.webp"),
+  },
+  // Legs raised toward the bar. The hang with the legs down is the start.
+  hanging_leg_raise: {
+    demo: require("../../assets/exercises/hanging-leg-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hanging-leg-raise-dark-lime-thumb.webp"),
+  },
+  // Torso rotated to one side. The other side is the matching pose.
+  russian_twist: {
+    demo: require("../../assets/exercises/russian-twist-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/russian-twist-dark-lime-thumb.webp"),
+  },
+  // Toes lifted toward the shins. Heels down is the other pose.
+  tibialis_raise: {
+    demo: require("../../assets/exercises/tibialis-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/tibialis-raise-dark-lime-thumb.webp"),
+  },
+  // Hands and feet meet in the V. Lying long is the other pose.
+  v_up: {
+    demo: require("../../assets/exercises/v-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/v-up-dark-lime-thumb.webp"),
+  },
+  // Arm raised to the side. Arm down is the open position.
+  cable_lateral_raise: {
+    demo: require("../../assets/exercises/cable-lateral-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-lateral-raise-dark-lime-thumb.webp"),
+  },
+  // Rope at the face, elbows high. Arms long is the open position.
+  face_pull: {
+    demo: require("../../assets/exercises/face-pull-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/face-pull-dark-lime-thumb.webp"),
+  },
+  // Standing tall with the hips through. The hinge is the other pose.
+  cable_pull_through: {
+    demo: require("../../assets/exercises/cable-pull-through-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-pull-through-dark-lime-thumb.webp"),
+  },
+  // Rope lowered behind the head, elbows bent. Arms overhead is the other pose.
+  cable_rope_oh_tricep_ext: {
+    demo: require("../../assets/exercises/cable-rope-oh-tricep-ext-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-rope-oh-tricep-ext-dark-lime-thumb.webp"),
+  },
+  // Heels curled under the seat. Straight legs are the start.
+  seated_leg_curl: {
+    demo: require("../../assets/exercises/seated-leg-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/seated-leg-curl-dark-lime-thumb.webp"),
+  },
+  // Pads open, outer thighs working. Pads together is the start.
+  hip_abductor_machine: {
+    demo: require("../../assets/exercises/hip-abductor-machine-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hip-abductor-machine-dark-lime-thumb.webp"),
+  },
+  // Handles pressed overhead. Handles at the shoulders is the other pose.
+  machine_shoulder_press: {
+    demo: require("../../assets/exercises/machine-shoulder-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/machine-shoulder-press-dark-lime-thumb.webp"),
+  },
+  // Legs lifted in line with the torso. Legs hanging is the other pose.
+  reverse_hyperextension: {
+    demo: require("../../assets/exercises/reverse-hyperextension-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-hyperextension-dark-lime-thumb.webp"),
+  },
+  // Standing on the box. The lower step is the other pose.
+  dumbbell_step_up: {
+    demo: require("../../assets/exercises/dumbbell-step-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dumbbell-step-up-dark-lime-thumb.webp"),
+  },
+  // Dumbbells lowered toward the chest, elbows bent. Arms long is the other pose.
+  tate_press: {
+    demo: require("../../assets/exercises/tate-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/tate-press-dark-lime-thumb.webp"),
+  },
+  // Bar at the shoulders, elbows bent. Arms long is the open position.
+  ez_bar_preacher_curl: {
+    demo: require("../../assets/exercises/ez-bar-preacher-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/ez-bar-preacher-curl-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
