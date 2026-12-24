@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import {
@@ -42,6 +45,10 @@ export function ToastHost() {
     getCurrentToast,
   );
   const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(
+    insets.bottom,
+    initialWindowMetrics?.insets.bottom ?? 0,
+  );
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -71,7 +78,7 @@ export function ToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.root, { paddingBottom: insets.bottom + spacing.md }]}
+      style={[styles.root, { paddingBottom: bottomInset + spacing.md }]}
     >
       <Animated.View
         key={toast.message}

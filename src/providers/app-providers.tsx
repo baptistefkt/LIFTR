@@ -25,7 +25,7 @@ import { t } from "@/i18n";
 function BootError({ message }: { message: string }) {
   const colors = useColors();
   return (
-    <Screen>
+    <Screen safe>
       <Text style={{ color: colors.danger }}>{message}</Text>
     </Screen>
   );
@@ -122,7 +122,7 @@ export function AppProviders({ children }: Props) {
   if (!convexUrl || !client) {
     return (
       <ThemeProvider>
-        <Screen>
+        <Screen safe>
           <Text>{t("errors.missingConvexUrl")}</Text>
         </Screen>
       </ThemeProvider>
@@ -140,7 +140,7 @@ export function AppProviders({ children }: Props) {
   if (!ready) {
     return (
       <ThemeProvider>
-        <Screen>
+        <Screen safe>
           <SkeletonRows count={4} />
         </Screen>
       </ThemeProvider>

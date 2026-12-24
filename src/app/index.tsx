@@ -14,7 +14,7 @@ export default function Index() {
 
   if (isLoading || (isAuthenticated && profile === undefined)) {
     return (
-      <Screen>
+      <Screen safe>
         <SkeletonRows count={3} />
       </Screen>
     );

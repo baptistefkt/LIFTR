@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
+import {
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Button } from "@/components/button";
 import { IconWell } from "@/components/icon-well";
@@ -19,6 +23,15 @@ const MODAL_CLOSE_MS = 350;
 /** Renders the dialog requested through `showDialog`. Mount once at the root. */
 export function DialogHost() {
   const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(
+    insets.bottom,
+    initialWindowMetrics?.insets.bottom ?? 0,
+  );
+  const topInset = Math.max(
+    insets.top,
+    initialWindowMetrics?.insets.top ?? 0,
+  );
   const dialog = useSyncExternalStore(
     subscribeDialog,
     getCurrentDialog,
@@ -51,7 +64,15 @@ export function DialogHost() {
       navigationBarTranslucent
       onRequestClose={dismiss}
     >
-      <View style={styles.root}>
+      <View
+        style={[
+          styles.root,
+          {
+            paddingTop: spacing.screen + topInset,
+            paddingBottom: spacing.screen + bottomInset,
+          },
+        ]}
+      >
         <Pressable
           accessibilityLabel={t("common.dismiss")}
           style={styles.backdrop}
