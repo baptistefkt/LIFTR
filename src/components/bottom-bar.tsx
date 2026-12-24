@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import {
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
 import { type ColorTokens } from "@/providers/theme-provider";
 import { tabBarOverlayInset, useThemedStyles, spacing } from "@/theme";
 
@@ -22,11 +19,7 @@ type Props = {
  */
 export function BottomBar({ children, edge = "stack" }: Props) {
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const bottomInset = useBottomSafeInset();
   const paddingBottom =
     edge === "tabs"
       ? tabBarOverlayInset(bottomInset) + spacing.sm

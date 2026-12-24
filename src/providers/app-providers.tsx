@@ -19,6 +19,7 @@ import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
 import { SkeletonRows } from "@/components/skeleton";
 import { I18nProvider } from "@/providers/i18n-provider";
+import { ImmersiveProvider } from "@/providers/immersive-provider";
 import { ThemeProvider, useColors } from "@/providers/theme-provider";
 import { t } from "@/i18n";
 
@@ -122,9 +123,11 @@ export function AppProviders({ children }: Props) {
   if (!convexUrl || !client) {
     return (
       <ThemeProvider>
-        <Screen safe>
-          <Text>{t("errors.missingConvexUrl")}</Text>
-        </Screen>
+        <ImmersiveProvider>
+          <Screen safe>
+            <Text>{t("errors.missingConvexUrl")}</Text>
+          </Screen>
+        </ImmersiveProvider>
       </ThemeProvider>
     );
   }
@@ -132,7 +135,9 @@ export function AppProviders({ children }: Props) {
   if (error) {
     return (
       <ThemeProvider>
-        <BootError message={error} />
+        <ImmersiveProvider>
+          <BootError message={error} />
+        </ImmersiveProvider>
       </ThemeProvider>
     );
   }
@@ -140,31 +145,35 @@ export function AppProviders({ children }: Props) {
   if (!ready) {
     return (
       <ThemeProvider>
-        <Screen safe>
-          <SkeletonRows count={4} />
-        </Screen>
+        <ImmersiveProvider>
+          <Screen safe>
+            <SkeletonRows count={4} />
+          </Screen>
+        </ImmersiveProvider>
       </ThemeProvider>
     );
   }
 
   return (
     <ThemeProvider>
-      <ConvexAuthProvider
-        client={client}
-        storage={secureStorage}
-        storageNamespace="liftr"
-        ambientSignIns={[]}
-        api={{
-          refreshSession: api.auth.refreshSession,
-          signOut: api.auth.signOut,
-          isAuthenticated: api.auth.isAuthenticated,
-        }}
-      >
-        <I18nProvider>
-          <SyncWhenSignedIn client={client} />
-          {children}
-        </I18nProvider>
-      </ConvexAuthProvider>
+      <ImmersiveProvider>
+        <ConvexAuthProvider
+          client={client}
+          storage={secureStorage}
+          storageNamespace="liftr"
+          ambientSignIns={[]}
+          api={{
+            refreshSession: api.auth.refreshSession,
+            signOut: api.auth.signOut,
+            isAuthenticated: api.auth.isAuthenticated,
+          }}
+        >
+          <I18nProvider>
+            <SyncWhenSignedIn client={client} />
+            {children}
+          </I18nProvider>
+        </ConvexAuthProvider>
+      </ImmersiveProvider>
     </ThemeProvider>
   );
 }

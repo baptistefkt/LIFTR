@@ -6,11 +6,10 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { ReactNode } from "react";
-import {
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomBar } from "@/components/bottom-bar";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
+import { useImmersiveChrome } from "@/providers/immersive-provider";
 import { type ColorTokens } from "@/providers/theme-provider";
 import { tabBarOverlayInset, useThemedStyles, spacing } from "@/theme";
 
@@ -45,19 +44,15 @@ export function Screen({
 }: Props) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const immersive = useImmersiveChrome();
+  const bottomInset = useBottomSafeInset();
   const hasFooter = footer != null;
   const tabOverlay = tabBarOverlayInset(bottomInset);
+  // Android immersive workouts drop the nav-bar inset; keep cutout padding.
+  const androidImmersive = immersive && Platform.OS === "android";
   const paddingStyle = {
     paddingTop:
       (safe || safeTop ? insets.top : 0) + (padded ? spacing.md : 0),
-    // Full-screen/safe layouts own the home indicator. Tab roots draw behind
-    // the translucent tab bar, so they pad tab-bar height + system inset.
-    // Stack screens with a header: iOS adjusts the scroll inset automatically,
-    // Android (edge-to-edge) does not, so content ran under the nav bar.
     paddingBottom:
       (safe && !hasFooter ? bottomInset : 0) +
       (safeTop && !hasFooter ? tabOverlay : 0) +
@@ -66,6 +61,10 @@ export function Screen({
         : 0) +
       (padded ? spacing.lg : 0),
     paddingHorizontal: padded ? spacing.screen : 0,
+    paddingLeft:
+      (padded ? spacing.screen : 0) + (androidImmersive ? insets.left : 0),
+    paddingRight:
+      (padded ? spacing.screen : 0) + (androidImmersive ? insets.right : 0),
     gap: padded ? spacing.md : 0,
   };
 

@@ -17,10 +17,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import {
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
 import { useT } from "@/providers/i18n-provider";
 import { type ColorTokens } from "@/providers/theme-provider";
 import { useThemedStyles, motion, radius, spacing } from "@/theme";
@@ -53,17 +50,13 @@ export function Sheet({
 }: Props) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(visible);
 
   const translateY = useSharedValue(height);
   const backdrop = useSharedValue(0);
 
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const bottomInset = useBottomSafeInset();
   const maxHeight =
     size === "full" ? height * 0.92 : size === "half" ? height * 0.55 : undefined;
 

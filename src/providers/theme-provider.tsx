@@ -18,9 +18,7 @@ export function ThemeProvider({ children }: Props) {
   return (
     <ThemeContext.Provider value={colors}>
       <StatusBar style="light" />
-      {Platform.OS === "android" ? (
-        <NavigationBar style="light" hidden={false} />
-      ) : null}
+      {Platform.OS === "android" ? <NavigationBar style="light" /> : null}
       {children}
     </ThemeContext.Provider>
   );

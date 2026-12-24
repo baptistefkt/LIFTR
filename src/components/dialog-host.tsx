@@ -4,6 +4,7 @@ import {
   initialWindowMetrics,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { Button } from "@/components/button";
 import { IconWell } from "@/components/icon-well";
@@ -24,10 +25,7 @@ const MODAL_CLOSE_MS = 350;
 export function DialogHost() {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const bottomInset = useBottomSafeInset();
   const topInset = Math.max(
     insets.top,
     initialWindowMetrics?.insets.top ?? 0,

@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { usePathname } from "expo-router";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import {
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import {
@@ -52,12 +49,8 @@ export function ToastHost() {
     getCurrentToast,
     getCurrentToast,
   );
-  const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const bottomInset = useBottomSafeInset();
   const tabClearance = isTabPath(pathname) ? tabBarContentHeight : 0;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
