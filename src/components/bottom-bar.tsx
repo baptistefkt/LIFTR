@@ -5,13 +5,13 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { type ColorTokens } from "@/providers/theme-provider";
-import { useThemedStyles, spacing } from "@/theme";
+import { tabBarOverlayInset, useThemedStyles, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
   /**
    * `stack` clears the home indicator (modal/stack screens).
-   * `tabs` sits above NativeTabs — only needs a small gap, not another inset.
+   * `tabs` sits above the translucent tab bar and system inset.
    */
   edge?: "stack" | "tabs";
 };
@@ -28,7 +28,9 @@ export function BottomBar({ children, edge = "stack" }: Props) {
     initialWindowMetrics?.insets.bottom ?? 0,
   );
   const paddingBottom =
-    edge === "tabs" ? spacing.sm : bottomInset + spacing.sm;
+    edge === "tabs"
+      ? tabBarOverlayInset(bottomInset) + spacing.sm
+      : bottomInset + spacing.sm;
   return (
     <View style={[styles.bar, { paddingBottom }]}>
       {children}

@@ -10,8 +10,9 @@ export default function TabsLayout() {
   return (
     <NativeTabs
       tintColor={colors.accent}
-      backgroundColor={colors.bg}
-      shadowColor={colors.hairline}
+      backgroundColor={colors.tabBar}
+      blurEffect="systemChromeMaterialDark"
+      shadowColor="transparent"
       indicatorColor={colors.accentSoft}
       rippleColor={colors.accentSoft}
       labelVisibilityMode="labeled"
@@ -31,16 +32,17 @@ export default function TabsLayout() {
         default: colors.textMuted,
         selected: colors.accent,
       }}
+      // Keep the translucent chrome even when a list is scrolled to the edge.
       disableTransparentOnScrollEdge
     >
-      <NativeTabs.Trigger name="home">
+      <NativeTabs.Trigger name="home" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>{t("tabs.home")}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: "house", selected: "house.fill" }}
           md="home"
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="programs">
+      <NativeTabs.Trigger name="programs" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>
           {t("tabs.programs")}
         </NativeTabs.Trigger.Label>
@@ -49,7 +51,7 @@ export default function TabsLayout() {
           md="layers"
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="progress">
+      <NativeTabs.Trigger name="progress" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>
           {t("tabs.progress")}
         </NativeTabs.Trigger.Label>
@@ -58,7 +60,7 @@ export default function TabsLayout() {
           md="bar_chart"
         />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="profile">
+      <NativeTabs.Trigger name="profile" disableAutomaticContentInsets>
         <NativeTabs.Trigger.Label>
           {t("tabs.profile")}
         </NativeTabs.Trigger.Label>
