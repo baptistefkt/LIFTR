@@ -698,4 +698,64 @@ export const exerciseGuidesFr = {
     execution:
       "Allongez-vous sur le dos, les bras vers le haut et les genoux au-dessus des hanches, et gainez pour garder le bas du dos au sol. Rapprochez un bras et le genou opposé, puis revenez et changez. Ne laissez pas le bas du dos se cambrer ni les côtes s’ouvrir.",
   },
+  db_alternate_bicep_curl: {
+    description:
+      "Curl haltères debout en alternant les bras, pour les biceps.",
+    execution:
+      "Tenez-vous droit, un haltère dans chaque main, paumes vers l’avant. Montez un haltère vers l’épaule sans balancer le buste, redescendez-le en contrôle, puis changez de bras.",
+  },
+  floor_press: {
+    description:
+      "Développé à la barre allongé au sol, amplitude limitée pour ménager les épaules.",
+    execution:
+      "Allongez-vous au sol, genoux fléchis, barre au-dessus de la poitrine. Descendez jusqu’à ce que les bras touchent le sol, marquez une courte pause, puis poussez sans rebond.",
+  },
+  v_bar_pulldown: {
+    description:
+      "Tirage vertical assis à la poulie avec une poignée en V, pour les dorsaux.",
+    execution:
+      "Asseyez-vous droit et saisissez la poignée en V. Tirez-la vers le haut de la poitrine en abaissant les coudes, puis remontez lentement jusqu’à l’extension des bras.",
+  },
+  egyptian_cable_lateral_raise: {
+    description:
+      "Élévation latérale unilatérale à la poulie, buste incliné à l’opposé, pour le deltoïde latéral.",
+    execution:
+      "Tenez le montant de la poulie avec la main libre et inclinez-vous vers l’extérieur. Montez le bras de travail sur le côté jusqu’à hauteur d’épaule, puis redescendez en contrôle sans bouger le buste.",
+  },
+  reverse_barbell_curl: {
+    description:
+      "Curl à la barre en prise pronation, pour les avant-bras et le brachial.",
+    execution:
+      "Tenez-vous droit, barre en pronation. Montez la barre en gardant les poignets droits, puis redescendez lentement sans élan.",
+  },
+  spider_curl: {
+    description:
+      "Curl allongé face contre un banc incliné, pour isoler les biceps.",
+    execution:
+      "Allongez-vous face contre le banc incliné, bras pendants. Montez la barre EZ sans bouger les bras, contractez, puis redescendez complètement.",
+  },
+  dragon_flag: {
+    description:
+      "Mouvement de gainage avancé, corps aligné en appui sur le haut du dos.",
+    execution:
+      "Allongez-vous sur un banc et tenez-le derrière la tête. Montez le corps en ligne droite en appui sur le haut du dos, puis redescendez lentement sans laisser les hanches s’affaisser.",
+  },
+  butt_kicks: {
+    description:
+      "Exercice cardio qui ramène les talons vers les fessiers.",
+    execution:
+      "Trottez sur place et ramenez chaque talon vers les fessiers en alternant les jambes. Gardez le buste droit et posez les pieds légèrement.",
+  },
+  march_in_place: {
+    description:
+      "Marche sur place facile pour élever le rythme cardiaque et échauffer les hanches.",
+    execution:
+      "Marchez sur place en montant les genoux vers la hauteur des hanches et en balançant le bras opposé. Gardez un rythme régulier et le buste droit.",
+  },
+  inchworms: {
+    description:
+      "Marche des mains jusqu’à la planche puis retour, pour échauffer ischio-jambiers, épaules et gainage.",
+    execution:
+      "Debout, penchez-vous et posez les mains au sol. Avancez les mains jusqu’à la position de planche, puis ramenez-les vers les pieds et relevez-vous.",
+  },
 } as const;

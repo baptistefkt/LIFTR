@@ -625,6 +625,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/dead-bug-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dead-bug-dark-lime-thumb.webp"),
   },
+  // Dumbbell at the shoulder, elbow bent. Arm hanging is the open position.
+  db_alternate_bicep_curl: {
+    demo: require("../../assets/exercises/db-alternate-bicep-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/db-alternate-bicep-curl-dark-lime-thumb.webp"),
+  },
+  // Upper arms on the floor, elbows bent. Lockout is the open position.
+  floor_press: {
+    demo: require("../../assets/exercises/floor-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/floor-press-dark-lime-thumb.webp"),
+  },
+  // Handle at the upper chest, elbows down. Arms overhead is the open position.
+  v_bar_pulldown: {
+    demo: require("../../assets/exercises/v-bar-pulldown-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/v-bar-pulldown-dark-lime-thumb.webp"),
+  },
+  // Arm raised to the side while leaning away. Arm down is the open position.
+  egyptian_cable_lateral_raise: {
+    demo: require("../../assets/exercises/egyptian-cable-lateral-raise-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/egyptian-cable-lateral-raise-dark-lime-thumb.webp"),
+  },
+  // Bar at the chest, elbows bent. Arms down is the open position.
+  reverse_barbell_curl: {
+    demo: require("../../assets/exercises/reverse-barbell-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-barbell-curl-dark-lime-thumb.webp"),
+  },
+  // Bar at the shoulders, elbows bent. Arms hanging is the open position.
+  spider_curl: {
+    demo: require("../../assets/exercises/spider-curl-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/spider-curl-dark-lime-thumb.webp"),
+  },
+  // Body lowered in a straight line. The upright hold is the other pose.
+  dragon_flag: {
+    demo: require("../../assets/exercises/dragon-flag-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dragon-flag-dark-lime-thumb.webp"),
+  },
+  // Heel kicked toward the glute. The other stride is the matching pose.
+  butt_kicks: {
+    demo: require("../../assets/exercises/butt-kicks-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/butt-kicks-dark-lime-thumb.webp"),
+  },
+  // Opposite knee marched up. The other stride is the matching pose.
+  march_in_place: {
+    demo: require("../../assets/exercises/march-in-place-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/march-in-place-dark-lime-thumb.webp"),
+  },
+  // Hands walked out to a plank. Standing hinged is the other pose.
+  inchworms: {
+    demo: require("../../assets/exercises/inchworms-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/inchworms-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
