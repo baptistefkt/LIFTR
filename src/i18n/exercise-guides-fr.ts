@@ -656,4 +656,46 @@ export const exerciseGuidesFr = {
     execution:
       "Allongez-vous sur le côté, jambes longues et hanches empilées. Levez la jambe du dessus sans basculer le bassin vers l’arrière, marquez une pause, puis redescendez en contrôle. Changez de côté après la série. Ne balancez pas la jambe et ne laissez pas la hanche du dessus s’ouvrir.",
   },
+  overhead_tricep_extension: {
+    description:
+      "Bras au-dessus de la tête, vous tendez les coudes puis vous les laissez se plier pour isoler les triceps.",
+    execution:
+      "Tenez-vous droit ou asseyez-vous, la charge derrière la tête et les coudes vers l’avant. Tendez les bras au-dessus de la tête, marquez une pause, puis redescendez en contrôle. Gardez les coudes sans trop les ouvrir, et ne cambrez pas le bas du dos ni ne balancez le buste.",
+  },
+  bodyweight_squat_pulse: {
+    description:
+      "Vous restez en squat peu profond et pulsez de quelques centimètres pour échauffer quadriceps, fessiers et genoux.",
+    execution:
+      "Descendez dans un squat confortable, poitrine haute et genoux dans l’axe des orteils. Restez bas et pulsez de quelques centimètres, talons au sol. Ne rebondissez pas haut et ne laissez pas les genoux rentrer.",
+  },
+  reverse_lunge_pulse: {
+    description:
+      "Vous reculez en fente et pulsez doucement pour échauffer quadriceps, fessiers et hanches.",
+    execution:
+      "Tenez-vous droit, reculez un pied et descendez jusqu’à plier les deux genoux. Restez en fente et pulsez de quelques centimètres, puis revenez et changez de côté. Gardez le genou avant dans l’axe des orteils, et ne décollez pas le talon avant.",
+  },
+  jump_rope_easy_bounce: {
+    description:
+      "Vous faites de petits rebonds légers avec une corde, ou vous la mimez, pour échauffer mollets et chevilles.",
+    execution:
+      "Tenez-vous droit, les coudes près du corps, et rebondissez juste assez pour laisser passer la corde, ou mimez le même rythme. Réceptionnez souplement sur l’avant des pieds et gardez les sauts petits. Ne sautez pas haut et ne tapez pas les pieds au sol.",
+  },
+  bird_dog_hold: {
+    description:
+      "À quatre pattes, vous tendez le bras et la jambe opposés et tenez une ligne longue en gardant les hanches stables.",
+    execution:
+      "Placez les mains sous les épaules et les genoux sous les hanches, puis gainez. Tendez un bras devant et la jambe opposée derrière jusqu’à ce qu’ils soient longs, puis tenez en respirant régulièrement. Gardez les hanches à niveau, et ne tournez pas le bassin ni ne laissez le bas du dos s’affaisser.",
+  },
+  hollow_rock: {
+    description:
+      "Allongé sur le dos en forme hollow, vous balancez doucement en gardant le bas du dos plaqué.",
+    execution:
+      "Allongez-vous sur le dos, plaquez le bas du dos au sol, et décollez un peu les épaules et les jambes. Tenez cette forme hollow et balancez-vous souplement depuis les hanches, en respirant régulièrement. Ne laissez pas le bas du dos se cambrer ni les côtes s’ouvrir.",
+  },
+  dead_bug_cross: {
+    description:
+      "Allongé sur le dos, vous rapprochez le bras et le genou opposés pour charger les abdos avec une légère rotation.",
+    execution:
+      "Allongez-vous sur le dos, les bras vers le haut et les genoux au-dessus des hanches, et gainez pour garder le bas du dos au sol. Rapprochez un bras et le genou opposé, puis revenez et changez. Ne laissez pas le bas du dos se cambrer ni les côtes s’ouvrir.",
+  },
 } as const;

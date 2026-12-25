@@ -590,6 +590,41 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/side-lying-leg-raise-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/side-lying-leg-raise-dark-lime-thumb.webp"),
   },
+  // Shared with cable_rope_oh_tricep_ext: same overhead elbow path.
+  overhead_tricep_extension: {
+    demo: require("../../assets/exercises/cable-rope-oh-tricep-ext-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cable-rope-oh-tricep-ext-dark-lime-thumb.webp"),
+  },
+  // Shared with bodyweight_squat: same squat shape, pulsed in the hole.
+  bodyweight_squat_pulse: {
+    demo: require("../../assets/exercises/bodyweight-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bodyweight-squat-dark-lime-thumb.webp"),
+  },
+  // Shared with reverse_lunge: same split stance, pulsed at the bottom.
+  reverse_lunge_pulse: {
+    demo: require("../../assets/exercises/reverse-lunge-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/reverse-lunge-dark-lime-thumb.webp"),
+  },
+  // Shared with jump_rope: same small bounce under the rope.
+  jump_rope_easy_bounce: {
+    demo: require("../../assets/exercises/jump-rope-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/jump-rope-dark-lime-thumb.webp"),
+  },
+  // Shared with bird_dog: same opposite arm and leg reach, held long.
+  bird_dog_hold: {
+    demo: require("../../assets/exercises/bird-dog-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bird-dog-dark-lime-thumb.webp"),
+  },
+  // Shared with hollow_body_hold: same hollow shape, rocked gently.
+  hollow_rock: {
+    demo: require("../../assets/exercises/hollow-body-hold-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hollow-body-hold-dark-lime-thumb.webp"),
+  },
+  // Shared with dead_bug: same tabletop start, opposite arm and knee meet.
+  dead_bug_cross: {
+    demo: require("../../assets/exercises/dead-bug-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/dead-bug-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

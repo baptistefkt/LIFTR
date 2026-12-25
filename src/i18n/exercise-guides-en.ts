@@ -657,4 +657,46 @@ export const exerciseGuidesEn = {
     execution:
       "Lie on your side with the legs long and the hips stacked. Lift the top leg without rolling the pelvis back, pause, then lower with control. Switch sides after the set. Don’t swing the leg or let the top hip roll open.",
   },
+  overhead_tricep_extension: {
+    description:
+      "With the arms overhead, you straighten the elbows and let them bend again to isolate the triceps.",
+    execution:
+      "Stand or sit tall with the weight behind the head and the elbows pointing forward. Straighten the arms overhead, pause, then lower under control. Keep the elbows from flaring, and don’t arch the lower back or swing the torso.",
+  },
+  bodyweight_squat_pulse: {
+    description:
+      "You hold a shallow squat and pulse a few centimeters to warm the quads, glutes, and knees.",
+    execution:
+      "Sit into a comfortable squat with the chest tall and the knees tracking over the toes. Stay low and pulse up and down a few centimeters, keeping the heels down. Don’t bounce high or let the knees cave in.",
+  },
+  reverse_lunge_pulse: {
+    description:
+      "You step back into a lunge and pulse gently to warm the quads, glutes, and hips.",
+    execution:
+      "Stand tall, step one foot back, and lower until both knees are bent. Stay in the lunge and pulse a few centimeters, then return and switch sides. Keep the front knee tracking over the toes, and don’t let the front heel lift.",
+  },
+  jump_rope_easy_bounce: {
+    description:
+      "You make small easy bounces with a rope, or mime the rope, to warm the calves and ankles.",
+    execution:
+      "Stand tall with the elbows close and bounce just high enough to clear the rope, or mime the same rhythm. Land softly on the balls of the feet and keep the jumps small. Don’t jump high or slap the feet down.",
+  },
+  bird_dog_hold: {
+    description:
+      "On all fours, you reach the opposite arm and leg and hold a long line while the hips stay square.",
+    execution:
+      "Set the hands under the shoulders and the knees under the hips, and brace. Reach one arm forward and the opposite leg back until both are long, then hold and breathe steadily. Keep the hips level, and don’t rotate the pelvis or let the lower back sag.",
+  },
+  hollow_rock: {
+    description:
+      "Lying on your back in a hollow shape, you rock gently while the lower back stays pressed down.",
+    execution:
+      "Lie on your back, press the lower back into the floor, and lift the shoulders and legs a little. Hold that hollow shape and rock smoothly from the hips, breathing steadily. Don’t let the lower back arch or the ribs flare.",
+  },
+  dead_bug_cross: {
+    description:
+      "Lying on your back, you reach the opposite arm and knee toward each other to load the abs with a light rotation.",
+    execution:
+      "Lie on your back with the arms up and the knees over the hips, and brace so the lower back stays down. Reach one arm and the opposite knee toward each other, then return and switch. Don’t let the lower back arch or the ribs flare.",
+  },
 } as const;
