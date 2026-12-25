@@ -6,13 +6,12 @@ import {
   type ViewStyle,
 } from "react-native";
 import type { ReactNode } from "react";
-import {
-  initialWindowMetrics,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomBar } from "@/components/bottom-bar";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
+import { useImmersiveChrome } from "@/providers/immersive-provider";
 import { type ColorTokens } from "@/providers/theme-provider";
-import { useThemedStyles, spacing } from "@/theme";
+import { tabBarOverlayInset, useThemedStyles, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;
@@ -23,8 +22,9 @@ type Props = {
   /** Pad for the notch and home indicator when there is no navigation header. */
   safe?: boolean;
   /**
-   * Pad the status bar / notch. Use on Android native-tab screens (no stack
-   * header). Native tabs already apply the bottom inset on Android.
+   * Pad the status bar / notch. Use on native-tab screens (no stack header).
+   * Tab content draws behind the translucent tab bar, so the bottom inset
+   * also clears the tab bar plus the system home indicator / nav bar.
    */
   safeTop?: boolean;
   /** Sticky CTA area pinned in the thumb zone; owns the bottom inset. */
@@ -44,31 +44,33 @@ export function Screen({
 }: Props) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(
-    insets.bottom,
-    initialWindowMetrics?.insets.bottom ?? 0,
-  );
+  const immersive = useImmersiveChrome();
+  const bottomInset = useBottomSafeInset();
   const hasFooter = footer != null;
+  const tabOverlay = tabBarOverlayInset(bottomInset);
+  // Android immersive workouts drop the nav-bar inset; keep cutout padding.
+  const androidImmersive = immersive && Platform.OS === "android";
   const paddingStyle = {
     paddingTop:
       (safe || safeTop ? insets.top : 0) + (padded ? spacing.md : 0),
-    // Full-screen/safe layouts own the home indicator. Native tab scenes already
-    // get a bottom SafeAreaView on Android, so they only need content spacing.
-    // Stack screens with a header: iOS adjusts the scroll inset automatically,
-    // Android (edge-to-edge) does not, so content ran under the nav bar.
     paddingBottom:
       (safe && !hasFooter ? bottomInset : 0) +
+      (safeTop && !hasFooter ? tabOverlay : 0) +
       (!safe && !safeTop && !hasFooter && Platform.OS === "android"
         ? bottomInset
         : 0) +
       (padded ? spacing.lg : 0),
     paddingHorizontal: padded ? spacing.screen : 0,
+    paddingLeft:
+      (padded ? spacing.screen : 0) + (androidImmersive ? insets.left : 0),
+    paddingRight:
+      (padded ? spacing.screen : 0) + (androidImmersive ? insets.right : 0),
     gap: padded ? spacing.md : 0,
   };
 
   const body = scroll ? (
     <ScrollView
-      contentInsetAdjustmentBehavior={safe ? "never" : "automatic"}
+      contentInsetAdjustmentBehavior={safe || safeTop ? "never" : "automatic"}
       automaticallyAdjustKeyboardInsets
       scrollEnabled={scrollEnabled}
       keyboardShouldPersistTaps="handled"
@@ -89,7 +91,7 @@ export function Screen({
   return (
     <View style={styles.root}>
       {body}
-      {/* Tab roots use safeTop; NativeTabs already clear the home indicator. */}
+      {/* Tab roots draw behind the tab bar; the footer must clear it too. */}
       <BottomBar edge={safeTop ? "tabs" : "stack"}>{footer}</BottomBar>
     </View>
   );

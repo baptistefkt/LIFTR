@@ -17,14 +17,17 @@ import {
   Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import * as SystemUI from "expo-system-ui";
 import { AppProviders } from "@/providers/app-providers";
 import { DialogHost } from "@/components/dialog-host";
 import { ToastHost } from "@/components/toast-host";
 import { useColors } from "@/providers/theme-provider";
+import { colors } from "@/theme/colors";
 import { stackScreenOptions } from "@/theme/navigation";
 import { t } from "@/i18n";
 
 void SplashScreen.preventAutoHideAsync();
+void SystemUI.setBackgroundColorAsync(colors.bg);
 
 function isSessionPath(pathname: string): boolean {
   return pathname === "/session" || pathname.endsWith("/session");
@@ -81,7 +84,7 @@ export default function RootLayout() {
   if (!fontsReady) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <AppProviders>
         <RootNavigation />
         <ToastHost />

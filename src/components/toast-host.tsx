@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { usePathname } from "expo-router";
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useBottomSafeInset } from "@/hooks/use-bottom-safe-inset";
 import { Icon, icons } from "@/components/icon";
 import { Text } from "@/components/text";
 import {
@@ -12,7 +13,14 @@ import {
   type ToastTone,
 } from "@/lib/toast";
 import { useColors, type ColorTokens } from "@/providers/theme-provider";
-import { useThemedStyles, motion, radius, spacing } from "@/theme";
+import {
+  isTabPath,
+  tabBarContentHeight,
+  useThemedStyles,
+  motion,
+  radius,
+  spacing,
+} from "@/theme";
 
 function toneBorder(colors: ColorTokens): Record<ToastTone, string> {
   return {
@@ -41,7 +49,9 @@ export function ToastHost() {
     getCurrentToast,
     getCurrentToast,
   );
-  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const bottomInset = useBottomSafeInset();
+  const tabClearance = isTabPath(pathname) ? tabBarContentHeight : 0;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -71,7 +81,10 @@ export function ToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.root, { paddingBottom: insets.bottom + spacing.md }]}
+      style={[
+        styles.root,
+        { paddingBottom: bottomInset + tabClearance + spacing.md },
+      ]}
     >
       <Animated.View
         key={toast.message}

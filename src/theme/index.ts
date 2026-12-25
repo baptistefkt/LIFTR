@@ -4,6 +4,7 @@ import { typography } from "./typography";
 import { radius } from "./radius";
 import { elevation } from "./shadows";
 import { motion } from "./motion";
+import { tabBarContentHeight } from "./tab-bar";
 
 export {
   colors,
@@ -19,7 +20,9 @@ export {
   radius,
   elevation,
   motion,
+  tabBarContentHeight,
 };
+export { isTabPath, tabBarOverlayInset } from "./tab-bar";
 
 export const theme = {
   colors,
@@ -28,4 +31,5 @@ export const theme = {
   radius,
   elevation,
   motion,
+  tabBarContentHeight,
 } as const;
