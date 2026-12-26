@@ -759,4 +759,64 @@ export const exerciseGuidesEn = {
     execution:
       "From standing, hinge and place the hands on the floor. Walk the hands forward to a plank, then walk them back toward the feet and stand up.",
   },
+  standing_march_brace: {
+    description:
+      "Marching on the spot with the core braced to warm up the hips and raise the heart rate.",
+    execution:
+      "Stand tall and brace your abs as if preparing for a light punch. March in place, lifting the knees toward hip height and swinging the opposite arm, keeping the ribs down and the torso steady.",
+  },
+  skater_hops: {
+    description:
+      "Side-to-side hops that warm up the glutes, hips and ankles.",
+    execution:
+      "Hop sideways onto one leg and land softly with the knee bent, letting the other leg swing behind. Push off to hop to the other side and keep a smooth, controlled rhythm.",
+  },
+  inchworm_walk: {
+    description:
+      "Walk the hands out to a plank and the feet back in to warm the hamstrings, shoulders and core.",
+    execution:
+      "From standing, hinge and place the hands on the floor. Walk the hands forward to a plank, then walk the feet toward the hands with the legs as straight as you can, and repeat forward.",
+  },
+  open_books: {
+    description:
+      "Side-lying rotation that opens the upper back and chest.",
+    execution:
+      "Lie on your side with the hips and knees bent and arms extended in front, palms together. Keeping the knees down, open the top arm across the body and rotate the chest toward the floor, then return and repeat.",
+  },
+  cross_body_shoulder_stretch: {
+    description:
+      "Standing stretch for the back of the shoulder.",
+    execution:
+      "Bring one arm straight across your chest. Use the other forearm to gently pull it closer, keeping the shoulder down. Hold, then switch sides.",
+  },
+  scapular_push_up: {
+    description:
+      "Plank movement of the shoulder blades with straight arms, activating the serratus.",
+    execution:
+      "Hold a high plank with arms straight. Let the shoulder blades squeeze together as the chest sinks slightly, then push the floor away to spread them apart. Keep the elbows locked and the body straight.",
+  },
+  push_up_plus: {
+    description:
+      "Push-up followed by an extra push that spreads the shoulder blades, working the serratus.",
+    execution:
+      "Lower into a push-up and press back up to straight arms. At the top, push the floor away a little more so the upper back rounds and the shoulder blades spread apart, then return.",
+  },
+  band_pull_aparts: {
+    description:
+      "Band pull that activates the rear shoulders and upper back.",
+    execution:
+      "Hold a band in front of you at shoulder height with straight arms. Pull it apart by moving the hands out to the sides, squeezing the shoulder blades together, then return under control.",
+  },
+  band_dislocates: {
+    description:
+      "Overhead pass of a band or stick to mobilise the shoulders.",
+    execution:
+      "Hold a band or stick with a wide grip in front of your thighs, arms straight. Raise it overhead and continue behind your back as far as is comfortable, then return the same way. Keep the arms straight throughout.",
+  },
+  band_pass_through: {
+    description:
+      "Passing a band or stick from front to back overhead to mobilise the shoulders.",
+    execution:
+      "Hold a band or stick with a wide grip in front of your thighs, arms straight. Pass it overhead and down behind your back without bending the elbows, then bring it back to the front.",
+  },
 } as const;

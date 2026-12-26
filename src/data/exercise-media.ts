@@ -675,6 +675,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/inchworms-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/inchworms-dark-lime-thumb.webp"),
   },
+  // Opposite knee marched up with the trunk braced. The other stride is the matching pose.
+  standing_march_brace: {
+    demo: require("../../assets/exercises/standing-march-brace-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/standing-march-brace-dark-lime-thumb.webp"),
+  },
+  // Landing on one leg. The other side is the matching pose.
+  skater_hops: {
+    demo: require("../../assets/exercises/skater-hops-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/skater-hops-dark-lime-thumb.webp"),
+  },
+  // Hands walked out to a plank. Standing hinged is the start.
+  inchworm_walk: {
+    demo: require("../../assets/exercises/inchworm-walk-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/inchworm-walk-dark-lime-thumb.webp"),
+  },
+  // Top arm opened across the body. Arms stacked in front is the other pose.
+  open_books: {
+    demo: require("../../assets/exercises/open-books-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/open-books-dark-lime-thumb.webp"),
+  },
+  // Arm pulled across the chest. The arm at the side is the other pose.
+  cross_body_shoulder_stretch: {
+    demo: require("../../assets/exercises/cross-body-shoulder-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cross-body-shoulder-stretch-dark-lime-thumb.webp"),
+  },
+  // Shoulder blades squeezed together. Spread apart is the other pose.
+  scapular_push_up: {
+    demo: require("../../assets/exercises/scapular-push-up-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/scapular-push-up-dark-lime-thumb.webp"),
+  },
+  // Extra push at the top of the plank. The lowered push-up is another pose.
+  push_up_plus: {
+    demo: require("../../assets/exercises/push-up-plus-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/push-up-plus-dark-lime-thumb.webp"),
+  },
+  // Band pulled apart. Hands together is the other pose.
+  band_pull_aparts: {
+    demo: require("../../assets/exercises/band-pull-aparts-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-pull-aparts-dark-lime-thumb.webp"),
+  },
+  // Band passed overhead. Band in front of the thighs is the start.
+  band_dislocates: {
+    demo: require("../../assets/exercises/band-dislocates-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-dislocates-dark-lime-thumb.webp"),
+  },
+  // Band passed behind the back. Band in front of the thighs is the start.
+  band_pass_through: {
+    demo: require("../../assets/exercises/band-pass-through-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-pass-through-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */
