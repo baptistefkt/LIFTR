@@ -775,6 +775,61 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/band-lat-stretch-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/band-lat-stretch-dark-lime-thumb.webp"),
   },
+  // Hinge: hips back, torso inclined. Standing is the other pose.
+  bodyweight_good_morning: {
+    demo: require("../../assets/exercises/bodyweight-good-morning-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/bodyweight-good-morning-dark-lime-thumb.webp"),
+  },
+  // Deep squat against the band. Standing is the other pose.
+  band_squat: {
+    demo: require("../../assets/exercises/band-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-squat-dark-lime-thumb.webp"),
+  },
+  // Lower back pressed into the floor. The resting curve is the other pose.
+  pelvic_tilt: {
+    demo: require("../../assets/exercises/pelvic-tilt-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/pelvic-tilt-dark-lime-thumb.webp"),
+  },
+  // Hands pressed forward against the band. Hands at the chest is the other pose.
+  band_pallof_press: {
+    demo: require("../../assets/exercises/band-pallof-press-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-pallof-press-dark-lime-thumb.webp"),
+  },
+  // Opposite arm and leg extended while holding the band. Tabletop is the other pose.
+  band_dead_bug: {
+    demo: require("../../assets/exercises/band-dead-bug-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-dead-bug-dark-lime-thumb.webp"),
+  },
+  // Head tilted toward one shoulder. Upright is the other pose.
+  neck_side_stretch: {
+    demo: require("../../assets/exercises/neck-side-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/neck-side-stretch-dark-lime-thumb.webp"),
+  },
+  // Back rounded on all fours. Neutral spine is the other pose.
+  cat_stretch_reach: {
+    demo: require("../../assets/exercises/cat-stretch-reach-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cat-stretch-reach-dark-lime-thumb.webp"),
+  },
+  // Static standing knee hug.
+  knee_hugs: {
+    demo: require("../../assets/exercises/knee-hugs-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/knee-hugs-dark-lime-thumb.webp"),
+  },
+  // Static wrist flexor stretch, palm up.
+  wrist_flexor_stretch: {
+    demo: require("../../assets/exercises/wrist-flexor-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/wrist-flexor-stretch-dark-lime-thumb.webp"),
+  },
+  // Static wrist extensor stretch, fingers pointing down.
+  wrist_extensor_stretch: {
+    demo: require("../../assets/exercises/wrist-extensor-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/wrist-extensor-stretch-dark-lime-thumb.webp"),
+  },
+  // Static side-lying knee-to-elbow crunch.
+  knee_to_elbow: {
+    demo: require("../../assets/exercises/knee-to-elbow-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/knee-to-elbow-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

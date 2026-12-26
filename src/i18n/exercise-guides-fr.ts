@@ -878,4 +878,70 @@ export const exerciseGuidesFr = {
     execution:
       "Placez-vous à quatre pattes. Reculez les hanches vers les talons et allongez les bras vers l’avant au sol jusqu’à sentir l’étirement sur les côtés du dos.",
   },
+  bodyweight_good_morning: {
+    description:
+      "Charnière de hanche debout avec une barre légère ou un bâton sur le haut du dos.",
+    execution:
+      "Tenez-vous droit, la barre sur le haut du dos, genoux légèrement fléchis. Reculez les hanches et penchez le buste en gardant le dos plat, puis poussez les hanches vers l’avant pour vous redresser.",
+  },
+  band_squat: {
+    description:
+      "Squat au poids du corps avec un élastique sous les pieds et sur les épaules.",
+    execution:
+      "Placez-vous sur l’élastique, pieds à largeur d’épaules, et tenez les extrémités aux épaules. Descendez en reculant les hanches, puis remontez contre l’élastique en gardant la poitrine haute.",
+  },
+  pelvic_tilt: {
+    description:
+      "Bascule du bassin allongé pour mobiliser doucement le bas du dos.",
+    execution:
+      "Allongez-vous sur le dos, genoux fléchis et pieds à plat. Plaquez le bas du dos au sol en basculant le bassin, puis relâchez pour retrouver la courbe de départ.",
+  },
+  band_pallof_press: {
+    description:
+      "Press anti-rotation avec un élastique ancré sur le côté.",
+    execution:
+      "Placez-vous de profil par rapport à l’ancrage, élastique tenu contre la poitrine. Tendez les mains devant vous sans laisser le buste tourner, puis ramenez-les contre la poitrine.",
+  },
+  band_dead_bug: {
+    description:
+      "Dead bug avec un élastique tenu au-dessus de la tête pour plus de tension au centre.",
+    execution:
+      "Allongez-vous sur le dos, bras tendus tenant l’élastique, genoux au-dessus des hanches. Allongez une jambe en gardant le bas du dos au sol, puis revenez et changez de côté.",
+  },
+  neck_side_stretch: {
+    description:
+      "Inclinaison latérale du cou debout pour étirer le côté opposé.",
+    execution:
+      "Tenez-vous droit, épaules relâchées. Inclinez une oreille vers l’épaule jusqu’à sentir l’étirement sur le côté opposé du cou, puis revenez et changez de côté.",
+  },
+  cat_stretch_reach: {
+    description:
+      "Étirement du chat à quatre pattes qui arrondit le haut du dos.",
+    execution:
+      "Placez-vous à quatre pattes, mains sous les épaules et genoux sous les hanches. Poussez le sol et arrondissez le dos vers le haut, puis revenez en position neutre.",
+  },
+  knee_hugs: {
+    description:
+      "Genou ramené contre la poitrine debout pour ouvrir la hanche et étirer le fessier.",
+    execution:
+      "Tenez-vous droit et ramenez un genou vers la poitrine en le tenant à deux mains. Gardez la jambe d’appui tendue, puis reposez et changez de côté.",
+  },
+  wrist_flexor_stretch: {
+    description:
+      "Étirement debout des fléchisseurs du poignet, côté paume de l’avant-bras.",
+    execution:
+      "Tendez un bras devant vous, paume vers le haut. Avec l’autre main, ramenez doucement les doigts vers l’arrière jusqu’à sentir l’étirement à l’intérieur de l’avant-bras, puis changez de côté.",
+  },
+  wrist_extensor_stretch: {
+    description:
+      "Étirement debout des extenseurs du poignet, sur le dessus de l’avant-bras.",
+    execution:
+      "Tendez un bras devant vous et fléchissez le poignet pour que les doigts pointent vers le bas. Avec l’autre main, appuyez doucement sur le dos de la main jusqu’à sentir l’étirement, puis changez de côté.",
+  },
+  knee_to_elbow: {
+    description:
+      "Crunch sur le côté qui rapproche le genou du coude.",
+    execution:
+      "Allongez-vous sur le côté, la main du dessus derrière la tête. Ramenez le genou du dessus vers le coude en enroulant le buste, puis revenez et changez de côté.",
+  },
 } as const;
