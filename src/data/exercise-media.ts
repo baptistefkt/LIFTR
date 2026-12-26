@@ -725,6 +725,56 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/band-pass-through-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/band-pass-through-dark-lime-thumb.webp"),
   },
+  // Hips circled to one side. The opposite side of the circle is another pose.
+  hip_circles: {
+    demo: require("../../assets/exercises/hip-circles-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hip-circles-dark-lime-thumb.webp"),
+  },
+  // Leg swung forward. The back swing is the other pose.
+  leg_swings: {
+    demo: require("../../assets/exercises/leg-swings-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/leg-swings-dark-lime-thumb.webp"),
+  },
+  // Pelvis tucked and shifted forward. The taller kneel is the other pose.
+  hip_flexor_stretch: {
+    demo: require("../../assets/exercises/hip-flexor-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/hip-flexor-stretch-dark-lime-thumb.webp"),
+  },
+  // Deep sit onto one leg. The wide standing stance is the other pose.
+  cossack_squat: {
+    demo: require("../../assets/exercises/cossack-squat-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/cossack-squat-dark-lime-thumb.webp"),
+  },
+  // Torso bent to one side. Standing tall is the other pose.
+  standing_side_bend: {
+    demo: require("../../assets/exercises/standing-side-bend-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/standing-side-bend-dark-lime-thumb.webp"),
+  },
+  // One hand tapping the opposite shoulder. Both hands down is the other pose.
+  plank_shoulder_tap: {
+    demo: require("../../assets/exercises/plank-shoulder-tap-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/plank-shoulder-tap-dark-lime-thumb.webp"),
+  },
+  // Hinge forward over the crossed ankle. Sitting tall is the other pose.
+  figure_4_stretch: {
+    demo: require("../../assets/exercises/figure-4-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/figure-4-stretch-dark-lime-thumb.webp"),
+  },
+  // Torso rotated toward the bent knee. Facing forward is the other pose.
+  seated_spinal_twist: {
+    demo: require("../../assets/exercises/seated-spinal-twist-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/seated-spinal-twist-dark-lime-thumb.webp"),
+  },
+  // Lunge with the torso rotated. Standing tall is the other pose.
+  lunge_with_rotation: {
+    demo: require("../../assets/exercises/lunge-with-rotation-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/lunge-with-rotation-dark-lime-thumb.webp"),
+  },
+  // Hips sat back with the arms reached forward. All fours is the other pose.
+  band_lat_stretch: {
+    demo: require("../../assets/exercises/band-lat-stretch-dark-lime-2pose.webp"),
+    thumb: require("../../assets/exercises/band-lat-stretch-dark-lime-thumb.webp"),
+  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

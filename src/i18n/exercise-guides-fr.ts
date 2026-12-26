@@ -818,4 +818,64 @@ export const exerciseGuidesFr = {
     execution:
       "Tenez un élastique ou un bâton en prise large devant les cuisses, bras tendus. Faites-le passer au-dessus de la tête puis derrière le dos sans plier les coudes, puis ramenez-le devant vous.",
   },
+  hip_circles: {
+    description:
+      "Cercles de hanches debout pour assouplir les hanches et échauffer la taille.",
+    execution:
+      "Tenez-vous debout, pieds à largeur de hanches, mains sur les hanches. Dessinez de lents cercles avec les hanches, puis inversez le sens en gardant la poitrine haute.",
+  },
+  leg_swings: {
+    description:
+      "Balancers de jambe avant-arrière pour échauffer les hanches et les ischio-jambiers.",
+    execution:
+      "Tenez un support et restez droit. Balancez une jambe vers l’avant puis vers l’arrière dans un arc contrôlé, buste stable, puis changez de côté.",
+  },
+  hip_flexor_stretch: {
+    description:
+      "Étirement à genoux pour les fléchisseurs de hanche de la jambe arrière.",
+    execution:
+      "Posez un genou au sol, l’autre pied devant. Rentrez le bassin et avancez doucement jusqu’à sentir l’étirement à l’avant de la hanche arrière, buste droit.",
+  },
+  cossack_squat: {
+    description:
+      "Squat latéral qui ouvre les hanches et mobilise les adducteurs.",
+    execution:
+      "Placez-vous en position large. Descendez sur une jambe en gardant l’autre tendue, puis revenez au centre et répétez de l’autre côté.",
+  },
+  standing_side_bend: {
+    description:
+      "Inclinaison latérale debout pour étirer le côté du buste.",
+    execution:
+      "Tenez-vous droit, pieds à largeur de hanches. Penchez-vous lentement d’un côté sans tourner, revenez au centre, puis penchez-vous de l’autre côté.",
+  },
+  plank_shoulder_tap: {
+    description:
+      "Planche avec touches d’épaule alternées pour travailler l’anti-rotation.",
+    execution:
+      "Tenez une planche haute, mains sous les épaules. Touchez l’épaule opposée avec une main en empêchant les hanches de basculer, puis changez de main.",
+  },
+  figure_4_stretch: {
+    description:
+      "Étirement assis en chiffre 4 pour les fessiers et l’extérieur de la hanche.",
+    execution:
+      "Asseyez-vous droit et croisez une cheville sur le genou opposé. Penchez-vous vers l’avant, dos long, jusqu’à sentir l’étirement dans le fessier, puis changez de côté.",
+  },
+  seated_spinal_twist: {
+    description:
+      "Rotation assise pour mobiliser la colonne et étirer les obliques.",
+    execution:
+      "Asseyez-vous, une jambe tendue et l’autre croisée par-dessus. Tournez le buste vers le genou fléchi en gardant les ischions au sol, puis changez de côté.",
+  },
+  lunge_with_rotation: {
+    description:
+      "Fente arrière avec rotation du buste pour échauffer les hanches et la colonne thoracique.",
+    execution:
+      "Reculez en fente, puis tournez le buste vers la jambe avant, mains jointes. Revenez debout et répétez de l’autre côté.",
+  },
+  band_lat_stretch: {
+    description:
+      "Extension à quatre pattes pour étirer les dorsaux sur les côtés du dos.",
+    execution:
+      "Placez-vous à quatre pattes. Reculez les hanches vers les talons et allongez les bras vers l’avant au sol jusqu’à sentir l’étirement sur les côtés du dos.",
+  },
 } as const;
