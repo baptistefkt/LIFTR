@@ -699,4 +699,64 @@ export const exerciseGuidesEn = {
     execution:
       "Lie on your back with the arms up and the knees over the hips, and brace so the lower back stays down. Reach one arm and the opposite knee toward each other, then return and switch. Don’t let the lower back arch or the ribs flare.",
   },
+  db_alternate_bicep_curl: {
+    description:
+      "Standing dumbbell curl alternating arms, working the biceps.",
+    execution:
+      "Stand tall with a dumbbell in each hand, palms forward. Curl one dumbbell to the shoulder without swinging, lower it under control, then repeat with the other arm.",
+  },
+  floor_press: {
+    description:
+      "Barbell press lying on the floor, limiting the range to protect the shoulders.",
+    execution:
+      "Lie on the floor with knees bent and the bar over the chest. Lower until the upper arms touch the floor, pause briefly, then press back up without bouncing.",
+  },
+  v_bar_pulldown: {
+    description:
+      "Seated cable pulldown with a V-bar, targeting the lats.",
+    execution:
+      "Sit tall and grip the V-bar. Pull the handle to the upper chest, driving the elbows down, then return slowly until the arms are extended.",
+  },
+  egyptian_cable_lateral_raise: {
+    description:
+      "Single-arm cable lateral raise while leaning away from the pulley, for the side delts.",
+    execution:
+      "Hold the cable upright with the free hand and lean away. Raise the working arm out to shoulder height, then lower it under control. Keep the torso steady.",
+  },
+  reverse_barbell_curl: {
+    description:
+      "Barbell curl with an overhand grip, emphasizing the forearms and brachialis.",
+    execution:
+      "Stand tall holding the bar with an overhand grip. Curl it up while keeping the wrists straight, then lower slowly without swinging.",
+  },
+  spider_curl: {
+    description:
+      "Curl lying chest-down on an incline bench, isolating the biceps.",
+    execution:
+      "Lie chest-down on the incline bench with the arms hanging straight. Curl the EZ bar up without moving the upper arms, squeeze, then lower fully.",
+  },
+  dragon_flag: {
+    description:
+      "Advanced core hold and lower, with the body straight and supported on the upper back.",
+    execution:
+      "Lie on a bench and hold it behind your head. Lift the body into a straight line on the upper back, then lower slowly without letting the hips sag.",
+  },
+  butt_kicks: {
+    description:
+      "Cardio drill bringing the heels toward the glutes.",
+    execution:
+      "Jog in place and kick each heel up toward the glutes, alternating legs. Keep the torso tall and land lightly.",
+  },
+  march_in_place: {
+    description:
+      "Easy marching on the spot to raise the heart rate and warm the hips.",
+    execution:
+      "March in place, lifting the knees to about hip height and swinging the opposite arm. Keep a steady rhythm and stay tall.",
+  },
+  inchworms: {
+    description:
+      "Walk the hands out to a plank and back to warm the hamstrings, shoulders and core.",
+    execution:
+      "From standing, hinge and place the hands on the floor. Walk the hands forward to a plank, then walk them back toward the feet and stand up.",
+  },
 } as const;
