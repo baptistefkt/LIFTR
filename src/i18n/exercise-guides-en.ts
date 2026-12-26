@@ -819,4 +819,64 @@ export const exerciseGuidesEn = {
     execution:
       "Hold a band or stick with a wide grip in front of your thighs, arms straight. Pass it overhead and down behind your back without bending the elbows, then bring it back to the front.",
   },
+  hip_circles: {
+    description:
+      "Standing hip circles that loosen the hips and warm up the waist.",
+    execution:
+      "Stand with feet hip-width, hands on hips. Draw slow circles with the hips, then reverse the direction while keeping the chest tall.",
+  },
+  leg_swings: {
+    description:
+      "Front-to-back leg swings that warm up the hips and hamstrings.",
+    execution:
+      "Hold a support and stand tall. Swing one leg forward and back in a controlled arc, keeping the torso quiet, then switch sides.",
+  },
+  hip_flexor_stretch: {
+    description:
+      "Half-kneeling stretch for the hip flexors of the back leg.",
+    execution:
+      "Kneel on one knee with the other foot forward. Tuck the pelvis and shift gently forward until you feel the stretch at the front of the back hip, keeping the torso upright.",
+  },
+  cossack_squat: {
+    description:
+      "Side-to-side squat that opens the hips and mobilizes the adductors.",
+    execution:
+      "Stand with a wide stance. Sit down onto one leg while the other stays straight, then push back to the center and repeat to the other side.",
+  },
+  standing_side_bend: {
+    description:
+      "Standing lateral bend that stretches the side of the trunk.",
+    execution:
+      "Stand tall with feet hip-width. Bend slowly to one side without rotating, return to center, then bend to the other side.",
+  },
+  plank_shoulder_tap: {
+    description:
+      "Plank hold with alternating shoulder taps to train anti-rotation.",
+    execution:
+      "Hold a high plank with hands under the shoulders. Tap the opposite shoulder with one hand, keep the hips from rocking, then switch hands.",
+  },
+  figure_4_stretch: {
+    description:
+      "Seated figure-4 stretch for the glutes and outer hip.",
+    execution:
+      "Sit tall and cross one ankle over the opposite knee. Hinge forward with a long spine until you feel the stretch in the glute, then switch sides.",
+  },
+  seated_spinal_twist: {
+    description:
+      "Seated rotation that mobilizes the spine and stretches the obliques.",
+    execution:
+      "Sit with one leg extended and the other crossed over it. Rotate the torso toward the bent knee, keeping the sit bones down, then switch sides.",
+  },
+  lunge_with_rotation: {
+    description:
+      "Reverse lunge with a torso rotation to warm up the hips and thoracic spine.",
+    execution:
+      "Step back into a lunge, then rotate the torso toward the front leg with the hands together. Return to standing and repeat on the other side.",
+  },
+  band_lat_stretch: {
+    description:
+      "Kneeling reach that stretches the lats along the sides of the back.",
+    execution:
+      "Start on all fours. Sit the hips back toward the heels and reach the arms forward along the floor until you feel the stretch along the sides of the back.",
+  },
 } as const;
