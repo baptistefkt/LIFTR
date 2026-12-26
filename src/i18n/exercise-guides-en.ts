@@ -879,4 +879,64 @@ export const exerciseGuidesEn = {
     execution:
       "Start on all fours. Sit the hips back toward the heels and reach the arms forward along the floor until you feel the stretch along the sides of the back.",
   },
+  bodyweight_good_morning: {
+    description:
+      "Standing hip hinge with a light bar or stick across the upper back.",
+    execution:
+      "Stand tall with the bar across your upper back and a soft bend in the knees. Push the hips back and hinge forward with a flat back, then drive the hips forward to stand.",
+  },
+  band_squat: {
+    description:
+      "Bodyweight squat with a resistance band under the feet and over the shoulders.",
+    execution:
+      "Stand on the band with feet shoulder-width and hold the ends at the shoulders. Sit the hips down and back, then stand up against the band, keeping the chest tall.",
+  },
+  pelvic_tilt: {
+    description:
+      "Supine pelvic tilt that gently mobilizes the lower back.",
+    execution:
+      "Lie on your back with knees bent and feet flat. Flatten the lower back into the floor by tilting the pelvis, then release back to the starting curve.",
+  },
+  band_pallof_press: {
+    description:
+      "Anti-rotation press with a band anchored to the side.",
+    execution:
+      "Stand side-on to the anchor with the band held at the chest. Press the hands straight forward without letting the torso rotate, then bring them back to the chest.",
+  },
+  band_dead_bug: {
+    description:
+      "Dead bug holding a band overhead for extra core tension.",
+    execution:
+      "Lie on your back, arms up holding the band, knees bent over the hips. Extend one leg while keeping the lower back down, then return and switch sides.",
+  },
+  neck_side_stretch: {
+    description:
+      "Standing side bend of the neck to stretch the opposite side.",
+    execution:
+      "Stand tall with shoulders relaxed. Tilt one ear toward the shoulder until you feel the stretch along the opposite side of the neck, then return and switch sides.",
+  },
+  cat_stretch_reach: {
+    description:
+      "Quadruped cat stretch that rounds the upper back.",
+    execution:
+      "Start on all fours with hands under the shoulders and knees under the hips. Push the floor away and round the back upward, then return to a neutral spine.",
+  },
+  knee_hugs: {
+    description:
+      "Standing knee hug that opens the hip and stretches the glute.",
+    execution:
+      "Stand tall and lift one knee toward the chest, holding it with both hands. Keep the standing leg straight, then lower and switch sides.",
+  },
+  wrist_flexor_stretch: {
+    description:
+      "Standing stretch for the wrist flexors on the palm side of the forearm.",
+    execution:
+      "Extend one arm forward, palm up. Use the other hand to gently draw the fingers back until you feel the stretch along the inside of the forearm, then switch sides.",
+  },
+  wrist_extensor_stretch: {
+    description:
+      "Standing stretch for the wrist extensors on the back of the forearm.",
+    execution:
+      "Extend one arm forward and bend the wrist so the fingers point down. Use the other hand to gently press the back of the hand until you feel the stretch, then switch sides.",
+  },
 } as const;
