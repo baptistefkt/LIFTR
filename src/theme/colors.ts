@@ -20,7 +20,7 @@
 export const colors = {
   bg: "#16171B",
   /** Translucent tab-bar fill so content can scroll underneath. */
-  tabBar: "rgba(22, 23, 27, 0.82)",
+  tabBar: "rgba(22, 23, 27, 0.9)",
   surface: "#202228",
   surfaceRaised: "#2A2C33",
   surfacePressed: "#33363E",
