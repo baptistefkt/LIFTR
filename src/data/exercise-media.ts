@@ -825,11 +825,6 @@ const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
     demo: require("../../assets/exercises/wrist-extensor-stretch-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/wrist-extensor-stretch-dark-lime-thumb.webp"),
   },
-  // Static side-lying knee-to-elbow crunch.
-  knee_to_elbow: {
-    demo: require("../../assets/exercises/knee-to-elbow-dark-lime-2pose.webp"),
-    thumb: require("../../assets/exercises/knee-to-elbow-dark-lime-thumb.webp"),
-  },
 };
 
 /** Animated demo for a library exercise, or null if none yet. */

@@ -939,10 +939,4 @@ export const exerciseGuidesEn = {
     execution:
       "Extend one arm forward and bend the wrist so the fingers point down. Use the other hand to gently press the back of the hand until you feel the stretch, then switch sides.",
   },
-  knee_to_elbow: {
-    description:
-      "Side-lying crunch that brings the knee toward the elbow.",
-    execution:
-      "Lie on your side with the top hand behind the head. Draw the top knee toward the elbow while curling the torso, then return and switch sides.",
-  },
 } as const;

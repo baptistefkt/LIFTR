@@ -938,10 +938,4 @@ export const exerciseGuidesFr = {
     execution:
       "Tendez un bras devant vous et fléchissez le poignet pour que les doigts pointent vers le bas. Avec l’autre main, appuyez doucement sur le dos de la main jusqu’à sentir l’étirement, puis changez de côté.",
   },
-  knee_to_elbow: {
-    description:
-      "Crunch sur le côté qui rapproche le genou du coude.",
-    execution:
-      "Allongez-vous sur le côté, la main du dessus derrière la tête. Ramenez le genou du dessus vers le coude en enroulant le buste, puis revenez et changez de côté.",
-  },
 } as const;
