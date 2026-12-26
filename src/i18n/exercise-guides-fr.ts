@@ -758,4 +758,64 @@ export const exerciseGuidesFr = {
     execution:
       "Debout, penchez-vous et posez les mains au sol. Avancez les mains jusqu’à la position de planche, puis ramenez-les vers les pieds et relevez-vous.",
   },
+  standing_march_brace: {
+    description:
+      "Marche sur place avec le gainage engagé pour échauffer les hanches et élever le rythme cardiaque.",
+    execution:
+      "Tenez-vous droit et gainez les abdos comme avant un léger coup de poing. Marchez sur place en montant les genoux vers la hauteur des hanches et en balançant le bras opposé, côtes basses et buste stable.",
+  },
+  skater_hops: {
+    description:
+      "Sauts latéraux d’un pied sur l’autre pour échauffer fessiers, hanches et chevilles.",
+    execution:
+      "Sautez latéralement sur une jambe et réceptionnez en douceur, genou fléchi, l’autre jambe passant derrière. Poussez pour repartir de l’autre côté en gardant un rythme fluide et contrôlé.",
+  },
+  inchworm_walk: {
+    description:
+      "Marche des mains jusqu’à la planche puis des pieds vers les mains, pour échauffer ischio-jambiers, épaules et gainage.",
+    execution:
+      "Debout, penchez-vous et posez les mains au sol. Avancez les mains jusqu’à la planche, puis ramenez les pieds vers les mains en gardant les jambes aussi tendues que possible, et repartez vers l’avant.",
+  },
+  open_books: {
+    description:
+      "Rotation allongé sur le côté pour ouvrir le haut du dos et la poitrine.",
+    execution:
+      "Allongez-vous sur le côté, hanches et genoux fléchis, bras tendus devant vous, paumes jointes. En gardant les genoux au sol, ouvrez le bras du dessus vers l’arrière et tournez la poitrine vers le sol, puis revenez et répétez.",
+  },
+  cross_body_shoulder_stretch: {
+    description:
+      "Étirement debout de l’arrière de l’épaule.",
+    execution:
+      "Amenez un bras tendu en travers de la poitrine. Avec l’autre avant-bras, rapprochez-le doucement en gardant l’épaule basse. Maintenez, puis changez de côté.",
+  },
+  scapular_push_up: {
+    description:
+      "Mouvement des omoplates en planche, bras tendus, pour activer le dentelé antérieur.",
+    execution:
+      "Tenez une planche haute, bras tendus. Laissez les omoplates se rapprocher pendant que la poitrine descend légèrement, puis repoussez le sol pour les écarter. Gardez les coudes verrouillés et le corps aligné.",
+  },
+  push_up_plus: {
+    description:
+      "Pompe suivie d’une poussée supplémentaire qui écarte les omoplates, pour le dentelé antérieur.",
+    execution:
+      "Descendez en pompe puis remontez bras tendus. En haut, repoussez encore un peu le sol pour arrondir le haut du dos et écarter les omoplates, puis revenez.",
+  },
+  band_pull_aparts: {
+    description:
+      "Écarté avec élastique pour activer l’arrière des épaules et le haut du dos.",
+    execution:
+      "Tenez un élastique devant vous à hauteur d’épaules, bras tendus. Écartez-le en amenant les mains sur les côtés et en serrant les omoplates, puis revenez en contrôle.",
+  },
+  band_dislocates: {
+    description:
+      "Passage au-dessus de la tête d’un élastique ou d’un bâton pour mobiliser les épaules.",
+    execution:
+      "Tenez un élastique ou un bâton en prise large devant les cuisses, bras tendus. Montez-le au-dessus de la tête puis continuez derrière le dos aussi loin que confortable, puis revenez par le même chemin. Gardez les bras tendus tout au long du mouvement.",
+  },
+  band_pass_through: {
+    description:
+      "Passage d’un élastique ou d’un bâton de l’avant vers l’arrière au-dessus de la tête pour mobiliser les épaules.",
+    execution:
+      "Tenez un élastique ou un bâton en prise large devant les cuisses, bras tendus. Faites-le passer au-dessus de la tête puis derrière le dos sans plier les coudes, puis ramenez-le devant vous.",
+  },
 } as const;
