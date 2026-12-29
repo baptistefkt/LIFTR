@@ -9,7 +9,6 @@ import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { SegmentedProgress } from "@/components/segmented-progress";
-import { SkeletonRows } from "@/components/skeleton";
 import { WelcomeStep } from "@/components/onboarding/welcome-step";
 import { ExperienceStep } from "@/components/onboarding/experience-step";
 import { GoalsStep } from "@/components/onboarding/goals-step";
@@ -32,6 +31,7 @@ import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profi
 import { useThemedStyles, spacing, typography } from "@/theme";
 import { t } from "@/i18n";
 import { useT } from "@/providers/i18n-provider";
+import { useMarkLaunchReady } from "@/providers/launch-provider";
 
 const DEFAULT_SESSIONS = 3;
 
@@ -55,12 +55,15 @@ export default function OnboardingScreen() {
   const user = useQuery(api.users.currentUser);
   useHydrateAthleteProfileCache(profile);
 
-  if (profile === undefined || profile === null || user === undefined || user === null) {
-    return (
-      <Screen safe>
-        <SkeletonRows count={4} />
-      </Screen>
-    );
+  const onboardingReady =
+    profile !== undefined &&
+    profile !== null &&
+    user !== undefined &&
+    user !== null;
+  useMarkLaunchReady(onboardingReady);
+
+  if (!onboardingReady || profile == null || user == null) {
+    return null;
   }
 
   return <OnboardingWizard initial={profile} units={user.units} />;

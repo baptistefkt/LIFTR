@@ -173,7 +173,12 @@ export async function seedCatalogExercises() {
     id: string;
     name: string;
     origin: string;
-  }>("SELECT id, name, origin FROM exercises WHERE origin != 'custom'");
+    muscle_groups: string | null;
+    equipment: string | null;
+    tracking_mode: string;
+  }>(
+    "SELECT id, name, origin, muscle_groups, equipment, tracking_mode FROM exercises WHERE origin != 'custom'",
+  );
   const have = new Set(existing.map((row) => row.name.toLowerCase()));
   const missing = LIBRARY_EXERCISES.filter(
     (item) => !have.has(item.name.toLowerCase()),
@@ -185,7 +190,17 @@ export async function seedCatalogExercises() {
   const stale = existing.filter(
     (row) => !keep.has(row.name.toLowerCase()) && !catalogIds.has(row.id),
   );
-  const refresh = existing.filter((row) => keep.has(row.name.toLowerCase()));
+  const refresh = existing.filter((row) => {
+    const item = byName.get(row.name.toLowerCase());
+    if (!item) return false;
+    return (
+      row.name !== item.name ||
+      row.origin !== "library" ||
+      row.equipment !== item.equipment ||
+      row.tracking_mode !== item.trackingMode ||
+      row.muscle_groups !== JSON.stringify(item.muscleGroups)
+    );
+  });
 
   if (missing.length === 0 && stale.length === 0 && refresh.length === 0) {
     return;

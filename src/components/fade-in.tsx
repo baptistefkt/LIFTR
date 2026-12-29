@@ -14,6 +14,8 @@ type Props = {
   duration?: number;
   /** Initial upward offset before settling. Defaults to 8. */
   fromY?: number;
+  /** Skip the entrance motion, e.g. the first paint after splash. */
+  immediate?: boolean;
 };
 
 export function FadeIn({
@@ -21,11 +23,13 @@ export function FadeIn({
   delay = 0,
   duration = motion.normal,
   fromY = 8,
+  immediate = false,
 }: Props) {
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(fromY);
+  const opacity = useSharedValue(immediate ? 1 : 0);
+  const translateY = useSharedValue(immediate ? 0 : fromY);
 
   useEffect(() => {
+    if (immediate) return;
     const config = {
       duration,
       easing: Easing.out(Easing.cubic),
@@ -35,7 +39,7 @@ export function FadeIn({
       translateY.value = withTiming(0, config);
     }, delay);
     return () => clearTimeout(timer);
-  }, [delay, duration, fromY, opacity, translateY]);
+  }, [delay, duration, fromY, immediate, opacity, translateY]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,

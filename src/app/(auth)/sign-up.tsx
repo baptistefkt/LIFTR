@@ -18,6 +18,7 @@ import { icons } from "@/components/icon";
 import { spacing } from "@/theme";
 import { t } from "@/i18n";
 import { useT } from "@/providers/i18n-provider";
+import { useMarkLaunchReady } from "@/providers/launch-provider";
 
 export default function SignUpScreen() {
   const translate = useT();
@@ -33,6 +34,7 @@ export default function SignUpScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  useMarkLaunchReady(!isAuthenticated);
 
   async function submit() {
     const address = email.trim().toLowerCase();

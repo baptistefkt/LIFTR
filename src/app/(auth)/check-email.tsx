@@ -5,9 +5,11 @@ import { Text } from "@/components/text";
 import { Button } from "@/components/button";
 import { Wordmark } from "@/components/wordmark";
 import { useT } from "@/providers/i18n-provider";
+import { useMarkLaunchReady } from "@/providers/launch-provider";
 
 export default function CheckEmailScreen() {
   const t = useT();
+  useMarkLaunchReady(true);
   return (
     <Screen safe>
       <Stack gap="lg">

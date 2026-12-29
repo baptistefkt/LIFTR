@@ -1,8 +1,6 @@
 import { Redirect } from "expo-router";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import { Screen } from "@/components/screen";
-import { SkeletonRows } from "@/components/skeleton";
 import { postAuthHref } from "@/lib/onboarding-gate";
 
 export default function Index() {
@@ -11,13 +9,16 @@ export default function Index() {
     api.athleteProfiles.mine,
     isAuthenticated ? {} : "skip",
   );
+  const user = useQuery(
+    api.users.currentUser,
+    isAuthenticated ? {} : "skip",
+  );
 
-  if (isLoading || (isAuthenticated && profile === undefined)) {
-    return (
-      <Screen safe>
-        <SkeletonRows count={3} />
-      </Screen>
-    );
+  if (
+    isLoading ||
+    (isAuthenticated && (profile === undefined || user === undefined))
+  ) {
+    return null;
   }
 
   if (isAuthenticated) {

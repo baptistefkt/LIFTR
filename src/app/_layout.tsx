@@ -19,15 +19,19 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import * as SystemUI from "expo-system-ui";
 import { AppProviders } from "@/providers/app-providers";
+import { LaunchProvider } from "@/providers/launch-provider";
 import { DialogHost } from "@/components/dialog-host";
 import { ToastHost } from "@/components/toast-host";
 import { useColors } from "@/providers/theme-provider";
 import { colors } from "@/theme/colors";
 import { stackScreenOptions } from "@/theme/navigation";
+import { warmupDb } from "@/db/client";
 import { t } from "@/i18n";
 
 void SplashScreen.preventAutoHideAsync();
+SplashScreen.setOptions({ duration: 180, fade: true });
 void SystemUI.setBackgroundColorAsync(colors.bg);
+warmupDb();
 
 function isSessionPath(pathname: string): boolean {
   return pathname === "/session" || pathname.endsWith("/session");
@@ -77,19 +81,15 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || fontError != null;
   useNotificationObserver();
 
-  useEffect(() => {
-    if (fontsReady) void SplashScreen.hideAsync();
-  }, [fontsReady]);
-
-  if (!fontsReady) return null;
-
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
-      <AppProviders>
-        <RootNavigation />
-        <ToastHost />
-        <DialogHost />
-      </AppProviders>
+      <LaunchProvider fontsReady={fontsReady}>
+        <AppProviders>
+          <RootNavigation />
+          <ToastHost />
+          <DialogHost />
+        </AppProviders>
+      </LaunchProvider>
     </GestureHandlerRootView>
   );
 }

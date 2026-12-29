@@ -10,6 +10,13 @@ export async function getDb() {
   return dbPromise;
 }
 
+/** Start opening SQLite as soon as JS loads, overlapping font and auth work. */
+export function warmupDb() {
+  void getDb().catch(() => {
+    // AppProviders surfaces the boot error.
+  });
+}
+
 async function openAndMigrate() {
   const db = await SQLite.openDatabaseAsync("liftr.db");
   await db.execAsync("PRAGMA foreign_keys = ON;");

@@ -21,66 +21,72 @@ import {
 } from "@/lib/confirm-discard";
 import { formatToday, greeting } from "@/lib/format";
 import {
-  countPendingRecommendations,
-  listHomeHeroStack,
-  listRecentWorkoutLogs,
-  listWeekActivity,
-  loadActiveSession,
-  getProgressSnapshot,
   type ProgressSnapshot,
   type HomeHeroCard,
   type WeekDayActivity,
 } from "@/db/repositories";
 import type { ActiveSetState } from "@/domain/session/runtime";
+import {
+  loadHomeLaunchData,
+  peekHomeLaunchData,
+} from "@/lib/home-launch";
 import { sectionGap, spacing } from "@/theme";
 import { useT } from "@/providers/i18n-provider";
-
-const RECENT_COUNT = 3;
+import { useLaunch, useMarkLaunchReady } from "@/providers/launch-provider";
 
 export default function HomeScreen() {
   const t = useT();
-  const [ready, setReady] = useState(false);
-  const [hero, setHero] = useState<HomeHeroCard[]>([]);
-  const [pendingCount, setPendingCount] = useState(0);
-  const [recent, setRecent] = useState<
-    Awaited<ReturnType<typeof listRecentWorkoutLogs>>
-  >([]);
-  const [resumable, setResumable] = useState<ActiveSetState | null>(null);
-  const [week, setWeek] = useState<WeekDayActivity[]>([]);
-  const [snapshot, setSnapshot] = useState<ProgressSnapshot | null>(null);
+  const { isLaunching, localBoot } = useLaunch();
+  const [skipEnter] = useState(isLaunching);
+  const cached = peekHomeLaunchData();
+  const [ready, setReady] = useState(cached != null);
+  const [hero, setHero] = useState<HomeHeroCard[]>(cached?.hero ?? []);
+  const [pendingCount, setPendingCount] = useState(cached?.pendingCount ?? 0);
+  const [recent, setRecent] = useState(cached?.recent ?? []);
+  const [resumable, setResumable] = useState<ActiveSetState | null>(
+    cached?.resumable ?? null,
+  );
+  const [week, setWeek] = useState<WeekDayActivity[]>(cached?.week ?? []);
+  const [snapshot, setSnapshot] = useState<ProgressSnapshot | null>(
+    cached?.snapshot ?? null,
+  );
+  useMarkLaunchReady(ready);
+
+  const applyHomeData = useCallback(
+    (data: Awaited<ReturnType<typeof loadHomeLaunchData>>) => {
+      setSnapshot(data.snapshot);
+      setHero(data.hero);
+      setPendingCount(data.pendingCount);
+      setRecent(data.recent);
+      setResumable(data.resumable);
+      setWeek(data.week);
+      setReady(true);
+    },
+    [],
+  );
 
   const reload = useCallback(async () => {
-    const [stack, pending, logs, active, activity, progress] =
-      await Promise.all([
-        listHomeHeroStack(),
-        countPendingRecommendations(),
-        listRecentWorkoutLogs(RECENT_COUNT),
-        loadActiveSession<ActiveSetState>(),
-        listWeekActivity(),
-        getProgressSnapshot(),
-      ]);
-    setSnapshot(progress);
-    setHero(stack);
-    setPendingCount(pending);
-    setRecent(logs);
-    setResumable(active && active.phase !== "done" ? active : null);
-    setWeek(activity);
-    setReady(true);
-  }, []);
+    try {
+      applyHomeData(await loadHomeLaunchData());
+    } catch {
+      setReady(true);
+    }
+  }, [applyHomeData]);
 
   useFocusEffect(
     useCallback(() => {
+      if (localBoot !== "ready") return;
       void reload();
-    }, [reload]),
+    }, [localBoot, reload]),
   );
 
   return (
     <Screen safeTop style={styles.content}>
       <ScreenHeader eyebrow={formatToday()} title={greeting()} />
       {!ready ? (
-        <SkeletonRows count={4} />
+        isLaunching ? null : <SkeletonRows count={4} />
       ) : (
-        <FadeIn>
+        <FadeIn immediate={skipEnter}>
           <Stack style={styles.sections}>
             <HomeHeroPager cards={hero} onChanged={() => void reload()} />
 

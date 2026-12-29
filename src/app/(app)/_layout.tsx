@@ -9,6 +9,7 @@ import { useHydrateAthleteProfileCache } from "@/hooks/use-hydrate-athlete-profi
 import { stackScreenOptions } from "@/theme/navigation";
 import { useColors } from "@/providers/theme-provider";
 import { useT } from "@/providers/i18n-provider";
+import { useLaunch } from "@/providers/launch-provider";
 
 export default function AppLayout() {
   const t = useT();
@@ -16,6 +17,7 @@ export default function AppLayout() {
   const pathname = usePathname();
   const inSession =
     pathname === "/session" || pathname.endsWith("/session");
+  const { isLaunching } = useLaunch();
   const { isLoading, isAuthenticated } = useConvexAuth();
   const profile = useQuery(
     api.athleteProfiles.mine,
@@ -24,6 +26,7 @@ export default function AppLayout() {
   useHydrateAthleteProfileCache(profile);
 
   if (isLoading || (isAuthenticated && profile === undefined)) {
+    if (isLaunching) return null;
     return (
       <Screen safe>
         <SkeletonRows count={3} />

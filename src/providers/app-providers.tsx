@@ -15,19 +15,30 @@ import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { initHaptics } from "@/lib/haptics";
 import { initTimerSounds } from "@/lib/timer-sound";
 import { resyncSessionReminders } from "@/lib/session-reminders";
+import { prefetchHomeLaunchData } from "@/lib/home-launch";
 import { Text } from "@/components/text";
 import { Screen } from "@/components/screen";
-import { SkeletonRows } from "@/components/skeleton";
 import { I18nProvider } from "@/providers/i18n-provider";
 import { ImmersiveProvider } from "@/providers/immersive-provider";
 import { ThemeProvider, useColors } from "@/providers/theme-provider";
+import { useLaunch, useMarkLaunchReady } from "@/providers/launch-provider";
 import { t } from "@/i18n";
 
 function BootError({ message }: { message: string }) {
   const colors = useColors();
+  useMarkLaunchReady(true);
   return (
     <Screen safe>
       <Text style={{ color: colors.danger }}>{message}</Text>
+    </Screen>
+  );
+}
+
+function MissingConvexUrl() {
+  useMarkLaunchReady(true);
+  return (
+    <Screen safe>
+      <Text>{t("errors.missingConvexUrl")}</Text>
     </Screen>
   );
 }
@@ -84,8 +95,8 @@ export function AppProviders({ children }: Props) {
     }
     return new ConvexReactClient(convexUrl);
   }, []);
+  const { setLocalBoot } = useLaunch();
 
-  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,24 +104,36 @@ export function AppProviders({ children }: Props) {
     (async () => {
       try {
         await getDb();
-        await migrateCatalogExerciseIds();
-        await seedCatalogExercises();
-        await convertLegacyWarmups();
-        await initHaptics();
-        // Decode countdown samples at launch; play() must stay sync later.
-        await initTimerSounds();
+        await Promise.all([
+          initHaptics(),
+          (async () => {
+            await migrateCatalogExerciseIds();
+            await seedCatalogExercises();
+            await convertLegacyWarmups();
+          })(),
+        ]);
+        try {
+          await prefetchHomeLaunchData();
+        } catch {
+          // Home can load itself if the warm cache misses.
+        }
+        // Decode countdown samples while splash is still up; do not block first paint.
+        void initTimerSounds();
         void resyncSessionReminders();
-        if (!cancelled) setReady(true);
+        if (!cancelled) {
+          setLocalBoot("ready");
+        }
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : t("errors.initDb"));
+          setLocalBoot("error");
         }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setLocalBoot]);
 
   useEffect(() => {
     const onChange = (status: AppStateStatus) => {
@@ -120,13 +143,15 @@ export function AppProviders({ children }: Props) {
     return () => sub.remove();
   }, []);
 
+  useEffect(() => {
+    if (!convexUrl || !client) setLocalBoot("ready");
+  }, [client, setLocalBoot]);
+
   if (!convexUrl || !client) {
     return (
       <ThemeProvider>
         <ImmersiveProvider>
-          <Screen safe>
-            <Text>{t("errors.missingConvexUrl")}</Text>
-          </Screen>
+          <MissingConvexUrl />
         </ImmersiveProvider>
       </ThemeProvider>
     );
@@ -137,18 +162,6 @@ export function AppProviders({ children }: Props) {
       <ThemeProvider>
         <ImmersiveProvider>
           <BootError message={error} />
-        </ImmersiveProvider>
-      </ThemeProvider>
-    );
-  }
-
-  if (!ready) {
-    return (
-      <ThemeProvider>
-        <ImmersiveProvider>
-          <Screen safe>
-            <SkeletonRows count={4} />
-          </Screen>
         </ImmersiveProvider>
       </ThemeProvider>
     );
