@@ -17,30 +17,37 @@ type ExerciseMedia = {
  * Only curated library exercises — customs have no entry.
  */
 const EXERCISE_MEDIA: Record<string, ExerciseMedia> = {
+  // Dumbbells at the upper chest, elbows bent. Lockout is the open position.
   incline_dumbbell_press: {
     demo: require("../../assets/exercises/incline-dumbbell-press-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/incline-db-press-dark-lime-thumb.webp"),
   },
+  // Elbows pulled back, dumbbells at the ribs. Arms hanging is the open position.
   chest_supported_db_row: {
     demo: require("../../assets/exercises/chest-supported-db-row-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/chest-supported-db-row-dark-lime-thumb.webp"),
   },
+  // Arms raised to the sides. Arms down is the open position.
   dumbbell_lateral_raise: {
     demo: require("../../assets/exercises/dumbbell-lateral-raise-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-lateral-raise-dark-lime-thumb.webp"),
   },
+  // Bottom of the squat: hips and knees flexed. Standing is the open position.
   dumbbell_squat: {
     demo: require("../../assets/exercises/dumbbell-squat-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-squat-dark-lime-thumb.webp"),
   },
+  // Bottom of the squat: hips and knees flexed. Standing is the open position.
   goblet_squat: {
     demo: require("../../assets/exercises/goblet-squat-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/goblet-squat-dark-lime-thumb.webp"),
   },
+  // Bottom of the lunge. Standing with the feet together is the open position.
   reverse_lunge: {
     demo: require("../../assets/exercises/reverse-lunge-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/reverse-lunge-dark-lime-thumb.webp"),
   },
+  // Dumbbells lowered beside the head, elbows bent. Lockout is the open position.
   dumbbell_skull_crushers: {
     demo: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-2pose.webp"),
     thumb: require("../../assets/exercises/dumbbell-skull-crushers-dark-lime-thumb.webp"),

@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * Fixed-size start-pose thumb. Always reserves space; empty when no media
+ * Fixed-size representative-pose thumb. Always reserves space; empty when no media
  * so list/card rows stay aligned.
  */
 export function ExerciseThumb({ name, accessibilityLabel }: Props) {
@@ -25,6 +25,7 @@ export function ExerciseThumb({ name, accessibilityLabel }: Props) {
       {source ? (
         <Image
           source={source}
+          recyclingKey={name ?? undefined}
           style={styles.image}
           contentFit="cover"
           accessibilityLabel={accessibilityLabel}
