@@ -17,8 +17,7 @@ import { icons } from "@/components/icon";
 import { LevelBar } from "@/components/progression-section";
 import { BADGES } from "@/domain/gamification/achievements";
 import {
-  evaluateAndUnlockAchievements,
-  getGamificationSummary,
+  refreshGamificationSummary,
   type GamificationSummary,
 } from "@/db/achievements";
 import { showDialog } from "@/lib/dialog";
@@ -59,8 +58,7 @@ export default function ProfileScreen() {
     useCallback(() => {
       let alive = true;
       // Catch up badges for history logged before achievements existed.
-      void evaluateAndUnlockAchievements()
-        .then(() => getGamificationSummary())
+      void refreshGamificationSummary()
         .then((next) => {
           if (alive) setSummary(next);
         })

@@ -10,10 +10,10 @@ import {
   seedCatalogExercises,
 } from "@/db/repositories";
 import { convertLegacyWarmups } from "@/db/convert-legacy-warmups";
-import { flushSyncQueue } from "@/domain/sync/queue";
+import { flushSyncQueue, getSyncQueueCount } from "@/domain/sync/queue";
 import { hydrateFromServer } from "@/domain/sync/hydrate";
 import { initHaptics } from "@/lib/haptics";
-import { initTimerSounds } from "@/lib/timer-sound";
+import { subscribeSyncQueue } from "@/lib/sync-events";
 import { resyncSessionReminders } from "@/lib/session-reminders";
 import { prefetchHomeLaunchData } from "@/lib/home-launch";
 import { Text } from "@/components/text";
@@ -52,12 +52,38 @@ function SyncWhenSignedIn({ client }: { client: ConvexReactClient }) {
     if (isLoading || !isAuthenticated) return;
 
     let cancelled = false;
-    let intervalId: ReturnType<typeof setInterval> | undefined;
+    let retryId: ReturnType<typeof setTimeout> | undefined;
+    let debounceId: ReturnType<typeof setTimeout> | undefined;
 
-    const flush = () => {
-      flushSyncQueue(client).catch(() => {
+    const scheduleRetry = () => {
+      if (cancelled || retryId) return;
+      retryId = setTimeout(() => {
+        retryId = undefined;
+        void flush();
+      }, 15000);
+    };
+
+    const flush = async () => {
+      if (cancelled) return;
+      if (AppState.currentState !== "active") return;
+      try {
+        await flushSyncQueue(client);
+      } catch {
         // Offline — the queue keeps these operations for the next attempt.
-      });
+        scheduleRetry();
+        return;
+      }
+      if (cancelled) return;
+      const pending = await getSyncQueueCount();
+      if (pending > 0) scheduleRetry();
+    };
+
+    const requestFlush = () => {
+      if (debounceId) clearTimeout(debounceId);
+      debounceId = setTimeout(() => {
+        debounceId = undefined;
+        void flush();
+      }, 400);
     };
 
     (async () => {
@@ -71,13 +97,20 @@ function SyncWhenSignedIn({ client }: { client: ConvexReactClient }) {
         // Offline or first-run — keep using local data; retry on next sign-in.
       }
       if (cancelled) return;
-      flush();
-      intervalId = setInterval(flush, 15000);
+      void flush();
     })();
+
+    const unsubscribe = subscribeSyncQueue(requestFlush);
+    const appSub = AppState.addEventListener("change", (status) => {
+      if (status === "active") void flush();
+    });
 
     return () => {
       cancelled = true;
-      if (intervalId) clearInterval(intervalId);
+      unsubscribe();
+      appSub.remove();
+      if (retryId) clearTimeout(retryId);
+      if (debounceId) clearTimeout(debounceId);
     };
   }, [client, isAuthenticated, isLoading]);
 
@@ -117,8 +150,6 @@ export function AppProviders({ children }: Props) {
         } catch {
           // Home can load itself if the warm cache misses.
         }
-        // Decode countdown samples while splash is still up; do not block first paint.
-        void initTimerSounds();
         void resyncSessionReminders();
         if (!cancelled) {
           setLocalBoot("ready");

@@ -27,6 +27,7 @@ type AudioContextLike = {
   currentTime: number;
   destination: unknown;
   resume: () => Promise<void>;
+  suspend?: () => Promise<void>;
   createOscillator: () => OscillatorLike;
   createGain: () => GainNodeLike;
 };
@@ -51,6 +52,7 @@ let AudioManager: AudioManagerLike | null | undefined;
 let ctx: AudioContextLike | null = null;
 let sessionReady = false;
 let soundEnabled = true;
+let releaseTimer: ReturnType<typeof setTimeout> | null = null;
 function setError(_error: unknown) {
   // Diagnostic hook for audio failures; intentionally unused for now.
 }
@@ -172,12 +174,49 @@ function playTone(
 
 export async function initTimerSounds(): Promise<void> {
   soundEnabled = await getTimerSoundEnabled();
-  if (!soundEnabled) return;
-  await ensureAudioReady();
+  if (!soundEnabled) {
+    await releaseTimerAudio();
+    return;
+  }
+  // Warm the context without holding the OS audio session open.
+  getContext();
 }
 
 export function setTimerSoundEnabledCache(value: boolean) {
   soundEnabled = value;
+  if (!value) void releaseTimerAudio();
+}
+
+/** Drop the OS audio session and suspend the context until the next beep. */
+export async function releaseTimerAudio(): Promise<void> {
+  if (releaseTimer) {
+    clearTimeout(releaseTimer);
+    releaseTimer = null;
+  }
+  const { AudioManager: manager } = loadAudioApi();
+  if (sessionReady && manager) {
+    try {
+      await manager.setAudioSessionActivity(false);
+    } catch (error) {
+      setError(error);
+    }
+  }
+  sessionReady = false;
+  if (ctx?.suspend && ctx.state === "running") {
+    try {
+      await ctx.suspend();
+    } catch (error) {
+      setError(error);
+    }
+  }
+}
+
+function scheduleAudioRelease(delayMs: number) {
+  if (releaseTimer) clearTimeout(releaseTimer);
+  releaseTimer = setTimeout(() => {
+    releaseTimer = null;
+    void releaseTimerAudio();
+  }, delayMs);
 }
 
 function hapticForMark(mark: number) {
@@ -201,6 +240,7 @@ async function beepForMark(mark: number) {
   if (!audio) return;
   try {
     playTone(audio, mark === 0 ? 1760 : 880, 0.09, 0.45);
+    scheduleAudioRelease(400);
   } catch (error) {
     setError(error);
   }
@@ -221,6 +261,17 @@ export function scheduleCountdownFeedback(endsAt: number): () => void {
   const timers: ReturnType<typeof setTimeout>[] = [];
   const now = Date.now();
 
+  // Activate shortly before the first beep so play() stays prompt, then
+  // release after the last mark instead of holding the session open.
+  const warmDelay = endsAt - 3200 - now;
+  if (soundEnabled && warmDelay > -80) {
+    timers.push(
+      setTimeout(() => {
+        void ensureAudioReady();
+      }, Math.max(0, warmDelay)),
+    );
+  }
+
   for (const mark of MARKS) {
     const delay = endsAt - mark * 1000 - now;
     if (delay < -80) continue;
@@ -233,5 +284,6 @@ export function scheduleCountdownFeedback(endsAt: number): () => void {
 
   return () => {
     for (const id of timers) clearTimeout(id);
+    void releaseTimerAudio();
   };
 }

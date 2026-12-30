@@ -5,10 +5,13 @@ import Animated, {
   Easing,
   cancelAnimation,
   useAnimatedProps,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { Text } from "@/components/text";
+import { useAppActive } from "@/hooks/use-app-active";
+import { useDeadlineNow } from "@/hooks/use-deadline-now";
 import { useT } from "@/providers/i18n-provider";
 import { useColors, type ColorTokens } from "@/providers/theme-provider";
 import { useThemedStyles } from "@/theme";
@@ -18,8 +21,8 @@ type Props = {
   endsAt: number;
   /** Full rest length in seconds (grows if rest is extended). */
   totalSec: number;
-  remainingSec: number;
   paused?: boolean;
+  pausedAt?: number | null;
   size?: number;
   /** Line above the number. Defaults to "Rest". */
   label?: string;
@@ -34,8 +37,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 export function RestRing({
   endsAt,
   totalSec,
-  remainingSec,
   paused = false,
+  pausedAt,
   size = 240,
   label,
   color,
@@ -43,29 +46,42 @@ export function RestRing({
   const t = useT();
   const colors = useColors();
   const styles = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
+  const appActive = useAppActive();
+  const now = useDeadlineNow(!paused, paused ? pausedAt : null, endsAt);
+  const remainingSec = Math.max(0, Math.ceil((endsAt - now) / 1000));
   const ringRadius = (size - STROKE) / 2;
   const circumference = 2 * Math.PI * ringRadius;
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    const now = Date.now();
-    const remainingMs = Math.max(0, endsAt - now);
+    const clock = paused && pausedAt != null ? pausedAt : Date.now();
+    const remainingMs = Math.max(0, endsAt - clock);
     const totalMs = Math.max(1, totalSec * 1000);
     const elapsed = Math.min(1, Math.max(0, 1 - remainingMs / totalMs));
 
     cancelAnimation(progress);
-    progress.value = elapsed;
+    progress.set(elapsed);
 
-    if (paused || remainingMs <= 0) return;
+    if (paused || remainingMs <= 0 || !appActive || reduced) return;
 
-    progress.value = withTiming(1, {
-      duration: remainingMs,
-      easing: Easing.linear,
-    });
-  }, [endsAt, totalSec, paused, progress]);
+    progress.set(
+      withTiming(1, {
+        duration: remainingMs,
+        easing: Easing.linear,
+      }),
+    );
+  }, [appActive, endsAt, paused, pausedAt, progress, reduced, totalSec]);
+
+  useEffect(() => {
+    if (!reduced) return;
+    const remainingMs = Math.max(0, endsAt - now);
+    const totalMs = Math.max(1, totalSec * 1000);
+    progress.set(Math.min(1, Math.max(0, 1 - remainingMs / totalMs)));
+  }, [endsAt, now, progress, reduced, totalSec]);
 
   const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * progress.value,
+    strokeDashoffset: circumference * progress.get(),
   }));
 
   return (

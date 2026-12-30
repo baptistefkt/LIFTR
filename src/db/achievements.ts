@@ -189,8 +189,7 @@ export async function listUnlockedAchievements() {
  * Idempotent: safe to run after every session and on app screens.
  * Returns the badge ids unlocked by this call.
  */
-export async function evaluateAndUnlockAchievements(): Promise<string[]> {
-  const { stats } = await loadStats();
+async function unlockFromStats(stats: AchievementStats): Promise<string[]> {
   const unlocked = await listUnlockedAchievements();
   const earned = evaluateBadges(stats, new Set(unlocked.map((u) => u.id)));
   if (earned.length === 0) return [];
@@ -215,8 +214,10 @@ export async function evaluateAndUnlockAchievements(): Promise<string[]> {
   return earned.map((badge) => badge.id);
 }
 
-export async function getGamificationSummary(): Promise<GamificationSummary> {
-  const { stats, mastery } = await loadStats();
+async function summaryFromStats(
+  stats: AchievementStats,
+  mastery: ExerciseMastery[],
+): Promise<GamificationSummary> {
   const unlocked = (await listUnlockedAchievements()).filter((u) =>
     badgeById(u.id),
   );
@@ -230,4 +231,21 @@ export async function getGamificationSummary(): Promise<GamificationSummary> {
       .filter((m) => m.tier !== "none")
       .sort((a, b) => b.sessions + b.prs * 3 - (a.sessions + a.prs * 3)),
   };
+}
+
+export async function evaluateAndUnlockAchievements(): Promise<string[]> {
+  const { stats } = await loadStats();
+  return unlockFromStats(stats);
+}
+
+export async function getGamificationSummary(): Promise<GamificationSummary> {
+  const { stats, mastery } = await loadStats();
+  return summaryFromStats(stats, mastery);
+}
+
+/** One history scan: unlock any newly earned badges, then return the summary. */
+export async function refreshGamificationSummary(): Promise<GamificationSummary> {
+  const { stats, mastery } = await loadStats();
+  await unlockFromStats(stats);
+  return summaryFromStats(stats, mastery);
 }

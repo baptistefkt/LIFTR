@@ -9,6 +9,8 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import * as Haptics from "@/lib/haptics";
+import { useAppActive } from "@/hooks/use-app-active";
+import { useDeadlineNow } from "@/hooks/use-deadline-now";
 import { Screen } from "@/components/screen";
 import { Stack } from "@/components/stack";
 import { Text } from "@/components/text";
@@ -19,6 +21,7 @@ import { SessionHeader } from "@/components/session-header";
 import { WarmupStage } from "@/components/warmup-stage";
 import { UpNextCard } from "@/components/up-next-card";
 import { RestRing } from "@/components/rest-ring";
+import { DurationCountdown } from "@/components/duration-countdown";
 import { Stepper } from "@/components/stepper";
 import { Sheet } from "@/components/sheet";
 import {
@@ -36,7 +39,11 @@ import { showDialog } from "@/lib/dialog";
 import { confirmLeaveSession } from "@/lib/confirm-discard";
 import { formatDuration, formatPrescription, formatTarget } from "@/lib/format";
 import { useCountdownBeeps } from "@/hooks/use-countdown-beeps";
-import { initTimerSounds, playCountdownMark } from "@/lib/timer-sound";
+import {
+  initTimerSounds,
+  playCountdownMark,
+  releaseTimerAudio,
+} from "@/lib/timer-sound";
 import {
   dismissDeliveredSessionTimerNotification,
   prepareSessionTimerNotifications,
@@ -90,7 +97,6 @@ export default function SessionScreen() {
   const [error, setError] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [now, setNow] = useState(Date.now());
   const [repsDelta, setRepsDelta] = useState(0);
   const [restTotal, setRestTotal] = useState(1);
   const [setLogs, setSetLogs] = useState<SetLogProgress[]>([]);
@@ -108,16 +114,39 @@ export default function SessionScreen() {
   const durationEnding = useRef<number | null>(null);
   const lastRestEnd = useRef<number | null>(null);
   const announcedWarmupDone = useRef(false);
+  const appActive = useAppActive();
+  const stateRef = useRef(state);
+  const runRef = useRef<(action: () => Promise<ActiveSetState>) => Promise<void>>(
+    async () => {},
+  );
 
   useEffect(() => {
-    // Browsers may refuse the wake lock; the session works without it.
-    activateKeepAwakeAsync("liftr-session").catch(() => {});
-    // Finish decoding before the first rest so play() stays synchronous.
+    stateRef.current = state;
+  }, [state]);
+
+  const keepScreenOn =
+    appActive &&
+    state != null &&
+    state.pausedAt == null &&
+    state.phase !== "review" &&
+    state.phase !== "done";
+
+  useEffect(() => {
     void initTimerSounds();
     return () => {
       deactivateKeepAwake("liftr-session");
+      void releaseTimerAudio();
     };
   }, []);
+
+  useEffect(() => {
+    if (!keepScreenOn) {
+      deactivateKeepAwake("liftr-session");
+      return;
+    }
+    // Browsers may refuse the wake lock; the session works without it.
+    activateKeepAwakeAsync("liftr-session").catch(() => {});
+  }, [keepScreenOn]);
 
   // A new best mid-session: crisp haptic and a quiet toast, no interruption.
   useEffect(() => {
@@ -133,28 +162,18 @@ export default function SessionScreen() {
     });
   }, [t]);
 
-  // Faster clock while a timer runs so the digit flips near the true second.
-  // 100ms keeps the lag imperceptible without re-rendering the screen 20x/s.
-  const tickMs =
-    state?.pausedAt == null &&
-    (state?.phase === "rest" ||
-      state?.phase === "get_ready" ||
-      state?.exercises[state.exerciseIndex]?.tracking_mode === "duration")
-      ? 100
-      : 1000;
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), tickMs);
     const subscription = AppState.addEventListener("change", (next) => {
       if (next === "active") {
-        setNow(Date.now());
         void dismissDeliveredSessionTimerNotification();
+      } else {
+        void releaseTimerAudio();
       }
     });
     return () => {
-      clearInterval(id);
       subscription.remove();
     };
-  }, [tickMs]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,11 +216,35 @@ export default function SessionScreen() {
       return;
     }
     if (state.pausedAt != null) return;
-    if (now < state.restEndsAt || restEnding.current) return;
-    restEnding.current = true;
-    const finish = state.phase === "get_ready" ? endGetReady : endRest;
-    void finish(state).then(setState);
-  }, [now, state]);
+
+    const finishIfDue = () => {
+      const currentState = stateRef.current;
+      if (
+        !currentState ||
+        currentState.pausedAt != null ||
+        (currentState.phase !== "rest" && currentState.phase !== "get_ready") ||
+        currentState.restEndsAt == null ||
+        Date.now() < currentState.restEndsAt ||
+        restEnding.current
+      ) {
+        return;
+      }
+      restEnding.current = true;
+      const finish =
+        currentState.phase === "get_ready" ? endGetReady : endRest;
+      void finish(currentState).then(setState);
+    };
+
+    const delay = Math.max(0, state.restEndsAt - Date.now());
+    const timeoutId = setTimeout(finishIfDue, delay);
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") finishIfDue();
+    });
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.remove();
+    };
+  }, [state]);
 
   useEffect(() => {
     if (state?.phase === "warmup_done") {
@@ -229,13 +272,39 @@ export default function SessionScreen() {
     const targetSec = exercise.target_duration_sec ?? 0;
     if (targetSec <= 0) return;
     const endsAt = state.workStartedAt + targetSec * 1000;
-    if (now < endsAt || durationEnding.current === state.workStartedAt) return;
-    durationEnding.current = state.workStartedAt;
-    void run(async () => {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      return completeCurrentSet(state, { actualDurationSec: targetSec });
+    const startedAt = state.workStartedAt;
+
+    const finishIfDue = () => {
+      const currentState = stateRef.current;
+      if (
+        !currentState ||
+        currentState.phase !== "work" ||
+        currentState.pausedAt != null ||
+        currentState.workStartedAt !== startedAt ||
+        Date.now() < endsAt ||
+        durationEnding.current === startedAt
+      ) {
+        return;
+      }
+      durationEnding.current = startedAt;
+      void runRef.current(async () => {
+        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        return completeCurrentSet(currentState, {
+          actualDurationSec: targetSec,
+        });
+      });
+    };
+
+    const delay = Math.max(0, endsAt - Date.now());
+    const timeoutId = setTimeout(finishIfDue, delay);
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") finishIfDue();
     });
-  }, [now, state]);
+    return () => {
+      clearTimeout(timeoutId);
+      subscription.remove();
+    };
+  }, [state]);
 
   // Track the full rest length (including +15s extensions) for the ring.
   const phase = state?.phase;
@@ -262,22 +331,16 @@ export default function SessionScreen() {
       setReviewOpen(next.phase === "review");
       setState(next);
       setRepsDelta(0);
+      void reloadSetLogs(next.workoutLogId);
     } finally {
       busy.current = false;
     }
   }
+  useEffect(() => {
+    runRef.current = run;
+  });
 
   const current = state?.exercises[state.exerciseIndex];
-  const clock = state?.pausedAt ?? now;
-  const elapsedSec =
-    state?.workStartedAt != null
-      ? Math.max(0, Math.floor((clock - state.workStartedAt) / 1000))
-      : null;
-  const restRemaining =
-    state?.restEndsAt != null
-      ? Math.max(0, Math.ceil((state.restEndsAt - clock) / 1000))
-      : 0;
-
   const durationTargetSec = current?.target_duration_sec ?? 0;
   const countdownEndsAt =
     state?.pausedAt != null
@@ -294,21 +357,40 @@ export default function SessionScreen() {
 
   useCountdownBeeps(countdownEndsAt, countdownEndsAt != null);
 
+  const timerSyncKey = state
+    ? [
+        state.pausedAt ?? "",
+        state.phase,
+        state.restEndsAt ?? "",
+        state.workStartedAt ?? "",
+        state.exerciseIndex,
+        state.exercises[state.exerciseIndex]?.tracking_mode ?? "",
+        state.exercises[state.exerciseIndex]?.target_duration_sec ?? "",
+      ].join("|")
+    : "";
+
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       await prepareSessionTimerNotifications();
-      if (!cancelled) await syncSessionTimerNotification(state);
+      if (!cancelled) await syncSessionTimerNotification(stateRef.current);
     })();
     return () => {
       cancelled = true;
     };
-  }, [state]);
+  }, [timerSyncKey]);
 
+  const reloadSetLogs = useCallback(async (workoutLogId: string) => {
+    const rows = await listWorkoutSetLogs(workoutLogId);
+    setSetLogs(rows);
+    setLogsLoaded(true);
+  }, []);
+
+  const workoutLogId = state?.workoutLogId ?? null;
   useEffect(() => {
-    if (!state) return;
+    if (!workoutLogId) return;
     let cancelled = false;
-    void listWorkoutSetLogs(state.workoutLogId).then((rows) => {
+    void listWorkoutSetLogs(workoutLogId).then((rows) => {
       if (!cancelled) {
         setSetLogs(rows);
         setLogsLoaded(true);
@@ -317,7 +399,7 @@ export default function SessionScreen() {
     return () => {
       cancelled = true;
     };
-  }, [state]);
+  }, [workoutLogId]);
 
   if (error) {
     return (
@@ -420,7 +502,7 @@ export default function SessionScreen() {
       <>
         <SessionComplete
           state={state}
-          clock={clock}
+          clock={state.finishedAt ?? state.startedAt}
           draft={reviewDraft}
           onDraftChange={changeReviewDraft}
           celebrated={celebrated}
@@ -447,13 +529,8 @@ export default function SessionScreen() {
     current: Math.max(1, block.indexOf(current) + 1),
     total: block.length,
   };
-  const warmupLeftSec = warmupSecondsLeft(state, clock);
   const showSetCounter = current.sets > 1;
   const durationTarget = current.target_duration_sec ?? 0;
-  const durationRemaining =
-    elapsedSec == null
-      ? durationTarget
-      : Math.max(0, durationTarget - elapsedSec);
   const plannedReps = current.target_reps ?? 0;
   const reps = Math.max(0, plannedReps + repsDelta);
   const currentName = displayName(current.exercise_name, t("common.exercise"));
@@ -464,7 +541,14 @@ export default function SessionScreen() {
       return completeCurrentSet(state, {
         repsDelta,
         actualDurationSec: isDuration
-          ? (elapsedSec ?? current.target_duration_sec ?? 0)
+          ? Math.max(
+              0,
+              Math.floor(
+                ((state.pausedAt ?? Date.now()) -
+                  (state.workStartedAt ?? Date.now())) /
+                  1000,
+              ),
+            )
           : undefined,
       });
     });
@@ -472,7 +556,9 @@ export default function SessionScreen() {
   return (
     <>
       <Screen scroll={false} safe style={styles.root}>
-        <SessionHeader
+        <SessionLiveHeader
+          state={state}
+          logs={setLogs}
           title={
             isWarmupDone
               ? undefined
@@ -480,18 +566,11 @@ export default function SessionScreen() {
                 ? t("session.warmup")
                 : t("session.exerciseOf", blockPosition)
           }
-          progress={progressSegments(state, clock, setLogs)}
           progressTone={isWarmup || isWarmupDone ? "neutral" : "accent"}
           position={
             isWarmup ? t("session.moveOf", blockPosition) : undefined
           }
-          detail={
-            isWarmup && warmupLeftSec != null
-              ? t("session.warmupTimeLeft", {
-                  time: formatClock(warmupLeftSec),
-                })
-              : undefined
-          }
+          liveWarmup={isWarmup}
           onList={() => setListOpen(true)}
           onPause={
             isWarmupDone || paused
@@ -513,7 +592,7 @@ export default function SessionScreen() {
               <IconWell icon={icons.pause} tone="accent" size={56} round />
               <Text variant="eyebrow">{t("session.paused")}</Text>
               <Text variant="display" tabular>
-                {formatDuration(clock - state.startedAt)}
+                {formatDuration((state.pausedAt ?? state.startedAt) - state.startedAt)}
               </Text>
               <Text variant="bodySecondary">{t("session.timersOnHold")}</Text>
             </View>
@@ -557,13 +636,15 @@ export default function SessionScreen() {
           <>
             {isRest ? (
               <View style={styles.center}>
-                <RestRing
-                  endsAt={state.restEndsAt ?? clock}
-                  totalSec={restTotal}
-                  remainingSec={restRemaining}
-                  paused={paused}
-                  label={isGetReady ? t("session.getReady") : undefined}
-                />
+                {state.restEndsAt != null ? (
+                  <RestRing
+                    endsAt={state.restEndsAt}
+                    totalSec={restTotal}
+                    paused={paused}
+                    pausedAt={state.pausedAt}
+                    label={isGetReady ? t("session.getReady") : undefined}
+                  />
+                ) : null}
                 <UpNextCard
                   mediaName={current.exercise_name}
                   title={currentName}
@@ -574,7 +655,9 @@ export default function SessionScreen() {
               <WarmupStage
                 name={currentName}
                 cue={warmupCue(current.exercise_name ?? "")}
-                remainingSec={durationRemaining}
+                workStartedAt={state.workStartedAt}
+                targetSec={durationTarget}
+                pausedAt={state.pausedAt}
                 demo={demoSource}
               />
             )}
@@ -627,12 +710,14 @@ export default function SessionScreen() {
           <>
             {isRest ? (
               <View style={styles.center}>
-                <RestRing
-                  endsAt={state.restEndsAt ?? clock}
-                  totalSec={restTotal}
-                  remainingSec={restRemaining}
-                  paused={paused}
-                />
+                {state.restEndsAt != null ? (
+                  <RestRing
+                    endsAt={state.restEndsAt}
+                    totalSec={restTotal}
+                    paused={paused}
+                    pausedAt={state.pausedAt}
+                  />
+                ) : null}
                 <UpNextCard
                   mediaName={current.exercise_name}
                   title={currentName}
@@ -668,14 +753,11 @@ export default function SessionScreen() {
                 </Text>
 
                 {isDuration ? (
-                  <View style={styles.target}>
-                    <Text variant="display" tabular>
-                      {durationRemaining}
-                    </Text>
-                    <Text variant="bodySecondary">
-                      {t("session.secondsLeft")}
-                    </Text>
-                  </View>
+                  <DurationCountdown
+                    workStartedAt={state.workStartedAt}
+                    targetSec={durationTarget}
+                    pausedAt={state.pausedAt}
+                  />
                 ) : (
                   <View style={styles.repsControl}>
                     <Stepper
@@ -787,6 +869,65 @@ export default function SessionScreen() {
 
       {sessionList}
     </>
+  );
+}
+
+function SessionLiveHeader({
+  state,
+  logs,
+  title,
+  progressTone,
+  position,
+  liveWarmup,
+  onList,
+  onPause,
+  onLeave,
+}: {
+  state: ActiveSetState;
+  logs: SetLogProgress[];
+  title?: string;
+  progressTone: "accent" | "neutral";
+  position?: string;
+  liveWarmup: boolean;
+  onList: () => void;
+  onPause?: () => void;
+  onLeave: () => void;
+}) {
+  const t = useT();
+  const warmupEndsAt =
+    liveWarmup && state.phase === "work" && state.workStartedAt != null
+      ? state.workStartedAt +
+        (state.exercises[state.exerciseIndex]?.target_duration_sec ?? 0) * 1000
+      : liveWarmup &&
+          (state.phase === "rest" || state.phase === "get_ready") &&
+          state.restEndsAt != null
+        ? state.restEndsAt
+        : null;
+  const now = useDeadlineNow(
+    liveWarmup && state.pausedAt == null,
+    state.pausedAt,
+    warmupEndsAt,
+  );
+  const clock = state.pausedAt ?? now;
+  const warmupLeftSec = liveWarmup ? warmupSecondsLeft(state, clock) : null;
+
+  return (
+    <SessionHeader
+      title={title}
+      progress={progressSegments(state, clock, logs)}
+      progressTone={progressTone}
+      position={position}
+      detail={
+        liveWarmup && warmupLeftSec != null
+          ? t("session.warmupTimeLeft", {
+              time: formatClock(warmupLeftSec),
+            })
+          : undefined
+      }
+      onList={onList}
+      onPause={onPause}
+      onLeave={onLeave}
+    />
   );
 }
 

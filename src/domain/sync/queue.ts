@@ -1,5 +1,6 @@
 import { getDb } from "@/db/client";
 import { createId } from "@/lib/id";
+import { notifySyncQueueChanged } from "@/lib/sync-events";
 import { api } from "../../../convex/_generated/api";
 import type { ConvexReactClient } from "convex/react";
 
@@ -44,6 +45,7 @@ export async function enqueueSync(input: {
     JSON.stringify(omitUndefined(input.payload)),
     input.updatedAt ?? Date.now(),
   );
+  notifySyncQueueChanged();
 }
 
 /**

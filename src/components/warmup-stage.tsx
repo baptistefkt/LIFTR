@@ -2,6 +2,7 @@ import { View } from "react-native";
 import type { ImageSource } from "expo-image";
 import { ExerciseDemo } from "@/components/exercise-demo";
 import { Text } from "@/components/text";
+import { useDeadlineNow } from "@/hooks/use-deadline-now";
 import { useT } from "@/providers/i18n-provider";
 import { type ColorTokens } from "@/providers/theme-provider";
 import { useThemedStyles, spacing } from "@/theme";
@@ -9,7 +10,9 @@ import { useThemedStyles, spacing } from "@/theme";
 type Props = {
   name: string;
   cue: string | null;
-  remainingSec: number;
+  workStartedAt: number | null | undefined;
+  targetSec: number;
+  pausedAt?: number | null;
   /** Looping schematic for the current warm-up move, when one exists. */
   demo?: ImageSource | null;
 };
@@ -18,9 +21,23 @@ type Props = {
  * Warm-up work layout, aligned with duration exercises: demo, name, then a
  * big seconds countdown. Cues sit under the name.
  */
-export function WarmupStage({ name, cue, remainingSec, demo }: Props) {
+export function WarmupStage({
+  name,
+  cue,
+  workStartedAt,
+  targetSec,
+  pausedAt,
+  demo,
+}: Props) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const endsAt =
+    workStartedAt != null && targetSec > 0
+      ? workStartedAt + targetSec * 1000
+      : null;
+  const now = useDeadlineNow(endsAt != null, pausedAt, endsAt);
+  const remainingSec =
+    endsAt == null ? targetSec : Math.max(0, Math.ceil((endsAt - now) / 1000));
 
   return (
     <View style={styles.stage}>

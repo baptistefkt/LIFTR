@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { View, type ViewStyle } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -18,9 +19,14 @@ type Props = {
 
 export function Skeleton({ width = "100%", height = 16, style }: Props) {
   const styles = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
   const opacity = useSharedValue(0.4);
 
   useEffect(() => {
+    if (reduced) {
+      opacity.value = 0.7;
+      return;
+    }
     opacity.value = withRepeat(
       withTiming(1, {
         duration: 900,
@@ -29,7 +35,7 @@ export function Skeleton({ width = "100%", height = 16, style }: Props) {
       -1,
       true,
     );
-  }, [opacity]);
+  }, [opacity, reduced]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
