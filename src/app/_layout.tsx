@@ -21,6 +21,7 @@ import * as SystemUI from "expo-system-ui";
 import { AppProviders } from "@/providers/app-providers";
 import { LaunchProvider } from "@/providers/launch-provider";
 import { DialogHost } from "@/components/dialog-host";
+import { SplashOverlay } from "@/components/splash-overlay";
 import { ToastHost } from "@/components/toast-host";
 import { useColors } from "@/providers/theme-provider";
 import { colors } from "@/theme/colors";
@@ -29,7 +30,7 @@ import { warmupDb } from "@/db/client";
 import { t } from "@/i18n";
 
 void SplashScreen.preventAutoHideAsync();
-SplashScreen.setOptions({ duration: 180, fade: true });
+SplashScreen.setOptions({ duration: 0, fade: false });
 void SystemUI.setBackgroundColorAsync(colors.bg);
 warmupDb();
 
@@ -89,6 +90,7 @@ export default function RootLayout() {
           <ToastHost />
           <DialogHost />
         </AppProviders>
+        <SplashOverlay />
       </LaunchProvider>
     </GestureHandlerRootView>
   );

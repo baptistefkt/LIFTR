@@ -17,8 +17,10 @@ type LaunchContextValue = {
   fontsReady: boolean;
   localBoot: LocalBoot;
   isLaunching: boolean;
+  canReveal: boolean;
   setLocalBoot: (state: LocalBoot) => void;
   markDestinationReady: () => void;
+  finishLaunch: () => void;
 };
 
 const LaunchContext = createContext<LaunchContextValue | null>(null);
@@ -38,6 +40,11 @@ export function LaunchProvider({ fontsReady, children }: Props) {
     setDestinationReady(true);
   }, []);
 
+  const finishLaunch = useCallback(() => {
+    setIsLaunching(false);
+    void SplashScreen.hideAsync();
+  }, []);
+
   const localSettled = localBoot !== "pending";
   const canReveal =
     timedOut || (fontsReady && localSettled && destinationReady);
@@ -47,34 +54,24 @@ export function LaunchProvider({ fontsReady, children }: Props) {
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!canReveal || !isLaunching) return;
-
-    let cancelled = false;
-    const reveal = async () => {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => resolve());
-      });
-      if (cancelled) return;
-      await SplashScreen.hideAsync();
-      if (!cancelled) setIsLaunching(false);
-    };
-    void reveal();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canReveal, isLaunching]);
-
   const value = useMemo<LaunchContextValue>(
     () => ({
       fontsReady,
       localBoot,
       isLaunching,
+      canReveal,
       setLocalBoot,
       markDestinationReady,
+      finishLaunch,
     }),
-    [fontsReady, localBoot, isLaunching, markDestinationReady],
+    [
+      fontsReady,
+      localBoot,
+      isLaunching,
+      canReveal,
+      markDestinationReady,
+      finishLaunch,
+    ],
   );
 
   return (
